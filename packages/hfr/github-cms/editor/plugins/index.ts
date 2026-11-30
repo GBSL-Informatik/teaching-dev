@@ -10,12 +10,13 @@ import {
     wrappingInputRule
 } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
-import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
+import { liftListItem, sinkListItem } from 'prosemirror-schema-list';
 import type { Command, Plugin } from 'prosemirror-state';
 import { goToNextCell, tableEditing } from 'prosemirror-tables';
 import {
     liftNestedListItem,
     liftOutOfBlockquote,
+    splitListItemKeepingTask,
     toggleMarkOnWord,
     withoutSpacesAtCursor
 } from '../commands';
@@ -35,6 +36,7 @@ import { markInputRules } from './markInputRules';
 import { questionIds } from './questionIds';
 import { rawSelection } from './rawSelection';
 import { suggestionMenu } from './suggestionMenu';
+import { startTaskRule, taskItems } from './taskItems';
 import { uuidMarker } from './uuidMarker';
 
 const { nodes, marks } = schema;
@@ -70,7 +72,7 @@ const editorKeymap = keymap({
         // first: splitting the paragraph, as all following commands may, would end the definition list
         enterInDeflist,
         // before the containers, so that lists inside directives behave like lists elsewhere
-        withoutSpacesAtCursor(splitListItem(nodes.list_item)),
+        withoutSpacesAtCursor(splitListItemKeepingTask),
         // these only act on an empty paragraph and never on the same one: their order is free
         enterInDirectiveItem,
         enterAtEndOfIsolatingNode,
@@ -122,6 +124,7 @@ const markdownInputRules = inputRules({
             }
             return state.tr.replaceRangeWith($start.before(), $start.after(), nodes.thematic_break.create());
         }),
+        startTaskRule,
         startDefinitionRule,
         ...markInputRules
     ]
@@ -143,6 +146,7 @@ export const createPlugins = (document: MdxDocument): Plugin[] => [
     dropTargets(),
     uuidMarker(),
     choiceOptions(),
+    taskItems(),
     questionIds(),
     leaveCode(),
     rawSelection(),

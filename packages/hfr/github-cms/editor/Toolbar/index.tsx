@@ -3,6 +3,7 @@ import {
     mdiFormatBold,
     mdiFormatItalic,
     mdiFormatListBulleted,
+    mdiFormatListCheckbox,
     mdiFormatListNumbered,
     mdiFormatQuoteClose,
     mdiFormatStrikethroughVariant,
@@ -22,10 +23,12 @@ import EditorHeader from '../../components/MdxEditor/toolbar/EditorHeader';
 import {
     type BlockType,
     currentBlockType,
+    isInTaskList,
     setCurrentBlockType,
     toggleBlockquote,
     toggleList,
-    toggleMarkOnWord
+    toggleMarkOnWord,
+    toggleTaskList
 } from '../commands';
 import type MdxDocument from '../models/MdxDocument';
 import { schema } from '../schema';
@@ -121,6 +124,13 @@ const EditingTools = observer(({ document }: Props) => {
                     title="Nummerierte Liste"
                     active={document.isInside(schema.nodes.ordered_list)}
                     onClick={() => document.run(toggleList(schema.nodes.ordered_list))}
+                />
+                <Button
+                    icon={mdiFormatListCheckbox}
+                    size={SIZE_S}
+                    title="Checkliste"
+                    active={isInTaskList(document.state)}
+                    onClick={() => document.run(toggleTaskList)}
                 />
                 <Button
                     icon={mdiFormatQuoteClose}

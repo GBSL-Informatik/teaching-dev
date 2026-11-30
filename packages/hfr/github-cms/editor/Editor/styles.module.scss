@@ -346,11 +346,15 @@
             margin-bottom: 0;
         }
 
-        li[data-checked='true']::marker {
-            content: '☑ ';
+        /* the checkbox of task items replaces the marker, see `plugins/taskItems.ts` */
+        li[data-checked='true'],
+        li[data-checked='false'] {
+            list-style: none;
         }
-        li[data-checked='false']::marker {
-            content: '☐ ';
+        .cms-task-checkbox {
+            margin: 0 0.4em 0 -1.4em;
+            vertical-align: middle;
+            cursor: pointer;
         }
 
         strong.boxed {

@@ -3,12 +3,13 @@ import {
     mdiFormatHeader2,
     mdiFormatHeader3,
     mdiFormatListBulleted,
+    mdiFormatListCheckbox,
     mdiFormatListNumbered,
     mdiFormatQuoteClose,
     mdiImageOutline
 } from '@mdi/js';
 import type { EditorState } from 'prosemirror-state';
-import { insertText, setCurrentBlockType, toggleBlockquote, toggleList } from '../commands';
+import { insertText, setCurrentBlockType, toggleBlockquote, toggleList, toggleTaskList } from '../commands';
 import type MdxDocument from '../models/MdxDocument';
 import { schema } from '../schema';
 import { ADMONITION_ITEMS, INSERT_ITEMS, insertCommand, type MenuItem } from '../Toolbar/insertItems';
@@ -54,6 +55,12 @@ const FORMATS: QuickAction[] = [
         icon: mdiFormatListNumbered,
         keywords: ['1.', 'list'],
         command: toggleList(nodes.ordered_list)
+    },
+    {
+        label: 'Checkliste',
+        icon: mdiFormatListCheckbox,
+        keywords: ['[ ]', 'todo', 'task', 'checkbox', 'aufgabe'],
+        command: toggleTaskList
     },
     {
         label: 'Zitat',
