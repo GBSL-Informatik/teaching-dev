@@ -9,8 +9,9 @@ import {
     mdiImageOutline
 } from '@mdi/js';
 import type { EditorState } from 'prosemirror-state';
-import { insertText, setCurrentBlockType, toggleBlockquote, toggleList, toggleTaskList } from '../commands';
+import { insertText, setCurrentBlockType, toggleBlockquote, toggleList } from '../commands';
 import type MdxDocument from '../models/MdxDocument';
+import { toggleTaskList } from '../plugins/taskItems';
 import { schema } from '../schema';
 import { ADMONITION_ITEMS, INSERT_ITEMS, insertCommand, type MenuItem } from '../Toolbar/insertItems';
 import { fuzzyFilter } from './fuzzyScore';

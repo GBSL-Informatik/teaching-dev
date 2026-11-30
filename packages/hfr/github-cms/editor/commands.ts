@@ -9,14 +9,8 @@ import {
     type NodeType,
     type ResolvedPos
 } from 'prosemirror-model';
-import { liftListItem, splitListItem, wrapInList } from 'prosemirror-schema-list';
-import {
-    type Command,
-    type EditorState,
-    Selection,
-    TextSelection,
-    type Transaction
-} from 'prosemirror-state';
+import { liftListItem, wrapInList } from 'prosemirror-schema-list';
+import { type Command, type EditorState, Selection, TextSelection } from 'prosemirror-state';
 import { findTable, selectedRect, TableMap } from 'prosemirror-tables';
 import { liftTarget } from 'prosemirror-transform';
 import { schema } from './schema';
@@ -202,65 +196,6 @@ export const toggleList = (listType: NodeType): Command => {
         }
         return wrapInList(listType)(state, dispatch, view);
     };
-};
-
-/** the depth of the innermost list item around the position */
-const listItemDepth = ($pos: ResolvedPos) => {
-    for (let depth = $pos.depth; depth > 0; depth--) {
-        if ($pos.node(depth).type === nodes.list_item) {
-            return depth;
-        }
-    }
-    return undefined;
-};
-
-/** whether the innermost list item around the cursor has a checkbox, e.g. `- [ ] todo` */
-export const isInTaskList = (state: EditorState) => {
-    const { $from } = state.selection;
-    const depth = listItemDepth($from);
-    return depth !== undefined && $from.node(depth).attrs.checked !== null;
-};
-
-/** adds a checkbox to the items of the list at `listPos` (ticked ones stay ticked) or removes them */
-const setTaskItems = (tr: Transaction, listPos: number, isTask: boolean) => {
-    const list = tr.doc.nodeAt(listPos)!;
-    list.forEach((item, offset) => {
-        const checked = isTask ? (item.attrs.checked ?? false) : null;
-        tr.setNodeMarkup(listPos + 1 + offset, undefined, { ...item.attrs, checked });
-    });
-    return tr;
-};
-
-/**
- * Adds checkboxes to the items of the list at the cursor, or removes them from a task list.
- * Outside of a list, the selection is wrapped in a task list.
- */
-export const toggleTaskList: Command = (state, dispatch, view) => {
-    const { $from } = state.selection;
-    const depth = listItemDepth($from);
-    if (depth !== undefined) {
-        const isTask = $from.node(depth).attrs.checked === null;
-        dispatch?.(setTaskItems(state.tr, $from.before(depth - 1), isTask));
-        return true;
-    }
-    const wrapInTaskList = (tr: Transaction) => {
-        const $wrapped = tr.selection.$from;
-        const wrappedDepth = listItemDepth($wrapped);
-        if (wrappedDepth !== undefined) {
-            setTaskItems(tr, $wrapped.before(wrappedDepth - 1), true);
-        }
-        dispatch?.(tr);
-    };
-    return wrapInList(nodes.bullet_list)(state, dispatch && wrapInTaskList, view);
-};
-
-/** like `splitListItem`, an item created at the end of a task item has an unchecked box */
-export const splitListItemKeepingTask: Command = (state, dispatch, view) => {
-    const { $from } = state.selection;
-    // at depth 0, e.g. with a selected node, there is no parent to check
-    const item = $from.depth > 0 ? $from.node(-1) : undefined;
-    const isTaskItem = item?.type === nodes.list_item && item.attrs.checked !== null;
-    return splitListItem(nodes.list_item, isTaskItem ? { checked: false } : undefined)(state, dispatch, view);
 };
 
 const isBlockquote = (node: Node) => node.type === nodes.blockquote;

@@ -16,7 +16,6 @@ import { goToNextCell, tableEditing } from 'prosemirror-tables';
 import {
     liftNestedListItem,
     liftOutOfBlockquote,
-    splitListItemKeepingTask,
     toggleMarkOnWord,
     withoutSpacesAtCursor
 } from '../commands';
@@ -36,7 +35,7 @@ import { markInputRules } from './markInputRules';
 import { questionIds } from './questionIds';
 import { rawSelection } from './rawSelection';
 import { suggestionMenu } from './suggestionMenu';
-import { removeCheckboxAtStart, startTaskRule, taskItems } from './taskItems';
+import { removeCheckboxAtStart, splitListItemKeepingTask, startTaskRule, taskItems } from './taskItems';
 import { uuidMarker } from './uuidMarker';
 
 const { nodes, marks } = schema;

@@ -10,9 +10,7 @@ import {
     linkAtSelection,
     removeLink,
     setLink,
-    splitListItemKeepingTask,
     toggleMarkOnWord,
-    toggleTaskList,
     withoutSpacesAtCursor
 } from '../commands';
 import { parseMarkdown, serializeMarkdown } from '../markdown';
@@ -171,35 +169,6 @@ describe('liftNestedListItem', () => {
     it('outdents nested list items only', () => {
         expect(runAfter('- A\n  - B\n', 'B', liftNestedListItem)).toBe('- A\n- B\n');
         expect(runAfter('> - A\n', 'A', liftNestedListItem)).toBeNull();
-    });
-});
-
-describe('toggleTaskList', () => {
-    it('adds checkboxes to the items of the list, ticked items stay ticked', () => {
-        expect(runAfter('- A\n- [x] B\n', 'A', toggleTaskList)).toBe('- [ ] A\n- [x] B\n');
-        expect(runAfter('1. A\n2. B\n', 'B', toggleTaskList)).toBe('1. [ ] A\n2. [ ] B\n');
-    });
-
-    it('removes the checkboxes of a task list', () => {
-        expect(runAfter('- [ ] A\n- [x] B\n', 'A', toggleTaskList)).toBe('- A\n- B\n');
-    });
-
-    it('changes the innermost list only', () => {
-        expect(runAfter('- A\n  - B\n', 'B', toggleTaskList)).toBe('- A\n  - [ ] B\n');
-    });
-
-    it('wraps a paragraph in a task list', () => {
-        expect(runAfter('Text\n', 'Text', toggleTaskList)).toBe('- [ ] Text\n');
-    });
-});
-
-describe('splitListItemKeepingTask', () => {
-    it('adds an unchecked item after a task item', () => {
-        expect(runAfter('- [x] A\n', 'A', splitListItemKeepingTask)).toBe('- [x] A\n- [ ]\n');
-    });
-
-    it('adds a plain item after a plain item', () => {
-        expect(runAfter('- A\n', 'A', splitListItemKeepingTask)).toBe('- A\n-\n');
     });
 });
 

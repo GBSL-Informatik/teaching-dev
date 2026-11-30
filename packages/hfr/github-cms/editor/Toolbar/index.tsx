@@ -23,14 +23,13 @@ import EditorHeader from '../../components/MdxEditor/toolbar/EditorHeader';
 import {
     type BlockType,
     currentBlockType,
-    isInTaskList,
     setCurrentBlockType,
     toggleBlockquote,
     toggleList,
-    toggleMarkOnWord,
-    toggleTaskList
+    toggleMarkOnWord
 } from '../commands';
 import type MdxDocument from '../models/MdxDocument';
+import { isInTaskList, toggleTaskList } from '../plugins/taskItems';
 import { schema } from '../schema';
 import InsertButtons from './InsertButtons';
 import InsertMenu from './InsertMenu';
@@ -130,6 +129,7 @@ const EditingTools = observer(({ document }: Props) => {
                     size={SIZE_S}
                     title="Checkliste"
                     active={isInTaskList(document.state)}
+                    disabled={!document.canRun(toggleTaskList)}
                     onClick={() => document.run(toggleTaskList)}
                 />
                 <Button
