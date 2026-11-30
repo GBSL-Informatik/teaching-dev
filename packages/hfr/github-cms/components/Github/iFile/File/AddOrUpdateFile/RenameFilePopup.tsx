@@ -21,10 +21,10 @@ interface Props {
 const RenameFilePopup = observer((props: Props) => {
     const cmsStore = useCmsStore();
     const ref = React.useRef<PopupActions>(null);
-    const { github, activeBranchName } = cmsStore;
+    const { backend, activeBranchName } = cmsStore;
     const file = cmsStore.findEntry(props.file.branch, props.file.path) as File | BinFile | FileStub;
 
-    if (!github || !activeBranchName || !file) {
+    if (!backend || !activeBranchName || !file) {
         return null;
     }
 
@@ -50,7 +50,7 @@ const RenameFilePopup = observer((props: Props) => {
                 file={file}
                 onCreateOrUpdate={(fileName) => {
                     const newPath = resolvePath(file.parentPath || '', fileName);
-                    return github
+                    return backend
                         .moveEntry(file, newPath)
                         .then(() => {
                             ref.current?.close();

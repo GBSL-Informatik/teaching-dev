@@ -1,4 +1,5 @@
 import { Redirect, useLocation } from '@docusaurus/router';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import Loader from '@tdev-components/Loader';
 import { useStore } from '@tdev-hooks/useStore';
 import { observer } from 'mobx-react-lite';
@@ -6,7 +7,7 @@ import React from 'react';
 import { useCmsStore } from '../../hooks/useCmsStore';
 import { useGithubAccess } from '../../hooks/useGithubAccess';
 import { useRequestedNavigation } from '../../hooks/useRequestedNavigation';
-import { cmsUrl, parseCmsUrl } from '../../models/cmsLocation';
+import { cmsUrl, isLocalLocation, parseCmsUrl } from '../../models/cmsLocation';
 
 interface Props {
     children: React.ReactNode;
@@ -18,12 +19,14 @@ interface Props {
  * - the location is remembered before the logins, which return to `/cms`
  * - without a branch, the default branch of the repository is opened, with its readme when
  *   no file is requested
+ * - `/cms/local/<path>` opens the site directory in dev mode, without a login
  */
 const CmsRoute = observer(({ children }: Props) => {
     const cmsStore = useCmsStore();
     const userStore = useStore('userStore');
     const access = useGithubAccess();
     const { pathname, search } = useLocation();
+    const loginUrl = useBaseUrl('/gh-login');
     const request = React.useMemo(() => parseCmsUrl(pathname, search), [pathname, search]);
     const { visits } = cmsStore;
     const restored = visits.isLoaded ? visits.restore(request) : undefined;
@@ -50,8 +53,11 @@ const CmsRoute = observer(({ children }: Props) => {
     if (restored) {
         return <Redirect to={cmsUrl(restored)} />;
     }
+    if (request && isLocalLocation(request)) {
+        return children;
+    }
     if (access === 'no-token' || !userStore.current) {
-        return <Redirect to="/gh-login" />;
+        return <Redirect to={loginUrl} />;
     }
     if (access === 'loading' || !request) {
         return <Loader label="Laden..." />;

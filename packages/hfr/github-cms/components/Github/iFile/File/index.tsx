@@ -56,7 +56,7 @@ const File = observer((props: Props) => {
                 <div className={clsx(styles.actions, props.showActions === 'hover' && styles.onHover)}>
                     <Delete
                         onDelete={() => {
-                            cmsStore.github?.deleteFile(file);
+                            cmsStore.backend?.deleteFile(file);
                         }}
                         disabled={!cmsStore.canModifyActiveBranch}
                         text={''}

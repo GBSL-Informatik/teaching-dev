@@ -1,17 +1,43 @@
-import { PluginConfig } from '@docusaurus/types';
+import type { NavbarItem } from '@docusaurus/theme-common';
+import { PluginConfig, RouteConfig } from '@docusaurus/types';
 import { SiteConfig } from '@tdev/siteConfig/siteConfig';
 import type { Pluggable } from 'unified';
 
-const githubCmsPlugin = (options: {
+export interface GithubCmsOptions {
     pages: SiteConfig['pages'];
     remarkPlugins: Pluggable[];
     rehypePlugins: Pluggable[];
     beforeDefaultRemarkPlugins: Pluggable[];
-}): PluginConfig => {
+}
+
+export interface GithubCmsConfigOptions extends GithubCmsOptions {
+    /**
+     * Builds the cms only for `yarn start`, e.g. to edit the files of the site locally:
+     * the production build stays without the cms, its links are hidden.
+     */
+    devOnly?: boolean;
+}
+
+/** the entries of the site config the cms adds, see `githubCmsConfig` */
+export interface GithubCmsSiteConfig {
+    /** the link to the cms: with `devOnly`, a link in the production build would be broken */
+    navbarItems: NavbarItem[];
+    plugins: PluginConfig[];
+    dynamicRoutes: RouteConfig[];
+    apiDocumentProviders: string[];
+}
+
+const CMS_NAVBAR_ITEM: NavbarItem = {
+    to: '/cms',
+    label: 'CMS',
+    position: 'left'
+};
+
+const githubCmsPlugin = (options: GithubCmsOptions): PluginConfig => {
     return [
         '@docusaurus/plugin-content-pages',
         {
-            id: 'tdev-github-cms-pages',
+            id: 'hfr-github-cms-pages',
             path: './packages/hfr/github-cms/pages',
             remarkPlugins: options.remarkPlugins,
             rehypePlugins: options.rehypePlugins,
@@ -22,4 +48,16 @@ const githubCmsPlugin = (options: {
     ];
 };
 
-export default githubCmsPlugin;
+/** the navbar link, plugin, route and stores of the cms, to spread into the entries of the site config */
+export const githubCmsConfig = ({ devOnly, ...options }: GithubCmsConfigOptions): GithubCmsSiteConfig => {
+    // `docusaurus start` sets NODE_ENV before the site config is loaded
+    if (devOnly && process.env.NODE_ENV !== 'development') {
+        return { navbarItems: [], plugins: [], dynamicRoutes: [], apiDocumentProviders: [] };
+    }
+    return {
+        navbarItems: [CMS_NAVBAR_ITEM],
+        plugins: [githubCmsPlugin(options)],
+        dynamicRoutes: [{ path: '/cms/', component: '@hfr/github-cms/components' }],
+        apiDocumentProviders: [require.resolve('@hfr/github-cms/register')]
+    };
+};

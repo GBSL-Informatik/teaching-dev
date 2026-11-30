@@ -39,7 +39,7 @@ class Dir extends iEntry {
             return Promise.resolve(this);
         }
         return this.withApiState(() => {
-            return this.store.github!.fetchDirectory(this.branch, this.path, force).then(
+            return this.store.backend!.fetchDirectory(this.branch, this.path, force).then(
                 action(() => {
                     this.setIsFetched(true);
                     return this;
@@ -58,7 +58,7 @@ class Dir extends iEntry {
         if (!this.path) {
             return [];
         }
-        return this.store.github?.entries.get(this.branch)?.filter((e) => e.parentPath === this.path);
+        return this.store.backend?.entries.get(this.branch)?.filter((e) => e.parentPath === this.path);
     }
 
     @computed

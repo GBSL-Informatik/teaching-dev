@@ -34,9 +34,9 @@ export class DraftStore {
         this.store = store;
         this.load();
         reaction(
-            () => [this.isLoaded, this.store.github, this.store.activeBranchName] as const,
-            ([isLoaded, github, branch]) => {
-                if (isLoaded && github && branch) {
+            () => [this.isLoaded, this.store.backend, this.store.activeBranchName] as const,
+            ([isLoaded, backend, branch]) => {
+                if (isLoaded && backend && branch) {
                     this.loadFilesOfBranch(branch);
                 }
             }
@@ -190,7 +190,7 @@ export class DraftStore {
 
     /**
      * Loads the files with drafts, their drafts are applied or kept as outdated when they are added,
-     * see `Github._addFileEntry`. When a file can not be loaded, its draft is kept.
+     * see `CmsBackend._addFileEntry`. When a file can not be loaded, its draft is kept.
      */
     private loadFilesOfBranch(branch: string) {
         for (const draft of this.draftsOfBranch(branch)) {
@@ -200,7 +200,7 @@ export class DraftStore {
                 continue;
             }
             const stub = entry ?? FileStub.DummyFile(draft.path, branch, this.store, false);
-            this.store.github?.fetchFile(stub);
+            this.store.backend?.fetchFile(stub);
         }
     }
 }

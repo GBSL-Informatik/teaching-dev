@@ -139,6 +139,10 @@ export interface SiteConfig {
      */
     docs?: Omit<DocsPluginOptions, 'id'> | false;
 
+    /**
+     * routes matching all urls below their path, e.g. `/cms/` for `/cms/<owner>/<name>`.
+     * The path is relative to the `baseUrl`, like the `to` of a link.
+     */
     dynamicRoutes?: RouteConfig[];
 
     /**

@@ -33,6 +33,8 @@ export const convertToBase64 = (binData: Uint8Array): Promise<string> => {
     });
 };
 
+export const base64ToBytes = (base64: string) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+
 /** a file name git and urls handle well, e.g. `Mein Bild.png` -> `Mein-Bild.png` */
 export const sanitizeFileName = (path: string) => {
     return (

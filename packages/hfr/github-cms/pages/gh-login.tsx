@@ -8,6 +8,7 @@ import Layout from '@theme/Layout';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import { useGithubAccess } from '../hooks/useGithubAccess';
+import { CMS_ROOT } from '../models/cmsLocation';
 import { createGithubLoginUrl } from '../models/githubLogin';
 import styles from './styles.module.scss';
 
@@ -31,7 +32,7 @@ const LoginPage = observer(() => {
     const access = useGithubAccess();
     const userStore = useStore('userStore');
     if (access === 'access' && userStore.current) {
-        return <Redirect to={'/cms'} />;
+        return <Redirect to={CMS_ROOT} />;
     }
     if (access === 'loading') {
         return (

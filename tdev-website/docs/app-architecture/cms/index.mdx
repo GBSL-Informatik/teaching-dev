@@ -84,7 +84,7 @@ Der Editor liegt im Ordner __packages/hfr/github-cms/editor__:
 : Medien-Direktiven (`::video`, `::audio`, `::youtube`, `::circuitverse`, `::learningapps`, `::codepen`) werden mit einer Vorschau angezeigt. Das Element mit seinen Stilen und Attributen wird mit derselben Funktion erzeugt wie im Remark-Plugin (`src/plugins/remark-media/mediaElement.ts`). Relative Pfade von `::audio` und `::video` werden aus dem Repository geladen und bei der Eingabe vervollständigt, ebenso die PDF-Dateien von `::pdf` (ohne Vorschau).
 : Bildunterschriften werden als Text (Markdown) unter dem Bild bearbeitet, die Bild-Optionen wie `--width=20em` separat in den Bild-Einstellungen. Beides wird im Alt-Text gespeichert.
 : Bilder können aus dem Dateisystem in den Editor gezogen oder aus der Zwischenablage eingefügt werden (z.B. ein Screenshot): Nach der Eingabe des Namens werden sie nach `./images` hochgeladen und an der Stelle eingefügt (`plugins/imageFiles.ts`).
-: Bilder aus dem Repository können mit Excalidraw bearbeitet werden, in jedem Browser. Wie im Dev-Modus liegt die Szene neben dem Bild in `<bild>.<ext>.excalidraw`; sie wird geladen, falls vorhanden, sonst aus dem Bild erstellt. Erst beim Speichern werden Szene und Bild auf den Branch committet (`nodeViews/Image/githubImageStorage.ts`).
+: Bilder aus dem Repository können mit Excalidraw bearbeitet werden, in jedem Browser. Wie im Dev-Modus liegt die Szene neben dem Bild in `<bild>.<ext>.excalidraw`; sie wird geladen, falls vorhanden, sonst aus dem Bild erstellt. Erst beim Speichern werden Szene und Bild auf den Branch committet, im lokalen Modus in den Projektordner geschrieben (`nodeViews/Image/cmsImageStorage.ts`).
 `plugins/`
 : ProseMirror-Plugins: Tastenkürzel, Markdown-Kürzel, Ziehgriff für Blöcke, Definitionslisten und UUID-Markierungen.
 : In `:::cards` und `:::flex` beginnt [[Ctrl]] + [[Enter]] beim Cursor ein neues Element, ebenso [[Enter]] in einem leeren letzten Absatz. [[Backspace]] am Anfang eines Elements verbindet es mit dem vorherigen (`plugins/directiveItems.ts`).
@@ -134,7 +134,6 @@ Einen Eintrag in `COMPONENTS` in `Toolbar/insertItems.ts` ergänzen. Komponenten
 
 ## Todos
 
-- [ ] Installationsanleitung schreiben
 - [ ] Generischer Attribute-Editor fürs Frontmatter verwenden
 - [ ] Medien-Upload (aktuell nur für Bilder umgesetzt)
 - [ ] Vorschau für `::pdf`
@@ -144,55 +143,6 @@ Einen Eintrag in `COMPONENTS` in `Toolbar/insertItems.ts` ergänzen. Komponenten
 
 ## Installation
 
-```ts title="docusaurus.config.ts"
-import dynamicRouterPlugin, { Config as DynamicRouteConfig} from './src/plugins/plugin-dynamic-routes';
-
-const config: Config = {
-    presets: [
-        [
-            'classic',
-            {
-                docs: {
-                    editUrl: '/cms/',
-                },
-                blog: {
-                    editUrl: '/cms/',
-                },
-                pages: {
-                    editUrl: '/cms/',
-                },
-            }
-        ]
-    ],
-    themeConfig: {
-        navbar: {
-            items: [
-                {
-                    to: '/cms',
-                    label: 'CMS',
-                    position: 'left',
-                }
-            ]
-        }
-    },
-    plugins: [
-        [
-            dynamicRouterPlugin,
-            {
-                routes: [
-                    {
-                        path: '/rooms/',
-                        component: '@tdev-components/Rooms',
-                    },
-                    {
-                        path: '/cms/',
-                        component: '@tdev-components/Cms',
-                    }
-                ]
-            } satisfies DynamicRouteConfig
-        ],
-    ]
-};
-```
+Das CMS wird mit `githubCmsConfig` aus dem Package installiert, siehe [`@hfr/github-cms`](../../packages/hfr/github-cms/README.mdx). Mit `devOnly` wird es nur für `yarn start` gebaut, um die Dateien des Projektordners unter `/cms/local/...` zu bearbeiten.
 
 Die Abhängigkeiten sind in __packages/hfr/github-cms/package.json__ festgelegt und werden mit `yarn install` installiert.

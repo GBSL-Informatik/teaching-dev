@@ -3,6 +3,7 @@ import clsx from 'clsx';
 
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import { matchPath, useLocation } from '@docusaurus/router';
+import siteConfig from '@generated/docusaurus.config';
 import { mdiEmoticonSad } from '@mdi/js';
 import Icon from '@mdi/react';
 import { ContainerType } from '@tdev-api/document';
@@ -49,7 +50,7 @@ export const NotCreated = ({ message }: { message?: React.ReactNode }) => {
 };
 
 type PathParams = { rootId: string; docContainerId: string };
-const PATHNAME_PATTERN = '/rooms/:rootId/:docContainerId?' as const;
+const PATHNAME_PATTERN = `${siteConfig.baseUrl}rooms/:rootId/:docContainerId?`;
 
 interface RoomSwitcherProps {
     dynamicRoot: DynamicDocumentRoots<ContainerType>;

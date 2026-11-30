@@ -23,8 +23,8 @@ const AddFilePopup = observer((props: Props) => {
     const { dir } = props;
     const ref = React.useRef<PopupActions>(null);
 
-    const { github, activeBranchName } = cmsStore;
-    if (!github || !activeBranchName) {
+    const { backend, activeBranchName } = cmsStore;
+    if (!backend || !activeBranchName) {
         return null;
     }
 
@@ -55,7 +55,7 @@ const AddFilePopup = observer((props: Props) => {
                     const absPath = resolvePath(dir.path, path);
                     const isMarkdown = /\.mdx?$/i.test(path);
                     const content = isMarkdown ? `---\npage_id: ${uuidv4()}\n---\n` : '\n';
-                    return github
+                    return backend
                         .createOrUpdateFile(
                             absPath,
                             content,

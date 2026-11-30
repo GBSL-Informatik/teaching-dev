@@ -33,12 +33,12 @@ export interface Props {
 
 const Actions = observer((props: Props) => {
     const cmsStore = useCmsStore();
-    const { github } = cmsStore;
+    const { backend } = cmsStore;
     const { file } = props;
     const ref = React.useRef<PopupActions>(null);
     const saveState = file.apiState;
     const isSmallScreen = useIsMobileView(SMALL_SCREEN_WIDTH);
-    if (!github) {
+    if (!backend) {
         return null;
     }
     return (
