@@ -49,6 +49,8 @@ const getSiteConfig: SiteConfigProvider = () => {
 : Verwende dafür `cmsConfig.navbarItems` statt eines eigenen Navbar-Eintrags: Ein Link auf `/cms` wäre im Production-Build kaputt, und `onBrokenLinks: 'throw'` bricht den Build ab.
 : Standard: `false`.
 
+Für die GitHub-Anmeldung braucht die Website eine [GitHub OAuth App](https://docs.github.com/de/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app), deren Client-ID in `GH_OAUTH_CLIENT_ID` steht. Als «Authorization callback URL» wird `<APP_URL><baseUrl>gh-callback` eingetragen, z. B. `https://example.ch/gh-callback` oder, mit `baseUrl: '/kurs/'`, `https://example.ch/kurs/gh-callback`.
+
 ## Lokal bearbeiten (Dev-Modus)
 
 Mit `yarn start` bearbeitet das CMS unter `/cms/local/<pfad>` die Dateien direkt im Projektordner, ohne GitHub-Anmeldung und ohne Git: Änderungen landen im Arbeitsverzeichnis, Commits macht man wie gewohnt im Editor. Der «cms»-Link von «Edit this page» öffnet im Dev-Modus direkt diese lokale Ansicht.
