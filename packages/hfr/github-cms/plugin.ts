@@ -1,6 +1,8 @@
+import type { NavbarItem } from '@docusaurus/theme-common';
 import { PluginConfig, RouteConfig } from '@docusaurus/types';
 import { SiteConfig } from '@tdev/siteConfig/siteConfig';
 import type { Pluggable } from 'unified';
+import { cms } from '../../../src/siteConfig/navbarItems';
 
 export interface GithubCmsOptions {
     pages: SiteConfig['pages'];
@@ -19,6 +21,8 @@ export interface GithubCmsConfigOptions extends GithubCmsOptions {
 
 /** the entries of the site config the cms adds, see `githubCmsConfig` */
 export interface GithubCmsSiteConfig {
+    /** the link to the cms: with `devOnly`, a link in the production build would be broken */
+    navbarItems: NavbarItem[];
     plugins: PluginConfig[];
     dynamicRoutes: RouteConfig[];
     apiDocumentProviders: string[];
@@ -39,12 +43,13 @@ const githubCmsPlugin = (options: GithubCmsOptions): PluginConfig => {
     ];
 };
 
-/** the plugin, route and stores of the cms, to spread into the entries of the site config */
+/** the navbar link, plugin, route and stores of the cms, to spread into the entries of the site config */
 export const githubCmsConfig = ({ devOnly, ...options }: GithubCmsConfigOptions): GithubCmsSiteConfig => {
     if (devOnly && process.env.NODE_ENV !== 'development') {
-        return { plugins: [], dynamicRoutes: [], apiDocumentProviders: [] };
+        return { navbarItems: [], plugins: [], dynamicRoutes: [], apiDocumentProviders: [] };
     }
     return {
+        navbarItems: [cms],
         plugins: [githubCmsPlugin(options)],
         dynamicRoutes: [{ path: '/cms/', component: '@hfr/github-cms/components' }],
         apiDocumentProviders: [require.resolve('@hfr/github-cms/register')]

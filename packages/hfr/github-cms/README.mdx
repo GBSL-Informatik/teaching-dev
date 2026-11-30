@@ -13,7 +13,7 @@ Es wird von [hfr](https://github.com/lebalz) entwickelt und ist noch nicht ein o
 
 ## Installation
 
-`githubCmsConfig` liefert das Plugin, die Route `/cms/` und die Stores des CMS. Verteile die drei Teile in der `siteConfig.ts` auf die entsprechenden Einträge:
+`githubCmsConfig` liefert den Navbar-Link, das Plugin, die Route `/cms/` und die Stores des CMS. Verteile die vier Teile in der `siteConfig.ts` auf die entsprechenden Einträge:
 
 :::info[`siteConfig.ts`]
 ```ts
@@ -35,6 +35,7 @@ const getSiteConfig: SiteConfigProvider = () => {
     return {
         // ...
         showEditThisPageOptions: [/*...*/, 'cms'],
+        navbarItems: [/*...*/, ...cmsConfig.navbarItems],
         plugins: [/*...*/, ...cmsConfig.plugins],
         dynamicRoutes: [/*...*/, ...cmsConfig.dynamicRoutes],
         apiDocumentProviders: [/*...*/, ...cmsConfig.apiDocumentProviders]
@@ -44,8 +45,8 @@ const getSiteConfig: SiteConfigProvider = () => {
 :::
 
 `devOnly`
-: Baut das CMS nur im Dev-Modus (`yarn start`), z. B. wenn es nur zum lokalen Bearbeiten verwendet wird. Der Production-Build enthält dann weder das CMS noch dessen Abhängigkeiten (z. B. die GitHub-API), und die «cms»-Links von «Edit this page» werden dort ausgeblendet.
-: Einen Navbar-Eintrag zum CMS (z. B. `cms` aus `navbarItems`) muss man in diesem Fall selbst nur im Dev-Modus hinzufügen.
+: Baut das CMS nur im Dev-Modus (`yarn start`), z. B. wenn es nur zum lokalen Bearbeiten verwendet wird. Der Production-Build enthält dann weder das CMS noch dessen Abhängigkeiten (z. B. die GitHub-API). Der Navbar-Link und die «cms»-Links von «Edit this page» fehlen dort.
+: Verwende dafür `cmsConfig.navbarItems` statt eines eigenen Navbar-Eintrags: Ein Link auf `/cms` wäre im Production-Build kaputt, und `onBrokenLinks: 'throw'` bricht den Build ab.
 : Standard: `false`.
 
 ## Lokal bearbeiten (Dev-Modus)

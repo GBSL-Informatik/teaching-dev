@@ -17,7 +17,6 @@ import {
 import {
     accountSwitcher,
     blog,
-    cms,
     gallery,
     gitHub,
     loginProfileButton,
@@ -77,7 +76,7 @@ const getSiteConfig: SiteConfigProvider = () => {
         navbarItems: [
             gallery,
             blog,
-            cms,
+            ...cmsConfig.navbarItems,
             gitHub,
             taskStateOverview,
             accountSwitcher,
