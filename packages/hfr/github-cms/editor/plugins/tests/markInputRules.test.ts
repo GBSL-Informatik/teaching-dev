@@ -1,35 +1,18 @@
 import { inputRules } from 'prosemirror-inputrules';
 import { EditorState, TextSelection } from 'prosemirror-state';
-import type { EditorView } from 'prosemirror-view';
 import { describe, expect, it } from 'vitest';
 import { serializeMarkdown } from '../../markdown';
 import { schema } from '../../schema';
 import { markInputRules } from '../markInputRules';
+import { typeText } from './typeText';
 
 const plugin = inputRules({ rules: markInputRules });
 
 /** types the text character by character into an empty paragraph and returns the resulting markdown */
 const type = (text: string): string => {
     const doc = schema.nodes.doc.create(null, schema.nodes.paragraph.create());
-    let state = EditorState.create({ doc, plugins: [plugin], selection: TextSelection.create(doc, 1) });
-    const view = {
-        get state() {
-            return state;
-        },
-        composing: false,
-        dispatch: (tr) => {
-            state = state.apply(tr);
-        }
-    } as Pick<EditorView, 'state' | 'composing' | 'dispatch'> as EditorView;
-
-    for (const char of text) {
-        const { from, to } = state.selection;
-        const isHandled = plugin.props.handleTextInput!.call(plugin, view, from, to, char, () => state.tr);
-        if (!isHandled) {
-            view.dispatch(state.tr.insertText(char));
-        }
-    }
-    return serializeMarkdown(state.doc, '');
+    const state = EditorState.create({ doc, plugins: [plugin], selection: TextSelection.create(doc, 1) });
+    return serializeMarkdown(typeText(plugin, state, text).doc, '');
 };
 
 describe('mark input rules', () => {

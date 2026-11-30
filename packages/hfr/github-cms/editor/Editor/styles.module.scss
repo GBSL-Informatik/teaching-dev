@@ -346,15 +346,17 @@
             margin-bottom: 0;
         }
 
-        /* the checkbox of task items replaces the marker, see `plugins/taskItems.ts` */
-        li[data-checked='true'],
-        li[data-checked='false'] {
-            list-style: none;
-        }
+        /* task items, see `plugins/taskItems.ts`: in bullet lists, the checkbox replaces the marker */
         .cms-task-checkbox {
-            margin: 0 0.4em 0 -1.4em;
+            margin: 0 0.4em 0 0;
             vertical-align: middle;
             cursor: pointer;
+        }
+        ul > li:is([data-checked='true'], [data-checked='false']) {
+            list-style: none;
+            > :first-child > .cms-task-checkbox {
+                margin-inline-start: -1.4em;
+            }
         }
 
         strong.boxed {

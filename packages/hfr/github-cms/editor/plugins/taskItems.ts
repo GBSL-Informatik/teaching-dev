@@ -2,6 +2,7 @@ import { InputRule } from 'prosemirror-inputrules';
 import type { Node } from 'prosemirror-model';
 import { Plugin } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
+import { isChoiceAnswer } from '../assessable/components';
 import { schema } from '../schema';
 
 const { nodes } = schema;
@@ -64,7 +65,8 @@ const taskDecorations = (doc: Node) => {
         if (node.type === nodes.list_item && node.attrs.checked !== null) {
             decorations.push(checkboxDecoration(node, pos));
         }
-        return !node.type.spec.code;
+        // the options of a `<ChoiceAnswer>` have their own checkboxes, see `choiceOptions.ts`
+        return !node.type.spec.code && !isChoiceAnswer(node);
     });
     return DecorationSet.create(doc, decorations);
 };

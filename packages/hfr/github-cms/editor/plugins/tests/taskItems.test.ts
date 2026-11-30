@@ -1,9 +1,9 @@
 import { inputRules } from 'prosemirror-inputrules';
 import { EditorState, TextSelection } from 'prosemirror-state';
-import type { EditorView } from 'prosemirror-view';
 import { describe, expect, it } from 'vitest';
 import { parseMarkdown, serializeMarkdown } from '../../markdown';
 import { startTaskRule } from '../taskItems';
+import { typeText } from './typeText';
 
 const plugin = inputRules({ rules: [startTaskRule] });
 
@@ -17,25 +17,12 @@ const typeInto = (source: string, text: string): string => {
         }
         return cursor < 0;
     });
-    let state = EditorState.create({ doc, plugins: [plugin], selection: TextSelection.create(doc, cursor) });
-    const view = {
-        get state() {
-            return state;
-        },
-        composing: false,
-        dispatch: (tr) => {
-            state = state.apply(tr);
-        }
-    } as Pick<EditorView, 'state' | 'composing' | 'dispatch'> as EditorView;
-
-    for (const char of text) {
-        const { from, to } = state.selection;
-        const isHandled = plugin.props.handleTextInput!.call(plugin, view, from, to, char, () => state.tr);
-        if (!isHandled) {
-            view.dispatch(state.tr.insertText(char));
-        }
-    }
-    return serializeMarkdown(state.doc);
+    const state = EditorState.create({
+        doc,
+        plugins: [plugin],
+        selection: TextSelection.create(doc, cursor)
+    });
+    return serializeMarkdown(typeText(plugin, state, text).doc);
 };
 
 describe('startTaskRule', () => {

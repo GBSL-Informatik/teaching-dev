@@ -3,6 +3,7 @@ import type { EditorView } from 'prosemirror-view';
 import { describe, expect, it } from 'vitest';
 import { parseMarkdown, serializeMarkdown } from '../../markdown';
 import { arrowOutOfCode, leaveCode } from '../leaveCode';
+import { typeText } from './typeText';
 
 /** the state with the cursor at the end of the only paragraph */
 const stateAtEnd = (source: string) => {
@@ -14,34 +15,8 @@ const stateAtEnd = (source: string) => {
 /** every position is at the end of its textblock */
 const view = { endOfTextblock: () => true } as Pick<EditorView, 'endOfTextblock'> as EditorView;
 
-/** types the text character by character at the cursor, handled by the plugin or inserted */
-const type = (initial: EditorState, text: string) => {
-    const plugin = leaveCode();
-    let state = initial;
-    const typingView = {
-        get state() {
-            return state;
-        },
-        dispatch: (tr) => {
-            state = state.apply(tr);
-        }
-    } as Pick<EditorView, 'state' | 'dispatch'> as EditorView;
-    for (const char of text) {
-        const { from, to } = state.selection;
-        const isHandled = plugin.props.handleTextInput!.call(
-            plugin,
-            typingView,
-            from,
-            to,
-            char,
-            () => state.tr
-        );
-        if (!isHandled) {
-            typingView.dispatch(state.tr.insertText(char));
-        }
-    }
-    return serializeMarkdown(state.doc, '');
-};
+const type = (initial: EditorState, text: string) =>
+    serializeMarkdown(typeText(leaveCode(), initial, text).doc, '');
 
 const markNamesAtCursor = (state: EditorState) => {
     const marks = state.storedMarks ?? state.selection.$from.marks();

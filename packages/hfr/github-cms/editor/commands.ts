@@ -245,7 +245,11 @@ export const toggleTaskList: Command = (state, dispatch, view) => {
     }
     const wrapInTaskList = (tr: Transaction) => {
         const $wrapped = tr.selection.$from;
-        dispatch?.(setTaskItems(tr, $wrapped.before(listItemDepth($wrapped)! - 1), true));
+        const wrappedDepth = listItemDepth($wrapped);
+        if (wrappedDepth !== undefined) {
+            setTaskItems(tr, $wrapped.before(wrappedDepth - 1), true);
+        }
+        dispatch?.(tr);
     };
     return wrapInList(nodes.bullet_list)(state, dispatch && wrapInTaskList, view);
 };
@@ -253,7 +257,9 @@ export const toggleTaskList: Command = (state, dispatch, view) => {
 /** like `splitListItem`, the item created after a task item has an unchecked box */
 export const splitListItemKeepingTask: Command = (state, dispatch, view) => {
     const { $from } = state.selection;
-    const isTaskItem = $from.depth >= 2 && $from.node(-1).attrs.checked !== null;
+    // at depth 0, e.g. with a selected node, there is no parent to check
+    const item = $from.depth > 0 ? $from.node(-1) : undefined;
+    const isTaskItem = item?.type === nodes.list_item && item.attrs.checked !== null;
     return splitListItem(nodes.list_item, isTaskItem ? { checked: false } : undefined)(state, dispatch, view);
 };
 
