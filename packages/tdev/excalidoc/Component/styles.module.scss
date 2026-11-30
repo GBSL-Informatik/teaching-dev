@@ -27,7 +27,7 @@
     }
     max-height: 70vh;
     :global(.excalidraw) {
-        /* keep the top right ui (library, toolbar) below the .actions overlay */
+        /* keep excalidraw's (internal) top right ui below the .actions overlay */
         :global(.layer-ui__wrapper__top-right) {
             margin-top: 2rem;
         }

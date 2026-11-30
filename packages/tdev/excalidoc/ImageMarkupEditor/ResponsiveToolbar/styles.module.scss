@@ -8,7 +8,8 @@
     box-shadow: var(--shadow-island);
 }
 
-/* excalidraw's mobile top bar has no room left: mirror its misc tools on the left side */
+/* excalidraw's mobile top bar has no room left: mirror its misc tools on the left side.
+   Same offset as excalidraw's .mobile-misc-tools-container, recheck on excalidraw upgrades. */
 .collapsible {
     position: absolute;
     top: calc(5rem - var(--editor-container-padding));

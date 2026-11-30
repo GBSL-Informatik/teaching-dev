@@ -16,6 +16,7 @@ interface Props {
  */
 const ResponsiveToolbar = (props: Props) => {
     const [isOpen, setIsOpen] = React.useState(false);
+    const handleToggle = () => setIsOpen((open) => !open);
 
     if (!props.isMobile) {
         return <div className={styles.toolbar}>{props.children}</div>;
@@ -28,7 +29,7 @@ const ResponsiveToolbar = (props: Props) => {
                     active={isOpen}
                     color="primary"
                     title={isOpen ? 'Optionen ausblenden' : 'Optionen anzeigen'}
-                    onClick={() => setIsOpen(!isOpen)}
+                    onClick={handleToggle}
                 />
             </div>
             {isOpen && <div className={clsx(styles.toolbar, styles.dropdown)}>{props.children}</div>}
