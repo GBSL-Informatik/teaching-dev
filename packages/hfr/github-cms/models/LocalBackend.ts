@@ -157,6 +157,8 @@ class LocalBackend extends CmsBackend {
     /**
      * A changed file is replaced by a stub, an opened file is then loaded again: with unsaved changes,
      * they are shown as a conflict, see `DraftStore`.
+     * Unlike `fetchDirectory`, it removes deleted entries and does not load the tree of the entries.
+     * Listings applied out of order heal themselves: each change is reported, and reloaded, again.
      */
     private reloadDirectory(path: string) {
         return this.readDirectory(LOCAL_BRANCH, path)
@@ -166,8 +168,12 @@ class LocalBackend extends CmsBackend {
                     this._handleDirectoryResponse(entries, LOCAL_BRANCH, false, false);
                 })
             )
-            .catch(() => {
-                // the directory was deleted: it is removed when its parent directory is reloaded
+            .catch((err) => {
+                // a deleted directory is removed when its parent directory is reloaded
+                if (err instanceof DevServerFsError && err.status === 404) {
+                    return;
+                }
+                console.warn('Reloading the directory failed', path, err);
             });
     }
 

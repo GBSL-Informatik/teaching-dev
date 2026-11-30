@@ -144,11 +144,15 @@ const dispatchEvent = (event: string, handlers: FileWatchHandlers) => {
 
 const delay = (ms: number, signal: AbortSignal) => {
     return new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, ms);
-        signal.addEventListener('abort', () => {
+        const handleAbort = () => {
             clearTimeout(timer);
             resolve();
-        });
+        };
+        const timer = setTimeout(() => {
+            signal.removeEventListener('abort', handleAbort);
+            resolve();
+        }, ms);
+        signal.addEventListener('abort', handleAbort, { once: true });
     });
 };
 

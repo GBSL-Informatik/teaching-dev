@@ -115,7 +115,7 @@ const handleWatchRequest = (req: IncomingMessage, res: ServerResponse, watcher: 
         onReady: () => sendEvent('ready', {}),
         onChange: (paths) => sendEvent('change', { paths })
     });
-    req.on('close', unsubscribe);
+    res.on('close', unsubscribe);
 };
 
 /** moves a file or directory, the target must not exist */

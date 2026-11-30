@@ -32,13 +32,22 @@ export class SiteWatcher {
         this.root = path.resolve(siteDir);
     }
 
+    get isWatching() {
+        return this.watcher !== null;
+    }
+
     /** @returns the function to stop listening */
     subscribe(listener: WatchListener) {
         this.listeners.add(listener);
         if (!this.watcher) {
             this.watcher = this.startWatching();
         } else if (this.isReady) {
-            listener.onReady();
+            // like the first listener, notified after `subscribe` returned
+            setImmediate(() => {
+                if (this.listeners.has(listener)) {
+                    listener.onReady();
+                }
+            });
         }
         return () => this.unsubscribe(listener);
     }
