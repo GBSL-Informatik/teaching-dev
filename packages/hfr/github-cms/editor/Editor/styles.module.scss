@@ -346,11 +346,19 @@
             margin-bottom: 0;
         }
 
-        li[data-checked='true']::marker {
-            content: '☑ ';
+        /* task items, see `plugins/taskItems.ts`: in bullet lists, the checkbox replaces the marker */
+        .cms-task-checkbox {
+            margin: 0 0.4em 0 0;
+            vertical-align: middle;
+            cursor: pointer;
         }
-        li[data-checked='false']::marker {
-            content: '☐ ';
+        ul > li:is([data-checked='true'], [data-checked='false']) {
+            list-style: none;
+            /* in the first line, or before the first block when the item does not start with text */
+            > :first-child > .cms-task-checkbox,
+            > .cms-task-checkbox:first-child {
+                margin-inline-start: -1.4em;
+            }
         }
 
         strong.boxed {

@@ -135,8 +135,9 @@ class ProseMirrorToMarkdown {
 
     private listItem(item: Node, marker: string, tight: boolean) {
         const checked = item.attrs.checked;
-        const task = checked === null ? '' : checked ? '[x] ' : '[ ] ';
         const content = this.blocks(childrenOf(item), tight ? 1 : 2);
+        // GFM reads `- [ ]` without content as text, not as a checkbox
+        const task = checked === null || content === '' ? '' : checked ? '[x] ' : '[ ] ';
         return `${marker}${task}${indentLines(content, ' '.repeat(marker.length))}`.trimEnd();
     }
 

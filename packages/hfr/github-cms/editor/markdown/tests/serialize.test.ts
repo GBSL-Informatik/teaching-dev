@@ -109,6 +109,16 @@ Edit *me* please
         expect(result).toBe('3. second\n4. third\n');
     });
 
+    it('writes an empty task item as a plain item, GFM reads `- [ ]` as text', () => {
+        const result = edit('- [x] done\n', (tr) => {
+            const list = findNode(tr.doc, 'bullet_list');
+            const emptyItem = schema.nodes.list_item.createAndFill({ checked: false })!;
+            tr.insert(list.pos + list.node.nodeSize - 1, emptyItem);
+        });
+        expect(result).toBe('- [x] done\n-\n');
+        expect(serializeMarkdown(parseMarkdown(result).doc)).toBe(result);
+    });
+
     it('uses a longer fence for a directive containing directives', () => {
         const inner = schema.nodes.container_directive.create({ name: 'tip' }, [
             schema.nodes.paragraph.create(null, schema.text('inner'))
