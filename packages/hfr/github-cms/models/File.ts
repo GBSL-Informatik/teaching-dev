@@ -85,6 +85,9 @@ class File extends iFile {
 
     @computed
     get isOnMainBranch() {
+        if (this.store.isLocal) {
+            return false;
+        }
         const main = this.store.github?.defaultBranch?.name;
         if (!main) {
             return undefined;

@@ -14,7 +14,7 @@ import CmsBackend, {
     type FileEntry,
     type ReadResult
 } from './CmsBackend';
-import { LOCAL_BRANCH } from './cmsLocation';
+import { LOCAL_BRANCH, LOCAL_REPOSITORY } from './cmsLocation';
 import { default as FileModel } from './File';
 import FileStub from './FileStub';
 import type { FileStubProps } from './iFile';
@@ -53,6 +53,10 @@ class LocalBackend extends CmsBackend {
         return true;
     }
 
+    get repoKey() {
+        return LOCAL_REPOSITORY;
+    }
+
     protected readDirectory(_branch: string, path: string) {
         return listDirectory(sitePath(path)).then((entries) => entries.map(directoryEntry));
     }
@@ -63,11 +67,14 @@ class LocalBackend extends CmsBackend {
             const bytes = new Uint8Array(await content.arrayBuffer());
             return { type: 'file', props: fileProps(path, sha, bytes.length), content: bytes };
         } catch (err) {
-            // the dev server answers 400 for a directory
+            // the dev server answers 400 for a directory, but also e.g. for a path outside of the site
             if (!(err instanceof DevServerFsError && err.status === 400)) {
                 throw err;
             }
-            return { type: 'dir', entries: await this.readDirectory(LOCAL_BRANCH, path) };
+            const entries = await this.readDirectory(LOCAL_BRANCH, path).catch(() => {
+                throw err;
+            });
+            return { type: 'dir', entries };
         }
     }
 

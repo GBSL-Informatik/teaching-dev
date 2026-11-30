@@ -58,9 +58,9 @@ class Github extends CmsBackend {
 
     @action
     load() {
-        const before = this.store.repoKey;
+        const before = this.repoKey;
         return this.fetchUser().then(() => {
-            if (before !== this.store.repoKey) {
+            if (before !== this.repoKey) {
                 return;
             }
             return Promise.all([
@@ -92,7 +92,7 @@ class Github extends CmsBackend {
 
     @action
     fetchRepo() {
-        const before = this.store.repoKey;
+        const before = this.repoKey;
         return this.octokit.repos
             .get({ repo: this.store.repoName, owner: this.store.repoOwner, _: Date.now() })
             .catch((err) => {
@@ -104,7 +104,7 @@ class Github extends CmsBackend {
             })
             .then(
                 action((res) => {
-                    if (before !== this.store.repoKey) {
+                    if (before !== this.repoKey) {
                         return;
                     }
                     this.repo = res.data;
@@ -133,7 +133,7 @@ class Github extends CmsBackend {
             return Promise.resolve('none');
         }
 
-        const before = this.store.repoKey;
+        const before = this.repoKey;
         return this.octokit.repos
             .getCollaboratorPermissionLevel({
                 repo: this.store.repoName,
@@ -143,7 +143,7 @@ class Github extends CmsBackend {
             })
             .then(
                 action((res) => {
-                    if (before !== this.store.repoKey) {
+                    if (before !== this.repoKey) {
                         return 'none';
                     }
                     if (res.status === 200) {
@@ -152,6 +152,11 @@ class Github extends CmsBackend {
                     return res.data.permission;
                 })
             );
+    }
+
+    @computed
+    get repoKey() {
+        return `${this.store.repoOwner}/${this.store.repoName}`;
     }
 
     @computed
@@ -209,7 +214,7 @@ class Github extends CmsBackend {
 
     @action
     fetchPRs(page?: number) {
-        const before = this.store.repoKey;
+        const before = this.repoKey;
         return this.octokit.pulls
             .list({
                 repo: this.store.repoName,
@@ -223,7 +228,7 @@ class Github extends CmsBackend {
             })
             .then(
                 action((res) => {
-                    if (before !== this.store.repoKey) {
+                    if (before !== this.repoKey) {
                         return;
                     }
                     const prs = res.data.map((pr) => new PR(pr, this));
@@ -235,7 +240,7 @@ class Github extends CmsBackend {
 
     @action
     fetchPrState(number: number) {
-        const before = this.store.repoKey;
+        const before = this.repoKey;
         return this.octokit.pulls
             .get({
                 repo: this.store.repoName,
@@ -245,7 +250,7 @@ class Github extends CmsBackend {
             })
             .then(
                 action((res) => {
-                    if (before !== this.store.repoKey) {
+                    if (before !== this.repoKey) {
                         return;
                     }
                     return res.data;

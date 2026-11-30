@@ -13,7 +13,7 @@ import {
 
 export type { DevServerFsEntry };
 
-export interface WrittenFile {
+export interface DevServerWriteResult {
     sha: string;
     created: boolean;
 }
@@ -58,7 +58,7 @@ export const writeFile = async (
     path: string,
     content: Blob | string | Uint8Array<ArrayBuffer>,
     expectedSha?: string | null
-): Promise<WrittenFile> => {
+): Promise<DevServerWriteResult> => {
     const headers = preconditionHeaders(expectedSha);
     const response = await request('PUT', path, { body: content, headers });
     return { sha: shaOf(response), created: response.status === 201 };

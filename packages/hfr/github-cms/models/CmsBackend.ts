@@ -16,7 +16,7 @@ export interface FileChange {
     content: string | Uint8Array<ArrayBuffer> | null;
 }
 
-/** an entry of a directory, as listed by the contents api of github */
+/** an entry of a directory, with the props of github's contents api */
 export interface DirectoryEntry extends FileStubProps {
     /** e.g. `file` or `dir`, other types such as symlinks are not shown */
     type: string;
@@ -54,6 +54,8 @@ abstract class CmsBackend {
     }
 
     abstract get canWrite(): boolean;
+    /** the repository of the backend: loaded results are dropped when it changed in the meantime */
+    abstract get repoKey(): string;
 
     /** the entries of the directory at `path`, `''` for the root directory */
     protected abstract readDirectory(branch: string, path: string): Promise<DirectoryEntry[]>;
@@ -197,10 +199,10 @@ abstract class CmsBackend {
 
     @action
     fetchDirectory(branch: string, path: string = '', force: boolean = false) {
-        const before = this.store.repoKey;
+        const before = this.repoKey;
         return this.readDirectory(branch, path).then(
             action((entries) => {
-                if (before !== this.store.repoKey) {
+                if (before !== this.repoKey) {
                     return [];
                 }
                 const dir = this.store.findEntry(branch, path) as Dir | undefined;
@@ -219,7 +221,7 @@ abstract class CmsBackend {
         editAfterFetch: boolean = false
     ): Promise<FileModel | BinFile | FileEntry[] | undefined> {
         const { branch, path } = file;
-        const before = this.store.repoKey;
+        const before = this.repoKey;
         if (path === '/') {
             if (file.type === 'file_stub') {
                 this._rmFileEntry(file as FileStub);
@@ -234,7 +236,7 @@ abstract class CmsBackend {
             .withApiState(() => this.readEntry(branch, path))
             .then(
                 action((result) => {
-                    if (before !== this.store.repoKey) {
+                    if (before !== this.repoKey) {
                         return undefined;
                     }
                     if (result.type === 'dir') {
@@ -267,7 +269,7 @@ abstract class CmsBackend {
             return Promise.resolve();
         }
 
-        const before = this.store.repoKey;
+        const before = this.repoKey;
         const path = file.path;
         const branch = file.branch;
         const parts = path.split('/').slice(0, -1);
@@ -282,7 +284,7 @@ abstract class CmsBackend {
         }
         return Promise.all(promises).then(
             action(() => {
-                if (before !== this.store.repoKey) {
+                if (before !== this.repoKey) {
                     return;
                 }
                 if (file.dir) {

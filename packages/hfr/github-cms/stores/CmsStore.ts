@@ -310,6 +310,9 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
 
     @computed
     get isOnDefaultBranch() {
+        if (this.isLocal) {
+            return false;
+        }
         return !!this.activeBranch?.isDefault;
     }
 
