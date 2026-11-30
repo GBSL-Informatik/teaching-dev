@@ -9,7 +9,6 @@ export const SITE_REPOSITORY = `${siteConfig.organizationName}/${siteConfig.proj
 export const LOCAL_REPOSITORY = 'local';
 /** the only branch of the local repository: changes are written to the working directory */
 export const LOCAL_BRANCH = 'local';
-export const IS_LOCAL_CMS_AVAILABLE = IS_DEV_SERVER_FS_AVAILABLE;
 
 /**
  * A location in the cms, as in the url `/cms/<owner>/<name>/<path>?ref=<branch>`,
@@ -38,7 +37,7 @@ export const isLocalLocation = (location: CmsLocation) => location.repo === LOCA
  * The location of a cms url, `null` for `/cms` without a repository.
  */
 export const parseCmsUrl = (pathname: string, search: string): CmsLocation | null => {
-    const localMatch = IS_LOCAL_CMS_AVAILABLE && matchLocalPath(pathname);
+    const localMatch = IS_DEV_SERVER_FS_AVAILABLE && matchLocalPath(pathname);
     if (localMatch) {
         return { repo: LOCAL_REPOSITORY, branch: LOCAL_BRANCH, path: decodedPath(localMatch.params[0]) };
     }

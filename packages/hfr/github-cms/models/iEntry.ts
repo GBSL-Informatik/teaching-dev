@@ -20,7 +20,8 @@ abstract class iEntry {
 
     readonly name: string;
     readonly path: string;
-    readonly sha: string;
+    /** changes when a loaded file is saved, see `File.markSaved` */
+    @observable accessor sha: string;
     readonly url: string;
     readonly htmlUrl: string | null;
     readonly gitUrl: string | null;

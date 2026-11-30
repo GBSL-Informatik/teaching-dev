@@ -2,7 +2,7 @@ import React from 'react';
 import type File from '../models/File';
 import { useCmsStore } from './useCmsStore';
 
-export const isSaveShortcut = (event: KeyboardEvent) => {
+const isSaveShortcut = (event: KeyboardEvent) => {
     const isModifier = event.ctrlKey || event.metaKey;
     return isModifier && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's';
 };
@@ -19,11 +19,11 @@ export const useSaveShortcut = (file: File) => {
                 return;
             }
             event.preventDefault();
+            file.flushEditor();
             if (file.canSave) {
                 file.save();
             }
         };
-        // after the editors: the visual editor writes its pending changes to the file first
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [cmsStore, file]);

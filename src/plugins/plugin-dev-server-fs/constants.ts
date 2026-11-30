@@ -27,6 +27,14 @@ export interface DevServerFsMove {
     to: string;
 }
 
+/** receives the events of `GET /watch` */
+export interface DevServerFsWatchListener {
+    /** the changes are watched from now on, changes made before (e.g. while disconnected) may be missed */
+    onReady: () => void;
+    /** the changed files and directories, see `DevServerFsChange` */
+    onChange: (paths: string[]) => void;
+}
+
 /** the data of a `change` event of `GET /watch` */
 export interface DevServerFsChange {
     /** relative to the site directory, without a leading slash */

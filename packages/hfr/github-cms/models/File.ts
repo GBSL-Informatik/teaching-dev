@@ -4,12 +4,16 @@ import { action, computed, observable } from 'mobx';
 import { Position } from 'unist';
 import { CmsStore } from '../stores/CmsStore';
 import { Asset } from './Dir';
-import iFile, { FileProps } from './iFile';
+import iFile, { FileProps, FileStubProps } from './iFile';
 
 class File extends iFile {
     readonly type = 'file';
 
-    _pristine: string;
+    @observable accessor _pristine: string;
+    /** the sha the file was loaded with: the editor is kept when the file is saved, see `markSaved` */
+    private readonly loadedSha: string;
+    /** writes the pending changes of the open visual editor to `content`, see `MdxDocument` */
+    private editorFlush: (() => void) | null = null;
     @observable accessor content: string;
     // unobserved content - always in sync with content
     refContent: string;
@@ -30,11 +34,12 @@ class File extends iFile {
         this.content = props.content;
         this._pristine = props.content;
         this.refContent = props.content;
+        this.loadedSha = props.sha;
     }
 
     @computed
     get componentKey() {
-        return `${this.branch}-${this.path}-${this.sha}-${this.resetCounter}`;
+        return `${this.branch}-${this.path}-${this.loadedSha}-${this.resetCounter}`;
     }
 
     get canEdit() {
@@ -83,18 +88,6 @@ class File extends iFile {
         this.store.drafts.sync(this);
     }
 
-    @computed
-    get isOnMainBranch() {
-        if (this.store.isLocal) {
-            return false;
-        }
-        const main = this.store.github?.defaultBranch?.name;
-        if (!main) {
-            return undefined;
-        }
-        return main === this.branch;
-    }
-
     /** saving directly is not allowed on the default branch, see `NewBranch` */
     @computed
     get canSave() {
@@ -104,11 +97,33 @@ class File extends iFile {
     @action
     save(commitMessage?: string) {
         this.apiState = ApiState.SYNCING;
-        // a saved file is usually replaced by a new model, but not when the response is unexpected
-        const handleDone = action(() => {
-            this.apiState = ApiState.IDLE;
-        });
-        this.store.backend?.saveFile(this, commitMessage).then(handleDone, handleDone);
+        this.store.backend?.saveFile(this, commitMessage).then(
+            action(() => {
+                this.apiState = ApiState.IDLE;
+            }),
+            (err) => this.handleSaveError(err)
+        );
+    }
+
+    registerEditorFlush(flush: (() => void) | null) {
+        this.editorFlush = flush;
+    }
+
+    /** e.g. before saving: the visual editor writes its changes to the file with a delay */
+    flushEditor() {
+        this.editorFlush?.();
+    }
+
+    /**
+     * The content was saved with the new `sha`. Changes made while saving stay unsaved changes.
+     * Unlike replacing the model, the editor is kept, with its focus and selection.
+     */
+    @action
+    markSaved({ sha, size }: FileStubProps, savedContent: string) {
+        this.sha = sha;
+        this.size = size;
+        this._pristine = savedContent;
+        this.store.drafts.sync(this);
     }
 
     /** `./images` next to the file, where its images are uploaded to */
@@ -189,6 +204,17 @@ class File extends iFile {
             size: this.size,
             content: this.content
         };
+    }
+
+    /** a file changed in the meantime is loaded again: the unsaved changes are shown as a conflict */
+    @action
+    private handleSaveError(err: unknown) {
+        console.error('Saving failed', this.path, err);
+        this.apiState = ApiState.ERROR;
+        const status = (err as { status?: number } | null)?.status;
+        if (status === 409 || status === 412) {
+            this.store.backend?.fetchFile(this);
+        }
     }
 }
 

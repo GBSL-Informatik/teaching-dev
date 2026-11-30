@@ -5,7 +5,8 @@ import {
     DEV_SERVER_FS_ROUTE,
     type DevServerFsChange,
     type DevServerFsEntry,
-    type DevServerFsMove
+    type DevServerFsMove,
+    type DevServerFsWatchListener
 } from '@tdev-plugins/plugin-dev-server-fs/constants';
 
 /**
@@ -18,13 +19,6 @@ export type { DevServerFsEntry };
 
 /** the dev server provides the files: in dev mode (`yarn start`), when the site uses the plugin */
 export const IS_DEV_SERVER_FS_AVAILABLE = DEV_SERVER_FS_PLUGIN_NAME in globalData;
-
-export interface FileWatchHandlers {
-    /** the changes are watched, changes made before (e.g. while disconnected) may be missed */
-    onReady: () => void;
-    /** the changed files and directories, without a leading slash, e.g. `docs/intro.md` */
-    onChange: (paths: string[]) => void;
-}
 
 const RECONNECT_DELAY_MS = 2000;
 
@@ -94,7 +88,7 @@ export const moveEntry = async (from: string, to: string) => {
  * Reports the changes of the site directory until `signal` is aborted.
  * Reconnects when the connection is lost, e.g. after a restart of the dev server.
  */
-export const watchFiles = async (handlers: FileWatchHandlers, signal: AbortSignal) => {
+export const watchFiles = async (handlers: DevServerFsWatchListener, signal: AbortSignal) => {
     while (!signal.aborted) {
         try {
             await streamChanges(handlers, signal);
@@ -113,7 +107,7 @@ export const deleteFile = async (path: string) => {
 };
 
 /** reads the server-sent events of `GET /watch` until the stream ends */
-const streamChanges = async (handlers: FileWatchHandlers, signal: AbortSignal) => {
+const streamChanges = async (handlers: DevServerFsWatchListener, signal: AbortSignal) => {
     const response = await request('GET', '', { route: 'watch', signal });
     const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
     let buffered = '';
@@ -130,7 +124,7 @@ const streamChanges = async (handlers: FileWatchHandlers, signal: AbortSignal) =
 };
 
 /** an event has the lines `event: <name>` and `data: <json>` */
-const dispatchEvent = (event: string, handlers: FileWatchHandlers) => {
+const dispatchEvent = (event: string, handlers: DevServerFsWatchListener) => {
     const name = /^event: (.*)$/m.exec(event)?.[1];
     const data = /^data: (.*)$/m.exec(event)?.[1];
     if (name === 'ready') {

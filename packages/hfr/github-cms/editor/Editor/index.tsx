@@ -6,7 +6,6 @@ import 'prosemirror-tables/style/tables.css';
 import { EditorView } from 'prosemirror-view';
 import 'prosemirror-view/style/prosemirror.css';
 import React from 'react';
-import { isSaveShortcut } from '../../hooks/useSaveShortcut';
 import DuplicateUuids from '../components/DuplicateUuids';
 import ImageUploadDialog from '../components/ImageUploadDialog';
 import InsertImageDialog from '../components/InsertImageDialog';
@@ -53,20 +52,6 @@ const Editor = observer(({ document }: Props) => {
             view.destroy();
             document.flush();
         };
-    }, [mount, document]);
-
-    React.useEffect(() => {
-        if (!mount) {
-            return;
-        }
-        // the changes are written to the file with a delay: before saving, see `useSaveShortcut`
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (isSaveShortcut(event)) {
-                document.flush();
-            }
-        };
-        mount.addEventListener('keydown', handleKeyDown, { capture: true });
-        return () => mount.removeEventListener('keydown', handleKeyDown, { capture: true });
     }, [mount, document]);
 
     React.useEffect(() => {

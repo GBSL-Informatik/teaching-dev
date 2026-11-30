@@ -1,4 +1,5 @@
 import siteConfig from '@generated/docusaurus.config';
+import { IS_DEV_SERVER_FS_AVAILABLE } from '@tdev-api/devServerFs';
 import { trimSlashes } from '@tdev-models/helpers/trimSlashes';
 import iStore, { ApiState } from '@tdev-stores/iStore';
 import { RootStore } from '@tdev-stores/rootStore';
@@ -17,7 +18,6 @@ import BinFile from '../models/BinFile';
 import CmsBackend from '../models/CmsBackend';
 import {
     type CmsLocation,
-    IS_LOCAL_CMS_AVAILABLE,
     isLocalLocation,
     LOCAL_BRANCH,
     LOCAL_REPOSITORY,
@@ -82,17 +82,7 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
         this.viewStore = new CmsViewStore(this);
         this.rootViewStore = store;
         this.drafts = new DraftStore(this);
-        this.localBackend = IS_LOCAL_CMS_AVAILABLE ? new LocalBackend(this) : undefined;
-        reaction(
-            () => this.isLocal,
-            (isLocal) => {
-                if (isLocal) {
-                    this.localBackend?.startWatching();
-                } else {
-                    this.localBackend?.stopWatching();
-                }
-            }
-        );
+        this.localBackend = IS_DEV_SERVER_FS_AVAILABLE ? new LocalBackend(this) : undefined;
         reaction(
             () => [this.repoKey, this.activeBranchName, this.backend] as const,
             ([repo, branch, backend]) => {
@@ -167,6 +157,28 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
         this.activeBranchName = location.branch;
         this.activeFilePath = location.path;
         this.refreshTokenIfNeeded();
+    }
+
+    /**
+     * Reloads the files changed outside of the cms while the local backend is open,
+     * e.g. while the cms is shown. @returns the function to stop watching
+     */
+    watchLocalChanges() {
+        const disposeReaction = reaction(
+            () => this.isLocal,
+            (isLocal) => {
+                if (isLocal) {
+                    this.localBackend?.startWatching();
+                } else {
+                    this.localBackend?.stopWatching();
+                }
+            },
+            { fireImmediately: true }
+        );
+        return () => {
+            disposeReaction();
+            this.localBackend?.stopWatching();
+        };
     }
 
     @action
@@ -304,7 +316,8 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
 
     @computed
     get activeBranch() {
-        if (!this.activeBranchName) {
+        // a github branch named like the local branch is no branch of the site directory
+        if (!this.activeBranchName || this.isLocal) {
             return undefined;
         }
         return this.findBranch(this.activeBranchName);

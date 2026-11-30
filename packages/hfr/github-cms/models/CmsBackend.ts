@@ -44,7 +44,7 @@ export type FileEntry = FileStub | BinFile | FileModel | Dir;
 abstract class CmsBackend {
     readonly store: CmsStore;
 
-    /* contains branch <-> rootDirectory */
+    /** the loaded entries of each branch, including its root directory */
     entries = observable.map<string, IObservableArray<FileEntry>>([], {
         deep: false
     });
@@ -122,6 +122,10 @@ abstract class CmsBackend {
                 }
                 if (!current) {
                     return;
+                }
+                if (current.type === 'file' && typeof content === 'string') {
+                    current.markSaved(written.props, content);
+                    return current;
                 }
                 const file = CmsBackend.NewFileModel(written.props, binContent, this.store);
                 this._addFileEntry(branch, file);

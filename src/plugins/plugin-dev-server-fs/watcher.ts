@@ -1,5 +1,6 @@
 import chokidar, { type FSWatcher } from 'chokidar';
 import path from 'path';
+import type { DevServerFsWatchListener } from './constants';
 
 /** changes within this time are reported together, e.g. editors write a file in several steps */
 const DEBOUNCE_MS = 100;
@@ -9,20 +10,13 @@ const IGNORED_DIRECTORIES = new Set(['.git', 'node_modules']);
 /** the generated files of docusaurus */
 const IGNORED_TOP_LEVEL_DIRECTORIES = new Set(['.docusaurus', 'build']);
 
-export interface WatchListener {
-    /** called once the watcher reports changes, changes made before may be missed */
-    onReady: () => void;
-    /** the changed files and directories, relative to the site directory, e.g. `docs/intro.md` */
-    onChange: (paths: string[]) => void;
-}
-
 /**
  * Reports the changes of the files in the site directory, e.g. made by another editor.
  * The directory is only watched while someone listens.
  */
 export class SiteWatcher {
     private readonly root: string;
-    private readonly listeners = new Set<WatchListener>();
+    private readonly listeners = new Set<DevServerFsWatchListener>();
     private watcher: FSWatcher | null = null;
     private isReady = false;
     private pendingPaths = new Set<string>();
@@ -37,7 +31,7 @@ export class SiteWatcher {
     }
 
     /** @returns the function to stop listening */
-    subscribe(listener: WatchListener) {
+    subscribe(listener: DevServerFsWatchListener) {
         this.listeners.add(listener);
         if (!this.watcher) {
             this.watcher = this.startWatching();
@@ -52,7 +46,7 @@ export class SiteWatcher {
         return () => this.unsubscribe(listener);
     }
 
-    private unsubscribe(listener: WatchListener) {
+    private unsubscribe(listener: DevServerFsWatchListener) {
         this.listeners.delete(listener);
         if (this.listeners.size > 0) {
             return;

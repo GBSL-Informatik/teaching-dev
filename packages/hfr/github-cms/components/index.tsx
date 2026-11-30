@@ -2,6 +2,7 @@ import BrowserOnly from '@docusaurus/BrowserOnly';
 import Loader from '@tdev-components/Loader';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
+import React from 'react';
 import { useCmsStore } from '../hooks/useCmsStore';
 import CmsLayout from './CmsLayout';
 import CmsRoute from './CmsRoute';
@@ -15,6 +16,7 @@ const CmsLandingPage = observer(() => {
     const cmsStore = useCmsStore();
     const { activeEntry, viewStore } = cmsStore;
     const entry = useLoadedFile(activeEntry);
+    React.useEffect(() => cmsStore.watchLocalChanges(), [cmsStore]);
     if (!cmsStore.backend || !entry) {
         return <Loader label="Laden..." />;
     }

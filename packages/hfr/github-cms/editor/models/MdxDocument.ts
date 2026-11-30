@@ -122,6 +122,7 @@ class MdxDocument implements NodeViewEditor {
     @action
     setView(view: EditorView | null) {
         this.view = view;
+        this.file.registerEditorFlush(view ? () => this.flush() : null);
     }
 
     @actionBound

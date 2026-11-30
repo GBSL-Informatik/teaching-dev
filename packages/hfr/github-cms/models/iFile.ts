@@ -8,7 +8,7 @@ import {
 } from '@mdi/js';
 import { keysOfInterface } from '@tdev-models/helpers/keysOfInterface';
 import { ApiState } from '@tdev-stores/iStore';
-import { action, computed } from 'mobx';
+import { action, computed, observable } from 'mobx';
 import { CmsStore } from '../stores/CmsStore';
 import { isApplication, isAudio, isImage, isVideo } from './helpers';
 import iEntry, { iEntryProps } from './iEntry';
@@ -31,7 +31,8 @@ const FileStubPropKeys: ReadonlyArray<keyof FileStubProps> = keysOfInterface<
 >()('name', 'path', 'url', 'git_url', 'html_url', 'sha', 'size', 'download_url');
 
 export abstract class iFile extends iEntry {
-    readonly size: number;
+    /** changes when a loaded file is saved, see `File.markSaved` */
+    @observable accessor size: number;
     readonly downloadUrl: string;
 
     constructor(props: FileStubProps, store: CmsStore) {

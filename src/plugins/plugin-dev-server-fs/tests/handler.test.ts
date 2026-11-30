@@ -285,6 +285,22 @@ describe('dev server fs handler', () => {
         await expect(fs.access(path.join(siteDir, 'docs', 'cat.png'))).rejects.toThrow();
     });
 
+    it('lists a file which cannot be read, without its sha', async () => {
+        await fs.writeFile(path.join(siteDir, 'docs', 'secret.md'), 'x');
+        await fs.chmod(path.join(siteDir, 'docs', 'secret.md'), 0o000);
+        const response = await request(listUrl('/docs'));
+        expect(response.status).toBe(200);
+        const secret = JSON.parse(response.body).find(
+            (entry: { name: string }) => entry.name === 'secret.md'
+        );
+        expect(secret).toMatchObject({ type: 'file', size: 1, sha: '' });
+    });
+
+    it('moves a file onto itself, e.g. when only the case changes on a case-insensitive file system', async () => {
+        expect((await move('/docs/cat.png', '/docs/cat.png')).status).toBe(204);
+        expect(await fs.readFile(path.join(siteDir, 'docs', 'cat.png'), 'utf-8')).toBe('meow');
+    });
+
     it('does not overwrite an existing target when moving', async () => {
         await fs.writeFile(path.join(siteDir, 'docs', 'dog.png'), 'woof');
         expect((await move('/docs/cat.png', '/docs/dog.png')).status).toBe(409);

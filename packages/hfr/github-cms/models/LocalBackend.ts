@@ -164,6 +164,8 @@ class LocalBackend extends CmsBackend {
         return this.readDirectory(LOCAL_BRANCH, path)
             .then(
                 action((entries) => {
+                    // pending edits become unsaved changes before the edited file may be replaced
+                    this.flushEditedFile();
                     this.removeMissingEntries(path, entries);
                     this._handleDirectoryResponse(entries, LOCAL_BRANCH, false, false);
                 })
@@ -185,6 +187,13 @@ class LocalBackend extends CmsBackend {
             .filter((entry) => entry.parentPath === parentPath && !existingPaths.has(entry.path))
             .filter((entry) => entry.type === 'dir' || !entry.isDummy)
             .forEach((entry) => this._rmEntriesIn(LOCAL_BRANCH, entry.path));
+    }
+
+    private flushEditedFile() {
+        const edited = this.store.editedFile;
+        if (edited?.type === 'file') {
+            edited.flushEditor();
+        }
     }
 
     private isLoadedDirectory(path: string) {

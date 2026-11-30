@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { promises as fs } from 'fs';
+import { createReadStream, promises as fs } from 'fs';
 import type { IncomingMessage, ServerResponse } from 'http';
 import path from 'path';
 import { isAllowedHost } from './allowedHosts';
@@ -13,7 +13,7 @@ import { SiteWatcher } from './watcher';
 
 export type NextFunction = (err?: unknown) => void;
 
-type RouteHandler = (req: IncomingMessage, res: ServerResponse, url: URL) => Promise<unknown>;
+type RouteHandler = (req: IncomingMessage, res: ServerResponse, url: URL) => Promise<unknown> | void;
 
 const MAX_BODY_BYTES = 50 * 1024 * 1024;
 
@@ -42,7 +42,7 @@ class HttpError extends Error {
 export const createDevServerFsHandler = (siteDir: string, allowedHosts: string[]) => {
     const watcher = new SiteWatcher(siteDir);
     const routes: Record<string, RouteHandler> = {
-        '/watch': async (req, res) => handleWatchRequest(req, res, watcher),
+        '/watch': (req, res) => handleWatchRequest(req, res, watcher),
         '/file': (req, res, url) => handleFileRequest(req, res, resolveSitePath(siteDir, url)),
         '/list': (req, res, url) => handleListRequest(req, res, siteDir, resolveSitePath(siteDir, url, true)),
         '/move': (req, res) => handleMoveRequest(req, res, siteDir)
@@ -108,7 +108,7 @@ const handleWatchRequest = (req: IncomingMessage, res: ServerResponse, watcher: 
         'Cache-Control': 'no-store',
         Connection: 'keep-alive'
     });
-    const sendEvent = (event: 'ready' | 'change', data: DevServerFsChange | object) => {
+    const sendEvent = (event: 'ready' | 'change', data: DevServerFsChange | Record<string, never>) => {
         res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
     const unsubscribe = watcher.subscribe({
@@ -118,7 +118,7 @@ const handleWatchRequest = (req: IncomingMessage, res: ServerResponse, watcher: 
     res.on('close', unsubscribe);
 };
 
-/** moves a file or directory, the target must not exist */
+/** moves a file or directory, the target must not exist (except for a change of the case only) */
 const handleMoveRequest = async (req: IncomingMessage, res: ServerResponse, siteDir: string) => {
     if (req.method !== 'POST') {
         throw new HttpError(405, `Method ${req.method} not allowed`);
@@ -126,7 +126,7 @@ const handleMoveRequest = async (req: IncomingMessage, res: ServerResponse, site
     const { from, to } = parseMove(await readBody(req));
     const fromPath = resolveSitePath(siteDir, from);
     const toPath = resolveSitePath(siteDir, to);
-    if (await exists(toPath)) {
+    if ((await exists(toPath)) && !(await isSameFile(fromPath, toPath))) {
         throw new HttpError(409, `Path ${to} already exists`);
     }
     await fs.access(fromPath);
@@ -174,7 +174,8 @@ const entryOf = async (root: string, entryPath: string): Promise<DevServerFsEntr
         return { name, path: relativePath, type: 'dir', size: 0, sha: '' };
     }
     if (stats?.isFile()) {
-        const sha = gitBlobSha(await fs.readFile(entryPath));
+        // e.g. a file without read permission is listed, it fails when it is opened
+        const sha = await gitBlobShaOfFile(entryPath, stats.size).catch(() => '');
         return { name, path: relativePath, type: 'file', size: stats.size, sha };
     }
     return null;
@@ -190,6 +191,21 @@ const parseMove = (body: Buffer): DevServerFsMove => {
         // answered below
     }
     throw new HttpError(400, 'Expected a json body { from, to }');
+};
+
+/** like `gitBlobSha`, but streamed: large files, e.g. videos, are not read into memory at once */
+const gitBlobShaOfFile = async (filePath: string, size: number) => {
+    const hash = createHash('sha1').update(`blob ${size}\0`);
+    for await (const chunk of createReadStream(filePath)) {
+        hash.update(chunk);
+    }
+    return hash.digest('hex');
+};
+
+/** e.g. `Cat.png` and `cat.png` on a case-insensitive file system */
+const isSameFile = async (pathA: string, pathB: string) => {
+    const [a, b] = await Promise.all([fs.stat(pathA), fs.stat(pathB)]).catch(() => [null, null]);
+    return !!a && !!b && a.dev === b.dev && a.ino === b.ino;
 };
 
 const etagOf = (content: Buffer | null) => (content ? `"${gitBlobSha(content)}"` : undefined);

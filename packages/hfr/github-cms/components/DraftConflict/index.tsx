@@ -19,7 +19,8 @@ interface Props {
 }
 
 /**
- * The file changed on github (or in the site directory, see `LocalBackend`) since its unsaved changes were kept in the browser:
+ * The file changed on github (or in the site directory, see `LocalBackend`) since its unsaved
+ * changes were kept in the browser:
  * shows both versions, the user chooses which one to edit.
  */
 const DraftConflict = observer(({ file, draft }: Props) => {
