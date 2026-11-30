@@ -7,7 +7,8 @@ import onSaveCallback, { OnSave } from '../helpers/onSaveCallback';
 interface Props {
     Lib: typeof ExcalidrawLib;
     mimeType: string;
-    api: ExcalidrawImperativeAPI;
+    /** null until excalidraw is initialized */
+    api: ExcalidrawImperativeAPI | null;
     onSave?: OnSave;
     onRestore?: () => void;
     hasChanges: boolean;
@@ -19,7 +20,7 @@ const MainMenu = (props: Props) => {
 
     return (
         <Lib.MainMenu>
-            {hasChanges && (
+            {api && hasChanges && (
                 <Lib.MainMenu.Item
                     onSelect={() => onSaveCallback(Lib, mimeType, onSave, api, false)}
                     shortcut="Ctrl+S"
@@ -30,7 +31,7 @@ const MainMenu = (props: Props) => {
             )}
             <Lib.MainMenu.DefaultItems.Export />
             <Lib.MainMenu.DefaultItems.SaveAsImage />
-            {onSave && (
+            {api && onSave && (
                 <Lib.MainMenu.Item
                     onSelect={() => onSaveCallback(Lib, mimeType, onSave, api, true)}
                     icon={<Icon path={mdiImageMove} size={0.7} />}

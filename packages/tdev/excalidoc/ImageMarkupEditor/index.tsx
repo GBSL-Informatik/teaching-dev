@@ -97,10 +97,12 @@ const Editor = observer((props: Props & { hasBGImage: boolean; Lib: typeof Excal
         setRenderKey((prev) => prev + 1);
     }, []);
 
-    const onSave = React.useCallback(
-        () => onSaveCallback(Lib, mimeType, props.onSave, excalidrawAPI!, false),
-        [mimeType, Lib, props.onSave, excalidrawAPI]
-    );
+    const onSave = React.useCallback(() => {
+        if (!excalidrawAPI) {
+            return;
+        }
+        onSaveCallback(Lib, mimeType, props.onSave, excalidrawAPI, false);
+    }, [mimeType, Lib, props.onSave, excalidrawAPI]);
     if (!Lib || !Lib.MainMenu) {
         return <Loader label="Initialize Excalidraw..." />;
     }
@@ -133,12 +135,15 @@ const Editor = observer((props: Props & { hasBGImage: boolean; Lib: typeof Excal
             }}
             autoFocus
             renderTopRightUI={(isMobile) => {
+                if (!excalidrawAPI) {
+                    return null;
+                }
                 return (
                     <TopRightUi
                         isMobile={isMobile}
                         hasChanges={hasChanges}
                         selection={selection}
-                        api={excalidrawAPI!}
+                        api={excalidrawAPI}
                         restoreFn={Lib.restoreElements}
                         onSave={onSave}
                         updateScene={updateScene}
@@ -149,7 +154,7 @@ const Editor = observer((props: Props & { hasBGImage: boolean; Lib: typeof Excal
         >
             <MainMenu
                 Lib={Lib}
-                api={excalidrawAPI!}
+                api={excalidrawAPI}
                 onSave={props.onSave}
                 onRestore={props.onRestore}
                 mimeType={mimeType}
