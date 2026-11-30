@@ -30,6 +30,7 @@ import { dragHandle } from './dragHandle';
 import { dropTargets } from './dropTargets';
 import { imageFiles } from './imageFiles';
 import { enterAtEndOfIsolatingNode, leaveIsolatingNode } from './isolatingNodes';
+import { keepFrontmatter } from './keepFrontmatter';
 import { arrowOutOfCode, leaveCode } from './leaveCode';
 import { markInputRules } from './markInputRules';
 import { questionIds } from './questionIds';
@@ -147,6 +148,7 @@ export const createPlugins = (document: MdxDocument): Plugin[] => [
     choiceOptions(),
     taskItems(),
     questionIds(),
+    keepFrontmatter(),
     leaveCode(),
     rawSelection(),
     deflist(),
