@@ -25,7 +25,6 @@ interface Props {
  */
 const DraftConflict = observer(({ file, draft }: Props) => {
     const { drafts, backend } = useCmsStore();
-    const location = backend?.capabilities.versionLocation ?? '';
     const { colorMode } = useColorMode();
     const [mount, setMount] = React.useState<HTMLDivElement | null>(null);
 
@@ -37,6 +36,10 @@ const DraftConflict = observer(({ file, draft }: Props) => {
         return () => view.destroy();
     }, [mount, file, draft, colorMode]);
 
+    if (!backend) {
+        return null;
+    }
+    const location = backend.capabilities.versionLocation;
     return (
         <div className={clsx(styles.conflict)}>
             <div className={clsx('alert', 'alert--warning')} role="alert">
