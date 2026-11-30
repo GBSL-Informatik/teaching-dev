@@ -14,12 +14,6 @@ export const docs: NavbarItem = {
 
 export const blog: NavbarItem = { to: '/blog', label: 'Blog', position: 'left' };
 
-export const cms: NavbarItem = {
-    to: '/cms',
-    label: 'CMS',
-    position: 'left'
-};
-
 export const gitHub: NavbarItem = {
     href: 'https://github.com/GBSL-Informatik/teaching-dev',
     label: 'GitHub',

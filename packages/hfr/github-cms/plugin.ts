@@ -2,7 +2,6 @@ import type { NavbarItem } from '@docusaurus/theme-common';
 import { PluginConfig, RouteConfig } from '@docusaurus/types';
 import { SiteConfig } from '@tdev/siteConfig/siteConfig';
 import type { Pluggable } from 'unified';
-import { cms } from '../../../src/siteConfig/navbarItems';
 
 export interface GithubCmsOptions {
     pages: SiteConfig['pages'];
@@ -28,6 +27,12 @@ export interface GithubCmsSiteConfig {
     apiDocumentProviders: string[];
 }
 
+const CMS_NAVBAR_ITEM: NavbarItem = {
+    to: '/cms',
+    label: 'CMS',
+    position: 'left'
+};
+
 const githubCmsPlugin = (options: GithubCmsOptions): PluginConfig => {
     return [
         '@docusaurus/plugin-content-pages',
@@ -49,7 +54,7 @@ export const githubCmsConfig = ({ devOnly, ...options }: GithubCmsConfigOptions)
         return { navbarItems: [], plugins: [], dynamicRoutes: [], apiDocumentProviders: [] };
     }
     return {
-        navbarItems: [cms],
+        navbarItems: [CMS_NAVBAR_ITEM],
         plugins: [githubCmsPlugin(options)],
         dynamicRoutes: [{ path: '/cms/', component: '@hfr/github-cms/components' }],
         apiDocumentProviders: [require.resolve('@hfr/github-cms/register')]
