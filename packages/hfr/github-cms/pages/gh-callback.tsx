@@ -11,6 +11,7 @@ import { observer } from 'mobx-react-lite';
 import React from 'react';
 import { useCmsStore } from '../hooks/useCmsStore';
 import { useGithubAccess } from '../hooks/useGithubAccess';
+import { CMS_ROOT } from '../models/cmsLocation';
 import { consumeGithubLoginState } from '../models/githubLogin';
 import styles from './styles.module.scss';
 
@@ -32,7 +33,6 @@ const GhCallback = observer(() => {
     const location = useLocation();
     const history = useHistory();
     const callbackUrl = useBaseUrl('/gh-callback');
-    const cmsUrl = useBaseUrl('/cms');
     const loginUrl = useBaseUrl('/gh-login');
     const params = new URLSearchParams(location.search);
     const code = params.get('code');
@@ -49,7 +49,7 @@ const GhCallback = observer(() => {
 
     if (!code) {
         if (access === 'access') {
-            return <Redirect to={cmsUrl} />;
+            return <Redirect to={CMS_ROOT} />;
         }
         return <Redirect to={loginUrl} />;
     }

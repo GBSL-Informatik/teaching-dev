@@ -5,8 +5,8 @@ import { IS_DEV_SERVER_FS_AVAILABLE } from '@tdev-api/devServerFs';
 /** the repository of this website, opened when no other repository was visited */
 export const SITE_REPOSITORY = `${siteConfig.organizationName}/${siteConfig.projectName}`;
 
-/** the cms route below the `baseUrl`, e.g. `/cms` or `/my-site/cms` */
-const CMS_ROOT = `${siteConfig.baseUrl}cms`;
+/** the cms route below the `baseUrl`, e.g. `/cms` or `/my-site/cms`: opens the last visited location */
+export const CMS_ROOT = `${siteConfig.baseUrl}cms`;
 
 /** the site directory, edited through the dev server, see `LocalBackend` */
 export const LOCAL_REPOSITORY = 'local';

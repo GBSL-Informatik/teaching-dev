@@ -1,5 +1,4 @@
 import { Redirect } from '@docusaurus/router';
-import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Loader from '@tdev-components/Loader';
 import LoginProfileButton from '@tdev-components/Navbar/LoginProfileButton';
@@ -9,6 +8,7 @@ import Layout from '@theme/Layout';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import { useGithubAccess } from '../hooks/useGithubAccess';
+import { CMS_ROOT } from '../models/cmsLocation';
 import { createGithubLoginUrl } from '../models/githubLogin';
 import styles from './styles.module.scss';
 
@@ -31,9 +31,8 @@ const handleLogin = () => {
 const LoginPage = observer(() => {
     const access = useGithubAccess();
     const userStore = useStore('userStore');
-    const cmsUrl = useBaseUrl('/cms');
     if (access === 'access' && userStore.current) {
-        return <Redirect to={cmsUrl} />;
+        return <Redirect to={CMS_ROOT} />;
     }
     if (access === 'loading') {
         return (
