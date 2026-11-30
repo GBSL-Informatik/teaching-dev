@@ -17,6 +17,7 @@ const dynamicRouter: PluginModule = (context: LoadContext, options) => {
                 }
                 actions.addRoute({
                     ...route,
+                    path: `${context.baseUrl}${route.path.slice(1)}`,
                     exact: false
                 });
             });

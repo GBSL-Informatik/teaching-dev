@@ -25,11 +25,10 @@ const GH_DEV_EDIT_URL = `https://github.dev/${organizationName}/${projectName}/b
 const CMS_BASE_URL = editThisPageCmsUrl.replace(/\/+$/, '');
 // the login state of this site is irrelevant for a cms hosted on another website
 const IS_CMS_ON_THIS_SITE = isInternalUrl(CMS_BASE_URL);
-// e.g. a dev-only cms has no route in production. Docusaurus has no public api to check for a route;
-// dynamic routes are added without the `baseUrl` (see `plugin-dynamic-routes`), other routes with it.
-const CMS_ROUTE_PATHS = new Set([CMS_BASE_URL, `${siteConfig.baseUrl.replace(/\/+$/, '')}${CMS_BASE_URL}`]);
+// e.g. a dev-only cms has no route in production. Docusaurus has no public api to check for a route.
+const CMS_ROUTE_PATH = `${siteConfig.baseUrl.replace(/\/+$/, '')}${CMS_BASE_URL}`;
 const IS_CMS_AVAILABLE =
-    !IS_CMS_ON_THIS_SITE || routes.some((route) => CMS_ROUTE_PATHS.has(route.path.replace(/\/+$/, '')));
+    !IS_CMS_ON_THIS_SITE || routes.some((route) => route.path.replace(/\/+$/, '') === CMS_ROUTE_PATH);
 // in dev mode, the cms of this site edits the local files through the dev server, without git and login
 const IS_LOCAL_CMS = IS_CMS_ON_THIS_SITE && IS_DEV_SERVER_FS_AVAILABLE;
 const CMS_EDIT_URL = IS_LOCAL_CMS

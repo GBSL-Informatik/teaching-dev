@@ -5,6 +5,9 @@ import { IS_DEV_SERVER_FS_AVAILABLE } from '@tdev-api/devServerFs';
 /** the repository of this website, opened when no other repository was visited */
 export const SITE_REPOSITORY = `${siteConfig.organizationName}/${siteConfig.projectName}`;
 
+/** the cms route below the `baseUrl`, e.g. `/cms` or `/my-site/cms` */
+const CMS_ROOT = `${siteConfig.baseUrl}cms`;
+
 /** the site directory, edited through the dev server, see `LocalBackend` */
 export const LOCAL_REPOSITORY = 'local';
 /** the only branch of the local repository: changes are written to the working directory */
@@ -42,8 +45,8 @@ export const parseCmsUrl = (pathname: string, search: string): CmsLocation | nul
         return { repo: LOCAL_REPOSITORY, branch: LOCAL_BRANCH, path: decodedPath(localMatch.params[0]) };
     }
     const match =
-        matchPath<RouteParams>(pathname, '/cms/:owner/:name/*') ??
-        matchPath<RouteParams>(pathname, '/cms/:owner/:name');
+        matchPath<RouteParams>(pathname, `${CMS_ROOT}/:owner/:name/*`) ??
+        matchPath<RouteParams>(pathname, `${CMS_ROOT}/:owner/:name`);
     if (!match) {
         return null;
     }
@@ -57,7 +60,7 @@ export const parseCmsUrl = (pathname: string, search: string): CmsLocation | nul
 
 export const cmsUrl = ({ repo, branch, path }: CmsLocation) => {
     const encodedPath = path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
-    const pathname = encodedPath ? `/cms/${repo}/${encodedPath}` : `/cms/${repo}`;
+    const pathname = encodedPath ? `${CMS_ROOT}/${repo}/${encodedPath}` : `${CMS_ROOT}/${repo}`;
     if (repo === LOCAL_REPOSITORY || !branch) {
         return pathname;
     }
@@ -65,7 +68,7 @@ export const cmsUrl = ({ repo, branch, path }: CmsLocation) => {
 };
 
 const matchLocalPath = (pathname: string) =>
-    matchPath<{ 0?: string }>(pathname, '/cms/local/*') ??
-    matchPath<{ 0?: string }>(pathname, { path: '/cms/local', exact: true });
+    matchPath<{ 0?: string }>(pathname, `${CMS_ROOT}/local/*`) ??
+    matchPath<{ 0?: string }>(pathname, { path: `${CMS_ROOT}/local`, exact: true });
 
 const decodedPath = (path: string | undefined) => decodeURIComponent(trimSlashes(path ?? ''));

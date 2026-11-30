@@ -1,6 +1,7 @@
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import Link from '@docusaurus/Link';
 import { Redirect, useHistory, useLocation } from '@docusaurus/router';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Loader from '@tdev-components/Loader';
 import CodeBlock from '@theme/CodeBlock';
@@ -30,6 +31,9 @@ const GhCallback = observer(() => {
     const access = useGithubAccess();
     const location = useLocation();
     const history = useHistory();
+    const callbackUrl = useBaseUrl('/gh-callback');
+    const cmsUrl = useBaseUrl('/cms');
+    const loginUrl = useBaseUrl('/gh-login');
     const params = new URLSearchParams(location.search);
     const code = params.get('code');
     const state = params.get('state');
@@ -40,14 +44,14 @@ const GhCallback = observer(() => {
         if (consumeGithubLoginState(state)) {
             cmsStore.fetchAccessToken(code);
         }
-        history.replace('/gh-callback');
+        history.replace(callbackUrl);
     }, [history]);
 
     if (!code) {
         if (access === 'access') {
-            return <Redirect to={'/cms'} />;
+            return <Redirect to={cmsUrl} />;
         }
-        return <Redirect to={'/gh-login'} />;
+        return <Redirect to={loginUrl} />;
     }
 
     return (

@@ -1,4 +1,5 @@
 import { Redirect } from '@docusaurus/router';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Loader from '@tdev-components/Loader';
 import LoginProfileButton from '@tdev-components/Navbar/LoginProfileButton';
@@ -30,8 +31,9 @@ const handleLogin = () => {
 const LoginPage = observer(() => {
     const access = useGithubAccess();
     const userStore = useStore('userStore');
+    const cmsUrl = useBaseUrl('/cms');
     if (access === 'access' && userStore.current) {
-        return <Redirect to={'/cms'} />;
+        return <Redirect to={cmsUrl} />;
     }
     if (access === 'loading') {
         return (

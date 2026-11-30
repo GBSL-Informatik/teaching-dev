@@ -1,4 +1,5 @@
 import { Redirect, useLocation } from '@docusaurus/router';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import Loader from '@tdev-components/Loader';
 import { useStore } from '@tdev-hooks/useStore';
 import { observer } from 'mobx-react-lite';
@@ -25,6 +26,7 @@ const CmsRoute = observer(({ children }: Props) => {
     const userStore = useStore('userStore');
     const access = useGithubAccess();
     const { pathname, search } = useLocation();
+    const loginUrl = useBaseUrl('/gh-login');
     const request = React.useMemo(() => parseCmsUrl(pathname, search), [pathname, search]);
     const { visits } = cmsStore;
     const restored = visits.isLoaded ? visits.restore(request) : undefined;
@@ -55,7 +57,7 @@ const CmsRoute = observer(({ children }: Props) => {
         return children;
     }
     if (access === 'no-token' || !userStore.current) {
-        return <Redirect to="/gh-login" />;
+        return <Redirect to={loginUrl} />;
     }
     if (access === 'loading' || !request) {
         return <Loader label="Laden..." />;

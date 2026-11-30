@@ -7,6 +7,7 @@ import _ from 'es-toolkit/compat';
 import { observer } from 'mobx-react-lite';
 import React from 'react';
 import { useCmsStore } from '../../../hooks/useCmsStore';
+import { cmsUrl } from '../../../models/cmsLocation';
 import NavItem from '../../MdxEditor/EditorNav/BranchPathNav/NavItem';
 import styles from './styles.module.scss';
 
@@ -49,7 +50,7 @@ const RepositoryList = observer(({ onOpen }: Props) => {
 
     const handleOpen = (owner: string, name: string) => {
         // opens the last visited location of the repository, see `VisitStore`
-        history.push(`/cms/${owner}/${name}`);
+        history.push(cmsUrl({ repo: `${owner}/${name}`, path: '' }));
         onOpen?.();
     };
 
