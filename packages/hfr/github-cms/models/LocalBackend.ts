@@ -11,6 +11,7 @@ import {
 import { action } from 'mobx';
 import BinFile from './BinFile';
 import CmsBackend, {
+    type BackendCapabilities,
     type DirectoryEntry,
     type FileChange,
     type FileEntry,
@@ -55,6 +56,11 @@ const directoryEntry = ({ path, sha, size, type }: DevServerFsEntry): DirectoryE
  * Changes made by other editors are loaded while watching, see `startWatching`.
  */
 class LocalBackend extends CmsBackend {
+    readonly capabilities: BackendCapabilities = {
+        hasGit: false,
+        savesWithShortcut: true,
+        versionLocation: 'im Projektordner'
+    };
     private watchController: AbortController | null = null;
 
     get canWrite() {

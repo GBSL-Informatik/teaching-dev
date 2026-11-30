@@ -35,6 +35,19 @@ export interface WrittenFile {
 export type FileEntry = FileStub | BinFile | FileModel | Dir;
 
 /**
+ * What the ui offers for a backend. Ask for a capability, not for the backend:
+ * a new git feature is then hidden for the local backend without further checks.
+ */
+export interface BackendCapabilities {
+    /** branches, pull requests and the github account */
+    hasGit: boolean;
+    /** Ctrl+S saves the file. On github, a save is a commit: it is only started with the button */
+    savesWithShortcut: boolean;
+    /** where the saved version of a file is, e.g. `auf GitHub` */
+    versionLocation: string;
+}
+
+/**
  * Where the cms reads and writes files, e.g. a github repository or, in dev mode, the site directory.
  * Keeps the loaded entries of each branch as a tree, see `CmsStore.findEntry`.
  *
@@ -53,6 +66,7 @@ abstract class CmsBackend {
         this.store = store;
     }
 
+    abstract readonly capabilities: BackendCapabilities;
     abstract get canWrite(): boolean;
     /** the repository of the backend: loaded results are dropped when it changed in the meantime */
     abstract get repoKey(): string;

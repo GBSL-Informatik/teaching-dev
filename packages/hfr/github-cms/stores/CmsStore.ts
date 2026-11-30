@@ -316,8 +316,8 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
 
     @computed
     get activeBranch() {
-        // a github branch named like the local branch is no branch of the site directory
-        if (!this.activeBranchName || this.isLocal) {
+        // e.g. a github branch named like the local branch is no branch of the site directory
+        if (!this.activeBranchName || !this.backend?.capabilities.hasGit) {
             return undefined;
         }
         return this.findBranch(this.activeBranchName);

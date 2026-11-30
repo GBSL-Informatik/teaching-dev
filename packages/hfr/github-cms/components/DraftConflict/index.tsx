@@ -24,8 +24,8 @@ interface Props {
  * shows both versions, the user chooses which one to edit.
  */
 const DraftConflict = observer(({ file, draft }: Props) => {
-    const { drafts, isLocal } = useCmsStore();
-    const location = isLocal ? 'im Projektordner' : 'auf GitHub';
+    const { drafts, backend } = useCmsStore();
+    const location = backend?.capabilities.versionLocation ?? '';
     const { colorMode } = useColorMode();
     const [mount, setMount] = React.useState<HTMLDivElement | null>(null);
 

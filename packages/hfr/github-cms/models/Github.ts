@@ -4,7 +4,12 @@ import { action, computed, observable, observableRef } from 'mobx';
 import { CmsStore } from '../stores/CmsStore';
 import BinFile from './BinFile';
 import Branch from './Branch';
-import CmsBackend, { type FileChange, type FileEntry, type ReadResult } from './CmsBackend';
+import CmsBackend, {
+    type BackendCapabilities,
+    type FileChange,
+    type FileEntry,
+    type ReadResult
+} from './CmsBackend';
 import { default as FileModel } from './File';
 import FileStub from './FileStub';
 import PR from './PR';
@@ -36,6 +41,11 @@ const WritePermission = new Set(['admin', 'write']);
  * A github repository: its files, see `CmsBackend`, and its git features such as branches and pull requests.
  */
 class Github extends CmsBackend {
+    readonly capabilities: BackendCapabilities = {
+        hasGit: true,
+        savesWithShortcut: false,
+        versionLocation: 'auf GitHub'
+    };
     @observableRef accessor octokit: Octokit;
 
     branches = observable.array<Branch>([]);

@@ -38,7 +38,7 @@ const Directory = observer((props: Props) => {
 
     return (
         <div className={clsx(styles.directory, props.className, props.compact && styles.compact)}>
-            {props.showAvatar && !cmsStore.isLocal && (
+            {props.showAvatar && cmsStore.backend?.capabilities.hasGit && (
                 <div className={clsx(styles.account)}>
                     <UserAvatar />
                     <RepositoryOverviewButton />

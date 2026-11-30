@@ -219,7 +219,7 @@ export abstract class iFile extends iEntry {
 
     @computed
     get isOnMainBranch() {
-        if (this.store.isLocal) {
+        if (!this.store.backend?.capabilities.hasGit) {
             return false;
         }
         const main = this.store.github?.defaultBranch?.name;

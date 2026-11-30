@@ -8,14 +8,14 @@ const isSaveShortcut = (event: KeyboardEvent) => {
 };
 
 /**
- * Ctrl+S (Cmd+S on macOS) saves the file in the local cms, instead of saving the page in the browser.
- * On github, a save is a commit: it is only started with the button.
+ * Ctrl+S (Cmd+S on macOS) saves the file instead of the page in the browser,
+ * when the backend allows it, see `BackendCapabilities`.
  */
 export const useSaveShortcut = (file: File) => {
     const cmsStore = useCmsStore();
     React.useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
-            if (!cmsStore.isLocal || !isSaveShortcut(event)) {
+            if (!cmsStore.backend?.capabilities.savesWithShortcut || !isSaveShortcut(event)) {
                 return;
             }
             event.preventDefault();

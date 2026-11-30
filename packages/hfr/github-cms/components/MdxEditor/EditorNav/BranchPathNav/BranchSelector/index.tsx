@@ -21,7 +21,7 @@ const BranchSelector = observer((props: Props) => {
     if (!activeBranchName) {
         return <Loader title="Laden..." />;
     }
-    if (cmsStore.isLocal) {
+    if (!cmsStore.backend?.capabilities.hasGit) {
         return <NavItem icon={mdiLaptop} color="var(--ifm-color-success)" name="Lokal" />;
     }
 
