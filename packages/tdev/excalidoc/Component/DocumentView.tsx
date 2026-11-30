@@ -8,7 +8,7 @@ interface Props {
 
 const DocumentView = observer((props: Props) => {
     const { document } = props;
-    return <ExcalidocComponent doc={document} height="80vh" allowImageInsertion />;
+    return <ExcalidocComponent doc={document} height="80vh" allowImageInsertion zenMode={false} />;
 });
 
 export default DocumentView;

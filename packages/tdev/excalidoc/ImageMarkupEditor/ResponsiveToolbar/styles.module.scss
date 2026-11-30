@@ -1,0 +1,27 @@
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background-color: var(--island-bg-color);
+    border-radius: var(--border-radius-lg);
+    padding: 0px 4px;
+    box-shadow: var(--shadow-island);
+}
+
+/* excalidraw's mobile top bar has no room left: mirror its misc tools on the left side.
+   Same offset as excalidraw's .mobile-misc-tools-container, recheck on excalidraw upgrades. */
+.collapsible {
+    position: absolute;
+    top: calc(5rem - var(--editor-container-padding));
+    left: 0;
+    display: flex;
+    .dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        z-index: var(--zIndex-layerUI);
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 4px;
+    }
+}
