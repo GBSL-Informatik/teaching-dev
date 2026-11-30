@@ -8,7 +8,7 @@ import CmsBackend, { type FileChange, type FileEntry, type ReadResult } from './
 import { default as FileModel } from './File';
 import FileStub from './FileStub';
 import PR from './PR';
-import { convertToBase64 } from './helpers';
+import { base64ToBytes, convertToBase64 } from './helpers';
 
 export type GhRepo = GhTypes['repos']['get']['response']['data'];
 export type GhBranch = GhTypes['repos']['listBranches']['response']['data'][number];
@@ -543,9 +543,7 @@ class Github extends CmsBackend {
             }
             // files larger than 1 MB are delivered without content
             const content =
-                data.encoding === 'none'
-                    ? await this.fetchBlob(props.sha)
-                    : Uint8Array.from(atob(data.content), (c) => c.charCodeAt(0));
+                data.encoding === 'none' ? await this.fetchBlob(props.sha) : base64ToBytes(data.content);
             return { type: 'file', props, content };
         });
     }

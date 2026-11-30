@@ -160,8 +160,8 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
     }
 
     /**
-     * Reloads the files changed outside of the cms while the local backend is open,
-     * e.g. while the cms is shown. @returns the function to stop watching
+     * While the cms is shown: reloads the files changed outside of the local cms.
+     * @returns the function to stop watching
      */
     watchLocalChanges() {
         const disposeReaction = reaction(
@@ -333,9 +333,6 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
 
     @computed
     get isOnDefaultBranch() {
-        if (this.isLocal) {
-            return false;
-        }
         return !!this.activeBranch?.isDefault;
     }
 

@@ -15,12 +15,12 @@ import {
  * Files are identified by their git blob sha, see `plugin-dev-server-fs`.
  */
 
-export type { DevServerFsEntry };
-
 /** the dev server provides the files: in dev mode (`yarn start`), when the site uses the plugin */
 export const IS_DEV_SERVER_FS_AVAILABLE = DEV_SERVER_FS_PLUGIN_NAME in globalData;
 
 const RECONNECT_DELAY_MS = 2000;
+
+export type { DevServerFsEntry };
 
 export interface DevServerWriteResult {
     sha: string;

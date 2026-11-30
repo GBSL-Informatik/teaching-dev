@@ -155,10 +155,8 @@ class LocalBackend extends CmsBackend {
     }
 
     /**
-     * A changed file is replaced by a stub, an opened file is then loaded again: with unsaved changes,
-     * they are shown as a conflict, see `DraftStore`.
-     * Unlike `fetchDirectory`, it removes deleted entries and does not load the tree of the entries.
-     * Listings applied out of order heal themselves: each change is reported, and reloaded, again.
+     * Unlike `fetchDirectory`, removes deleted entries and replaces changed files by stubs.
+     * Listings applied out of order heal themselves: each change is reported again.
      */
     private reloadDirectory(path: string) {
         return this.readDirectory(LOCAL_BRANCH, path)

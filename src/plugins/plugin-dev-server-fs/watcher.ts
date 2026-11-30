@@ -19,7 +19,7 @@ export class SiteWatcher {
     private readonly listeners = new Set<DevServerFsWatchListener>();
     private watcher: FSWatcher | null = null;
     private isReady = false;
-    private pendingPaths = new Set<string>();
+    private readonly pendingPaths = new Set<string>();
     private flushTimer: NodeJS.Timeout | null = null;
 
     constructor(siteDir: string) {
