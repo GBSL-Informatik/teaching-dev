@@ -3,8 +3,9 @@ import Link from '@docusaurus/Link';
 import { useLocation } from '@docusaurus/router';
 import { ThemeClassNames } from '@docusaurus/theme-common';
 import siteConfig from '@generated/docusaurus.config';
-import { mdiGithub, mdiInfinity, mdiLaptop, mdiMicrosoftVisualStudioCode } from '@mdi/js';
+import { mdiGithub, mdiInfinity, mdiMicrosoftVisualStudioCode } from '@mdi/js';
 import Icon from '@mdi/react';
+import { IS_DEV_SERVER_FS_AVAILABLE } from '@tdev-api/devServerFs';
 import customFields from '@tdev-components/utils/customFields';
 import { useStore } from '@tdev-hooks/useStore';
 import type { EditThisPageOption } from '@tdev/siteConfig/siteConfig';
@@ -21,14 +22,25 @@ const DisplayBadgeFor = new Set<EditThisPageOption>(
 const GH_EDIT_URL = `https://github.com/${organizationName}/${projectName}/edit/main`;
 const GH_DEV_EDIT_URL = `https://github.dev/${organizationName}/${projectName}/blob/main`;
 const CMS_BASE_URL = editThisPageCmsUrl.replace(/\/+$/, '');
-const CMS_EDIT_URL = `${CMS_BASE_URL}/${organizationName}/${projectName}`;
 // the login state of this site is irrelevant for a cms hosted on another website
 const IS_CMS_ON_THIS_SITE = isInternalUrl(CMS_BASE_URL);
+// in dev mode, the cms of this site edits the local files through the dev server, without git and login
+const IS_LOCAL_CMS = IS_CMS_ON_THIS_SITE && IS_DEV_SERVER_FS_AVAILABLE;
+const CMS_EDIT_URL = IS_LOCAL_CMS
+    ? `${CMS_BASE_URL}/local`
+    : `${CMS_BASE_URL}/${organizationName}/${projectName}`;
 // without a target, Docusaurus opens external urls in a new tab and internal ones in the same tab
 const CMS_LINK_TARGET = editThisPageCmsNewTab ? '_blank' : undefined;
-// the cms edits the files of the site directory through the dev server, see `LocalBackend` of the cms
-const LOCAL_CMS_EDIT_URL = `${CMS_BASE_URL}/local`;
-const SHOW_LOCAL_CMS = process.env.NODE_ENV === 'development' && IS_CMS_ON_THIS_SITE;
+
+const cmsLinkTitle = (isLoginRequired: boolean) => {
+    if (IS_LOCAL_CMS) {
+        return 'Die lokale Datei im tdev-CMS bearbeiten (Dev-Modus, ohne Git).';
+    }
+    if (isLoginRequired) {
+        return 'Im tdev-CMS bearbeiten (Vorschau, Anmeldung erforderlich).';
+    }
+    return 'Im tdev-CMS bearbeiten (Vorschau).';
+};
 
 const EditThisPage = observer(({ editUrl }: Props): ReactNode => {
     const userStore = useStore('userStore');
@@ -38,7 +50,7 @@ const EditThisPage = observer(({ editUrl }: Props): ReactNode => {
         return;
     }
     const isLoggedIn = !!userStore.current;
-    const isCmsLoginRequired = IS_CMS_ON_THIS_SITE && !isLoggedIn;
+    const isCmsLoginRequired = IS_CMS_ON_THIS_SITE && !IS_LOCAL_CMS && !isLoggedIn;
     switch (showEditThisPage) {
         case 'always':
             break;
@@ -94,25 +106,10 @@ const EditThisPage = observer(({ editUrl }: Props): ReactNode => {
                         styles.edit,
                         isCmsLoginRequired && styles.noUser
                     )}
-                    title={
-                        isCmsLoginRequired
-                            ? 'Im tdev-CMS bearbeiten (Vorschau, Anmeldung erforderlich).'
-                            : 'Im tdev-CMS bearbeiten (Vorschau).'
-                    }
+                    title={cmsLinkTitle(isCmsLoginRequired)}
                 >
                     <Icon path={mdiInfinity} size={0.7} className={clsx(styles.cms)} />
                     cms
-                </Link>
-            )}
-            {DisplayBadgeFor.has('cms') && SHOW_LOCAL_CMS && (
-                <Link
-                    to={`${LOCAL_CMS_EDIT_URL}${editUrl}`}
-                    target={CMS_LINK_TARGET}
-                    className={clsx(ThemeClassNames.common.editThisPage, styles.edit)}
-                    title="Die lokale Datei im tdev-CMS bearbeiten (Dev-Modus, ohne Git)."
-                >
-                    <Icon path={mdiLaptop} size={0.7} />
-                    lokal
                 </Link>
             )}
         </div>

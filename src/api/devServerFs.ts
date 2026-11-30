@@ -1,5 +1,7 @@
+import globalData from '@generated/globalData';
 import {
     DEV_SERVER_FS_HEADER,
+    DEV_SERVER_FS_PLUGIN_NAME,
     DEV_SERVER_FS_ROUTE,
     type DevServerFsEntry,
     type DevServerFsMove
@@ -12,6 +14,9 @@ import {
  */
 
 export type { DevServerFsEntry };
+
+/** the dev server provides the files: in dev mode (`yarn start`), when the site uses the plugin */
+export const IS_DEV_SERVER_FS_AVAILABLE = DEV_SERVER_FS_PLUGIN_NAME in globalData;
 
 export interface DevServerWriteResult {
     sha: string;

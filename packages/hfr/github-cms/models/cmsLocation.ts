@@ -1,5 +1,6 @@
 import { matchPath } from '@docusaurus/router';
 import siteConfig from '@generated/docusaurus.config';
+import { IS_DEV_SERVER_FS_AVAILABLE } from '@tdev-api/devServerFs';
 
 /** the repository of this website, opened when no other repository was visited */
 export const SITE_REPOSITORY = `${siteConfig.organizationName}/${siteConfig.projectName}`;
@@ -8,8 +9,7 @@ export const SITE_REPOSITORY = `${siteConfig.organizationName}/${siteConfig.proj
 export const LOCAL_REPOSITORY = 'local';
 /** the only branch of the local repository: changes are written to the working directory */
 export const LOCAL_BRANCH = 'local';
-/** the dev server provides the files of the site directory only in dev mode (`yarn start`) */
-export const IS_LOCAL_CMS_AVAILABLE = process.env.NODE_ENV === 'development';
+export const IS_LOCAL_CMS_AVAILABLE = IS_DEV_SERVER_FS_AVAILABLE;
 
 /**
  * A location in the cms, as in the url `/cms/<owner>/<name>/<path>?ref=<branch>`,

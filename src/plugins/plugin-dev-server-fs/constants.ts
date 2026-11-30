@@ -1,3 +1,5 @@
+export const DEV_SERVER_FS_PLUGIN_NAME = 'dev-server-fs';
+
 /** the route of the dev server, independent of the site's `baseUrl` */
 export const DEV_SERVER_FS_ROUTE = '/__tdev/fs';
 

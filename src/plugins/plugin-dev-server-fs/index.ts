@@ -1,7 +1,7 @@
 import type { LoadContext, Plugin } from '@docusaurus/types';
 import type { Configuration as DevServerConfiguration } from 'webpack-dev-server';
 import { parseAllowedHosts } from './allowedHosts';
-import { DEV_SERVER_FS_ROUTE } from './constants';
+import { DEV_SERVER_FS_PLUGIN_NAME, DEV_SERVER_FS_ROUTE } from './constants';
 import { createDevServerFsHandler } from './handler';
 
 /**
@@ -10,7 +10,13 @@ import { createDevServerFsHandler } from './handler';
  */
 const devServerFsPlugin = (context: LoadContext): Plugin => {
     return {
-        name: 'dev-server-fs',
+        name: DEV_SERVER_FS_PLUGIN_NAME,
+        async contentLoaded({ actions }) {
+            // tells the browser that the files can be read and written, see `IS_DEV_SERVER_FS_AVAILABLE`
+            if (process.env.NODE_ENV === 'development') {
+                actions.setGlobalData({});
+            }
+        },
         configureWebpack(_config, isServer) {
             if (isServer || process.env.NODE_ENV !== 'development') {
                 return;
