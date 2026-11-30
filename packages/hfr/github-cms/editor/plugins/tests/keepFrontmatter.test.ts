@@ -35,6 +35,14 @@ describe('keepFrontmatter', () => {
         `);
     });
 
+    it('keeps the frontmatter of a file without content when everything is deleted', () => {
+        const { doc } = parseMarkdown('---\npage_id: 1234\n---\n');
+        const state = EditorState.create({ doc, plugins: [keepFrontmatter()] });
+        const tr = state.tr.setSelection(new AllSelection(state.doc)).deleteSelection();
+        const { state: updated } = state.applyTransaction(tr);
+        expect(markdownOf(updated)).toContain('page_id: 1234');
+    });
+
     it('restores the content and the frontmatter in one undo step', () => {
         const state = createState();
         const { state: deleted } = state.applyTransaction(

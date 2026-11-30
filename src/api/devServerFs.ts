@@ -138,6 +138,9 @@ const dispatchEvent = (event: string, handlers: DevServerFsWatchListener) => {
 
 const delay = (ms: number, signal: AbortSignal) => {
     return new Promise<void>((resolve) => {
+        if (signal.aborted) {
+            return resolve();
+        }
         const handleAbort = () => {
             clearTimeout(timer);
             resolve();
