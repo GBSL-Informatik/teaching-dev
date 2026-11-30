@@ -1,21 +1,29 @@
 import { InputRule } from 'prosemirror-inputrules';
-import type { Node } from 'prosemirror-model';
-import { Plugin } from 'prosemirror-state';
+import type { Node, ResolvedPos } from 'prosemirror-model';
+import { type Command, Plugin } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { isChoiceAnswer } from '../assessable/components';
 import { schema } from '../schema';
 
 const { nodes } = schema;
 
+/** the list item whose first line starts at the position, e.g. the item of `- |text` */
+const itemStartingAt = ($pos: ResolvedPos) => {
+    if ($pos.parentOffset !== 0 || $pos.parent.type !== nodes.paragraph || $pos.depth < 2) {
+        return undefined;
+    }
+    const item = $pos.node(-1);
+    const isFirstLine = item.type === nodes.list_item && $pos.index(-1) === 0;
+    return isFirstLine ? item : undefined;
+};
+
 /**
- * `[ ] ` or `[] ` at the start of an item of a bullet list adds an unchecked box to the item, `[x] ` a ticked one.
+ * `[ ] ` or `[] ` at the start of a list item adds an unchecked box to the item, `[x] ` a ticked one.
  */
 export const startTaskRule = new InputRule(/^\[([ xX]?)\]\s$/, (state, match, start, end) => {
     const $start = state.doc.resolve(start);
-    const item = $start.node(-1);
-    const isStartOfItem =
-        $start.parent.type === nodes.paragraph && item.type === nodes.list_item && $start.index(-1) === 0;
-    if (!isStartOfItem || item.attrs.checked !== null || $start.node(-2).type !== nodes.bullet_list) {
+    const item = itemStartingAt($start);
+    if (!item || item.attrs.checked !== null) {
         return null;
     }
     const checked = match[1].toLowerCase() === 'x';
@@ -23,6 +31,17 @@ export const startTaskRule = new InputRule(/^\[([ xX]?)\]\s$/, (state, match, st
         .delete(start, end)
         .setNodeMarkup($start.before(-1), undefined, { ...item.attrs, checked });
 });
+
+/** Backspace at the start of a task item removes its checkbox, the item stays in the list */
+export const removeCheckboxAtStart: Command = (state, dispatch) => {
+    const { $from, empty } = state.selection;
+    const item = empty ? itemStartingAt($from) : undefined;
+    if (!item || item.attrs.checked === null) {
+        return false;
+    }
+    dispatch?.(state.tr.setNodeMarkup($from.before(-1), undefined, { ...item.attrs, checked: null }));
+    return true;
+};
 
 const setChecked = (view: EditorView, itemPos: number, checked: boolean) => {
     const item = view.state.doc.nodeAt(itemPos);

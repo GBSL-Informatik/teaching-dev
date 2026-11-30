@@ -36,7 +36,7 @@ import { markInputRules } from './markInputRules';
 import { questionIds } from './questionIds';
 import { rawSelection } from './rawSelection';
 import { suggestionMenu } from './suggestionMenu';
-import { startTaskRule, taskItems } from './taskItems';
+import { removeCheckboxAtStart, startTaskRule, taskItems } from './taskItems';
 import { uuidMarker } from './uuidMarker';
 
 const { nodes, marks } = schema;
@@ -53,7 +53,7 @@ const editorKeymap = keymap({
     'Shift-Mod-z': redo,
     'Mod-y': redo,
     // first, Backspace right after a markdown shortcut restores the typed text, e.g. `- `
-    Backspace: chainCommands(undoInputRule, deleteEmptyDirectiveItem),
+    Backspace: chainCommands(undoInputRule, removeCheckboxAtStart, deleteEmptyDirectiveItem),
     'Mod-b': toggleMarkOnWord(marks.strong),
     'Mod-i': toggleMarkOnWord(marks.emphasis),
     'Mod-e': toggleMarkOnWord(marks.code),
