@@ -50,6 +50,7 @@ const githubCmsPlugin = (options: GithubCmsOptions): PluginConfig => {
 
 /** the navbar link, plugin, route and stores of the cms, to spread into the entries of the site config */
 export const githubCmsConfig = ({ devOnly, ...options }: GithubCmsConfigOptions): GithubCmsSiteConfig => {
+    // `docusaurus start` sets NODE_ENV before the site config is loaded
     if (devOnly && process.env.NODE_ENV !== 'development') {
         return { navbarItems: [], plugins: [], dynamicRoutes: [], apiDocumentProviders: [] };
     }
@@ -60,5 +61,3 @@ export const githubCmsConfig = ({ devOnly, ...options }: GithubCmsConfigOptions)
         apiDocumentProviders: [require.resolve('@hfr/github-cms/register')]
     };
 };
-
-export default githubCmsPlugin;
