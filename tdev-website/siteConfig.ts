@@ -5,7 +5,7 @@ import { SiteConfigProvider } from '@tdev/siteConfig/siteConfig';
 import path from 'node:path';
 import { themes as prismThemes } from 'prism-react-renderer';
 import type { Pluggable } from 'unified';
-import githubCmsPlugin from '../packages/hfr/github-cms/plugin';
+import { githubCmsConfig } from '../packages/hfr/github-cms/plugin';
 import enumerateAnswersPlugin from '../src/plugins/remark-enumerate-components/plugin';
 import {
     enumerateAnswersPluginConfig,
@@ -39,6 +39,13 @@ const remarkPlugins = recommendedRemarkPlugins.map((plugin) =>
 );
 
 const getSiteConfig: SiteConfigProvider = () => {
+    // this site hosts the cms of other sites too, so it is also built for production
+    const cmsConfig = githubCmsConfig({
+        pages: {},
+        remarkPlugins: remarkPlugins,
+        rehypePlugins: recommendedRehypePlugins,
+        beforeDefaultRemarkPlugins: recommendedBeforeDefaultRemarkPlugins
+    });
     return {
         title: 'Teaching Dev',
         gitHub: {
@@ -139,19 +146,9 @@ const getSiteConfig: SiteConfigProvider = () => {
                 } satisfies PyodidePluginOptions
             ],
             yamlLoaderPluginConfig,
-            githubCmsPlugin({
-                pages: {},
-                remarkPlugins: remarkPlugins,
-                rehypePlugins: recommendedRehypePlugins,
-                beforeDefaultRemarkPlugins: recommendedBeforeDefaultRemarkPlugins
-            })
+            ...cmsConfig.plugins
         ],
-        dynamicRoutes: [
-            {
-                path: '/cms/',
-                component: '@hfr/github-cms/components'
-            }
-        ],
+        dynamicRoutes: cmsConfig.dynamicRoutes,
         apiDocumentProviders: [
             require.resolve('@tdev/netpbm-graphic/register'),
             require.resolve('@tdev/text-message/register'),
@@ -159,7 +156,7 @@ const getSiteConfig: SiteConfigProvider = () => {
             require.resolve('@tdev/brython-code/register'),
             require.resolve('@tdev/page-read-check/register'),
             require.resolve('@tdev/webserial/register'),
-            require.resolve('@hfr/github-cms/register')
+            ...cmsConfig.apiDocumentProviders
         ]
     };
 };

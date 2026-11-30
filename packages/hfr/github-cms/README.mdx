@@ -13,41 +13,51 @@ Es wird von [hfr](https://github.com/lebalz) entwickelt und ist noch nicht ein o
 
 ## Installation
 
+`githubCmsConfig` liefert das Plugin, die Route `/cms/` und die Stores des CMS. Verteile die drei Teile in der `siteConfig.ts` auf die entsprechenden Einträge:
+
 :::info[`siteConfig.ts`]
 ```ts
-import githubCmsPlugin from '../packages/hfr/github-cms/plugin';
+import { githubCmsConfig } from '../packages/hfr/github-cms/plugin';
 
-export default {
-    // ...
-    showEditThisPageOptions: [/*...*/, 'cms'],
-    plugins: [
+const getSiteConfig: SiteConfigProvider = () => {
+    const cmsConfig = githubCmsConfig({
+        /**
+         * use the same configs as specified in your SiteConfig,
+         * except for `SiteConfig.pages.path`
+         */
+        pages: {},
+        remarkPlugins: recommendedRemarkPlugins,
+        rehypePlugins: recommendedRehypePlugins,
+        beforeDefaultRemarkPlugins: recommendedBeforeDefaultRemarkPlugins,
+        // optional: das CMS nur mit `yarn start` bauen
+        devOnly: true
+    });
+    return {
         // ...
-        githubCmsPlugin({
-            /**
-             * use the same configs as specified in your SiteConfig,
-             * except for `SiteConfig.pages.path`
-            */
-            pages: {},
-            remarkPlugins: recommendedRemarkPlugins,
-            rehypePlugins: recommendedRehypePlugins,
-            beforeDefaultRemarkPlugins: recommendedBeforeDefaultRemarkPlugins
-        })
-    ],
-    dynamicRoutes: [
-        // ...
-        {
-            path: '/cms/',
-            component: '@hfr/github-cms/components'
-        }
-    ],
-    apiDocumentProviders: [
-        // ...
-        require.resolve('@hfr/github-cms/register')
-    ]
+        showEditThisPageOptions: [/*...*/, 'cms'],
+        plugins: [/*...*/, ...cmsConfig.plugins],
+        dynamicRoutes: [/*...*/, ...cmsConfig.dynamicRoutes],
+        apiDocumentProviders: [/*...*/, ...cmsConfig.apiDocumentProviders]
+    };
 };
-
 ```
 :::
+
+`devOnly`
+: Baut das CMS nur im Dev-Modus (`yarn start`), z. B. wenn es nur zum lokalen Bearbeiten verwendet wird. Der Production-Build enthält dann weder das CMS noch dessen Abhängigkeiten (z. B. die GitHub-API), und die «cms»-Links von «Edit this page» werden dort ausgeblendet.
+: Einen Navbar-Eintrag zum CMS (z. B. `cms` aus `navbarItems`) muss man in diesem Fall selbst nur im Dev-Modus hinzufügen.
+: Standard: `false`.
+
+## Lokal bearbeiten (Dev-Modus)
+
+Mit `yarn start` bearbeitet das CMS unter `/cms/local/<pfad>` die Dateien direkt im Projektordner, ohne GitHub-Anmeldung und ohne Git: Änderungen landen im Arbeitsverzeichnis, Commits macht man wie gewohnt im Editor. Der «cms»-Link von «Edit this page» öffnet im Dev-Modus direkt diese lokale Ansicht.
+
+- [[Ctrl]] + [[S]] speichert die Datei.
+- Wird eine Datei ausserhalb des CMS geändert, z. B. in VS Code, lädt das CMS sie automatisch neu. Ungespeicherte Änderungen im CMS werden dann als Konflikt angezeigt.
+- Bilder können hochgeladen und mit Excalidraw annotiert werden.
+
+Der lokale Modus braucht das Dev-Server-Plugin `devServerFsPluginConfig`, das in der Standardkonfiguration enthalten ist.
+
 ## CMS einer anderen Website verwenden
 
 Websites ohne dieses Package können die «cms»-Links auf das CMS einer anderen Teaching-Dev-Website zeigen lassen. Dort muss man sich mit einem GitHub-Konto anmelden, das Zugriff auf das Repository dieser Website hat.

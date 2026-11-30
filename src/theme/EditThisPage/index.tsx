@@ -3,6 +3,7 @@ import Link from '@docusaurus/Link';
 import { useLocation } from '@docusaurus/router';
 import { ThemeClassNames } from '@docusaurus/theme-common';
 import siteConfig from '@generated/docusaurus.config';
+import routes from '@generated/routes';
 import { mdiGithub, mdiInfinity, mdiMicrosoftVisualStudioCode } from '@mdi/js';
 import Icon from '@mdi/react';
 import { IS_DEV_SERVER_FS_AVAILABLE } from '@tdev-api/devServerFs';
@@ -24,6 +25,9 @@ const GH_DEV_EDIT_URL = `https://github.dev/${organizationName}/${projectName}/b
 const CMS_BASE_URL = editThisPageCmsUrl.replace(/\/+$/, '');
 // the login state of this site is irrelevant for a cms hosted on another website
 const IS_CMS_ON_THIS_SITE = isInternalUrl(CMS_BASE_URL);
+// e.g. a site using the cms only in dev mode has no cms route in production, see `@hfr/github-cms`
+const IS_CMS_AVAILABLE =
+    !IS_CMS_ON_THIS_SITE || routes.some((route) => route.path.replace(/\/+$/, '') === CMS_BASE_URL);
 // in dev mode, the cms of this site edits the local files through the dev server, without git and login
 const IS_LOCAL_CMS = IS_CMS_ON_THIS_SITE && IS_DEV_SERVER_FS_AVAILABLE;
 const CMS_EDIT_URL = IS_LOCAL_CMS
@@ -97,7 +101,7 @@ const EditThisPage = observer(({ editUrl }: Props): ReactNode => {
                     .dev
                 </Link>
             )}
-            {DisplayBadgeFor.has('cms') && (
+            {DisplayBadgeFor.has('cms') && IS_CMS_AVAILABLE && (
                 <Link
                     to={`${CMS_EDIT_URL}${editUrl}`}
                     target={CMS_LINK_TARGET}
