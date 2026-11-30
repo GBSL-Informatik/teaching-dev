@@ -206,22 +206,9 @@ export abstract class iFile extends iEntry {
         return this.size / 1024 / 1024;
     }
 
-    /**
-     * returns true when the file is larger than 1MB.
-     * In this case, the content will not be provided by the github api
-     * and must be fetched separately.
-     */
-    @computed
-    get isLF() {
-        return this.sizeMb > 1;
-    }
-
     @action
     fetchContent(editAfterFetch: boolean = false) {
-        if (this.isLF) {
-            return this.store.github?.fetchRawContent(this, editAfterFetch);
-        }
-        this.store.github?.fetchFile(this, editAfterFetch);
+        return this.store.backend?.fetchFile(this, editAfterFetch);
     }
 
     @computed

@@ -3,7 +3,7 @@ import Link from '@docusaurus/Link';
 import { useLocation } from '@docusaurus/router';
 import { ThemeClassNames } from '@docusaurus/theme-common';
 import siteConfig from '@generated/docusaurus.config';
-import { mdiGithub, mdiInfinity, mdiMicrosoftVisualStudioCode } from '@mdi/js';
+import { mdiGithub, mdiInfinity, mdiLaptop, mdiMicrosoftVisualStudioCode } from '@mdi/js';
 import Icon from '@mdi/react';
 import customFields from '@tdev-components/utils/customFields';
 import { useStore } from '@tdev-hooks/useStore';
@@ -26,6 +26,9 @@ const CMS_EDIT_URL = `${CMS_BASE_URL}/${organizationName}/${projectName}`;
 const IS_CMS_ON_THIS_SITE = isInternalUrl(CMS_BASE_URL);
 // without a target, Docusaurus opens external urls in a new tab and internal ones in the same tab
 const CMS_LINK_TARGET = editThisPageCmsNewTab ? '_blank' : undefined;
+// the cms edits the files of the site directory through the dev server, see `LocalBackend` of the cms
+const LOCAL_CMS_EDIT_URL = `${CMS_BASE_URL}/local`;
+const SHOW_LOCAL_CMS = process.env.NODE_ENV === 'development' && IS_CMS_ON_THIS_SITE;
 
 const EditThisPage = observer(({ editUrl }: Props): ReactNode => {
     const userStore = useStore('userStore');
@@ -99,6 +102,17 @@ const EditThisPage = observer(({ editUrl }: Props): ReactNode => {
                 >
                     <Icon path={mdiInfinity} size={0.7} className={clsx(styles.cms)} />
                     cms
+                </Link>
+            )}
+            {DisplayBadgeFor.has('cms') && SHOW_LOCAL_CMS && (
+                <Link
+                    to={`${LOCAL_CMS_EDIT_URL}${editUrl}`}
+                    target={CMS_LINK_TARGET}
+                    className={clsx(ThemeClassNames.common.editThisPage, styles.edit)}
+                    title="Die lokale Datei im tdev-CMS bearbeiten (Dev-Modus, ohne Git)."
+                >
+                    <Icon path={mdiLaptop} size={0.7} />
+                    lokal
                 </Link>
             )}
         </div>

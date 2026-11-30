@@ -36,7 +36,9 @@ export const devServerImageStorage = (imagePath: string): ExcalidrawImageStorage
     return fileImageStorage(imagePath, {
         readText: readTextFile,
         readBlob: readFile,
-        write: writeFile,
+        write: async (path, content) => {
+            await writeFile(path, content);
+        },
         remove: deleteFile
     });
 };

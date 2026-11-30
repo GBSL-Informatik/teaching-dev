@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { useCmsStore } from '../../../hooks/useCmsStore';
 import type BinFile from '../../../models/BinFile';
 import type { NodeViewHandle } from '../ReactNodeView';
-import { githubImageStorage } from './githubImageStorage';
+import { cmsImageStorage } from './cmsImageStorage';
 
 interface Props {
     handle: NodeViewHandle;
@@ -18,7 +18,7 @@ const ExcalidrawButton = observer(({ handle, image }: Props) => {
     const cmsStore = useCmsStore();
 
     const openStorage = async () => {
-        return cmsStore.github ? githubImageStorage(cmsStore.github, image.branch, image.path) : null;
+        return cmsStore.backend ? cmsImageStorage(cmsStore.backend, image.branch, image.path) : null;
     };
 
     /** the name changes when the image is converted to webp or restored */

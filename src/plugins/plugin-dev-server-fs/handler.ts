@@ -1,10 +1,13 @@
+import { createHash } from 'crypto';
 import { promises as fs } from 'fs';
 import type { IncomingMessage, ServerResponse } from 'http';
 import path from 'path';
 import { isAllowedHost } from './allowedHosts';
-import { DEV_SERVER_FS_HEADER } from './constants';
+import { DEV_SERVER_FS_HEADER, type DevServerFsEntry, type DevServerFsMove } from './constants';
 
 export type NextFunction = (err?: unknown) => void;
+
+type RouteHandler = (req: IncomingMessage, res: ServerResponse, url: URL) => Promise<unknown>;
 
 const MAX_BODY_BYTES = 50 * 1024 * 1024;
 
@@ -21,25 +24,38 @@ class HttpError extends Error {
 }
 
 /**
- * Reads, writes and deletes files of the site directory for the browser, mounted on
+ * Reads, lists, writes, moves and deletes files of the site directory for the browser, mounted on
  * `DEV_SERVER_FS_ROUTE` of the dev server. Paths are given as `?path=/docs/...`,
  * relative to the site directory. Deleting a missing file succeeds. Symlinks inside the
  * site directory are followed, also when they point outside of it.
+ *
+ * Files are identified by their git blob sha, sent as `ETag` and checked against `If-Match`
+ * when writing, so changes made in another editor are detected like on github.
  */
 export const createDevServerFsHandler = (siteDir: string, allowedHosts: string[]) => {
+    const routes: Record<string, RouteHandler> = {
+        '/file': (req, res, url) => handleFileRequest(req, res, resolveSitePath(siteDir, url)),
+        '/list': (req, res, url) => handleListRequest(req, res, siteDir, resolveSitePath(siteDir, url, true)),
+        '/move': (req, res) => handleMoveRequest(req, res, siteDir)
+    };
     return async (req: IncomingMessage, res: ServerResponse, next: NextFunction) => {
         const url = new URL(req.url ?? '/', 'http://localhost');
-        if (url.pathname !== '/file') {
+        const route = routes[url.pathname];
+        if (!route) {
             return next();
         }
         try {
             assertTrustedRequest(req, allowedHosts);
-            const filePath = resolveSitePath(siteDir, url.searchParams.get('path'));
-            await handleFileRequest(req, res, filePath);
+            await route(req, res, url);
         } catch (err) {
             sendError(res, err);
         }
     };
+};
+
+/** the sha git gives the content, see https://git-scm.com/book/en/v2/Git-Internals-Git-Objects */
+export const gitBlobSha = (content: Buffer) => {
+    return createHash('sha1').update(`blob ${content.length}\0`).update(content).digest('hex');
 };
 
 const handleFileRequest = async (req: IncomingMessage, res: ServerResponse, filePath: string) => {
@@ -47,9 +63,7 @@ const handleFileRequest = async (req: IncomingMessage, res: ServerResponse, file
         case 'GET':
             return sendFile(res, filePath);
         case 'PUT':
-            await fs.mkdir(path.dirname(filePath), { recursive: true });
-            await fs.writeFile(filePath, await readBody(req));
-            return res.writeHead(204).end();
+            return writeFile(req, res, filePath);
         case 'DELETE':
             await fs.rm(filePath, { force: true });
             return res.writeHead(204).end();
@@ -57,6 +71,102 @@ const handleFileRequest = async (req: IncomingMessage, res: ServerResponse, file
             throw new HttpError(405, `Method ${req.method} not allowed`);
     }
 };
+
+const handleListRequest = async (
+    req: IncomingMessage,
+    res: ServerResponse,
+    siteDir: string,
+    dirPath: string
+) => {
+    if (req.method !== 'GET') {
+        throw new HttpError(405, `Method ${req.method} not allowed`);
+    }
+    const entries = await listDirectory(siteDir, dirPath);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(entries));
+};
+
+/** moves a file or directory, the target must not exist */
+const handleMoveRequest = async (req: IncomingMessage, res: ServerResponse, siteDir: string) => {
+    if (req.method !== 'POST') {
+        throw new HttpError(405, `Method ${req.method} not allowed`);
+    }
+    const { from, to } = parseMove(await readBody(req));
+    const fromPath = resolveSitePath(siteDir, from);
+    const toPath = resolveSitePath(siteDir, to);
+    if (await exists(toPath)) {
+        throw new HttpError(409, `Path ${to} already exists`);
+    }
+    await fs.access(fromPath);
+    await fs.mkdir(path.dirname(toPath), { recursive: true });
+    await fs.rename(fromPath, toPath);
+    res.writeHead(204).end();
+};
+
+/** answers 201 for a new file */
+const writeFile = async (req: IncomingMessage, res: ServerResponse, filePath: string) => {
+    const current = await fs.readFile(filePath).catch(() => null);
+    assertPrecondition(req, current);
+    const content = await readBody(req);
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    await fs.writeFile(filePath, content);
+    res.writeHead(current ? 204 : 201, { ETag: etagOf(content) }).end();
+};
+
+/** `If-Match: "<sha>"` writes only that version, `If-None-Match: *` only a new file */
+const assertPrecondition = (req: IncomingMessage, current: Buffer | null) => {
+    const expectedEtag = req.headers['if-match'];
+    if (expectedEtag && expectedEtag !== etagOf(current)) {
+        throw new HttpError(412, 'The file was changed in the meantime');
+    }
+    if (req.headers['if-none-match'] === '*' && current) {
+        throw new HttpError(412, 'The file already exists');
+    }
+};
+
+const listDirectory = async (siteDir: string, dirPath: string): Promise<DevServerFsEntry[]> => {
+    const root = path.resolve(siteDir);
+    const names = await fs.readdir(dirPath);
+    const isRoot = dirPath === root;
+    const visibleNames = names.filter((name) => !(isRoot && isProtected(name)));
+    const entries = await Promise.all(visibleNames.map((name) => entryOf(root, path.join(dirPath, name))));
+    return entries.filter((entry): entry is DevServerFsEntry => entry !== null);
+};
+
+/** @returns null for other kinds of entries, e.g. a broken symlink */
+const entryOf = async (root: string, entryPath: string): Promise<DevServerFsEntry | null> => {
+    const stats = await fs.stat(entryPath).catch(() => null);
+    const relativePath = path.relative(root, entryPath).split(path.sep).join(path.posix.sep);
+    const name = path.basename(entryPath);
+    if (stats?.isDirectory()) {
+        return { name, path: relativePath, type: 'dir', size: 0, sha: '' };
+    }
+    if (stats?.isFile()) {
+        const sha = gitBlobSha(await fs.readFile(entryPath));
+        return { name, path: relativePath, type: 'file', size: stats.size, sha };
+    }
+    return null;
+};
+
+const parseMove = (body: Buffer): DevServerFsMove => {
+    try {
+        const { from, to } = JSON.parse(body.toString('utf-8'));
+        if (typeof from === 'string' && typeof to === 'string') {
+            return { from, to };
+        }
+    } catch {
+        // answered below
+    }
+    throw new HttpError(400, 'Expected a json body { from, to }');
+};
+
+const etagOf = (content: Buffer | null) => (content ? `"${gitBlobSha(content)}"` : undefined);
+
+const exists = (filePath: string) =>
+    fs.access(filePath).then(
+        () => true,
+        () => false
+    );
 
 /**
  * `allowedHosts: 'all'` of docusaurus disables the host check of the dev server,
@@ -96,32 +206,41 @@ const hostnameOf = (host: string) => {
     }
 };
 
-const resolveSitePath = (siteDir: string, requestedPath: string | null) => {
-    if (!requestedPath) {
+/**
+ * The absolute path of the `path` query parameter (or of the given path).
+ * Only a listing may name the site directory itself.
+ */
+const resolveSitePath = (siteDir: string, requested: URL | string, allowRoot = false) => {
+    const requestedPath = typeof requested === 'string' ? requested : requested.searchParams.get('path');
+    if (requestedPath === null || (!requestedPath && !allowRoot)) {
         throw new HttpError(400, 'Query parameter path is missing');
     }
     const root = path.resolve(siteDir);
     const filePath = path.resolve(root, `.${path.posix.sep}${requestedPath}`);
     const relative = path.relative(root, filePath);
-    const isInsideSite = relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
-    if (!isInsideSite) {
+    const isRoot = relative === '';
+    const isInsideSite = !isRoot && !relative.startsWith('..') && !path.isAbsolute(relative);
+    if (!isInsideSite && !(isRoot && allowRoot)) {
         throw new HttpError(400, `Path ${requestedPath} is outside of the site directory`);
     }
-    if (PROTECTED_DIRECTORIES.has(normalizedTopLevelDirectory(relative))) {
+    if (isProtected(relative.split(path.sep)[0])) {
         throw new HttpError(403, `Path ${requestedPath} is protected`);
     }
     return filePath;
 };
 
 /** case-insensitive file systems, and windows ignoring trailing dots and spaces, would bypass the check */
-const normalizedTopLevelDirectory = (relativePath: string) => {
-    const [topLevelDirectory] = relativePath.split(path.sep);
-    return topLevelDirectory.toLowerCase().replace(/[. ]+$/, '');
+const isProtected = (topLevelDirectory: string) => {
+    return PROTECTED_DIRECTORIES.has(topLevelDirectory.toLowerCase().replace(/[. ]+$/, ''));
 };
 
 const sendFile = async (res: ServerResponse, filePath: string) => {
     const content = await fs.readFile(filePath);
-    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Cache-Control': 'no-store',
+        ETag: etagOf(content)
+    });
     res.end(content);
 };
 
@@ -153,7 +272,7 @@ const errorStatus = (err: unknown) => {
     if (code === 'ENOENT') {
         return 404;
     }
-    if (code === 'EISDIR' || code === 'ERR_FS_EISDIR') {
+    if (code === 'EISDIR' || code === 'ERR_FS_EISDIR' || code === 'ENOTDIR' || code === 'EINVAL') {
         return 400;
     }
     return 500;

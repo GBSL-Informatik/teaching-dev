@@ -99,7 +99,7 @@ class File extends iFile {
         const handleDone = action(() => {
             this.apiState = ApiState.IDLE;
         });
-        this.store.github?.saveFile(this, commitMessage).then(handleDone, handleDone);
+        this.store.backend?.saveFile(this, commitMessage).then(handleDone, handleDone);
     }
 
     /** `./images` next to the file, where its images are uploaded to */
@@ -120,7 +120,7 @@ class File extends iFile {
     @action
     loadImages() {
         // the directory does not exist before the first image is uploaded
-        return this.store.github?.fetchDirectory(this.branch, this.imageDirPath).catch(() => undefined);
+        return this.store.backend?.fetchDirectory(this.branch, this.imageDirPath).catch(() => undefined);
     }
 
     /** the entries of the directory at the path relative to the file, loaded with `loadDirectory` */
@@ -136,7 +136,7 @@ class File extends iFile {
             return Promise.resolve();
         }
         // e.g. while a path is typed, the directory may not exist
-        return this.store.github?.fetchDirectory(this.branch, path).catch(() => undefined);
+        return this.store.backend?.fetchDirectory(this.branch, path).catch(() => undefined);
     }
 
     @computed

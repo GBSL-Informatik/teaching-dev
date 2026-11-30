@@ -13,9 +13,9 @@ import styles from './styles.module.scss';
 
 const CmsLandingPage = observer(() => {
     const cmsStore = useCmsStore();
-    const { settings, activeEntry, viewStore } = cmsStore;
+    const { activeEntry, viewStore } = cmsStore;
     const entry = useLoadedFile(activeEntry);
-    if (!settings || !cmsStore.github || !entry) {
+    if (!cmsStore.backend || !entry) {
         return <Loader label="Laden..." />;
     }
     return (

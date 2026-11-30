@@ -14,7 +14,15 @@ import {
     FullCmsSettings
 } from '../api/cms';
 import BinFile from '../models/BinFile';
-import { type CmsLocation, SITE_REPOSITORY } from '../models/cmsLocation';
+import CmsBackend from '../models/CmsBackend';
+import {
+    type CmsLocation,
+    IS_LOCAL_CMS_AVAILABLE,
+    isLocalLocation,
+    LOCAL_BRANCH,
+    LOCAL_REPOSITORY,
+    SITE_REPOSITORY
+} from '../models/cmsLocation';
 import Dir from '../models/Dir';
 import { default as FileModel } from '../models/File';
 import FileStub from '../models/FileStub';
@@ -22,6 +30,7 @@ import Github from '../models/Github';
 import { compressImage, isCompressibleImage } from '../models/helpers';
 import iEntry from '../models/iEntry';
 import iFile from '../models/iFile';
+import LocalBackend from '../models/LocalBackend';
 import PartialSettings from '../models/PartialSettings';
 import Settings from '../models/Settings';
 import { DraftStore } from './DraftStore';
@@ -52,6 +61,10 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
     @observableRef accessor settings: Settings | undefined;
     @observableRef accessor partialSettings: PartialSettings | undefined;
     @observableRef accessor github: Github | undefined;
+    /** the site directory, edited through the dev server in dev mode */
+    readonly localBackend: LocalBackend | undefined;
+    /** the site directory is opened instead of a github repository, see `LOCAL_REPOSITORY` */
+    @observable accessor isLocal = false;
     @observableRef accessor viewStore: CmsViewStore;
     readonly drafts: DraftStore;
     readonly visits = new VisitStore();
@@ -69,11 +82,12 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
         this.viewStore = new CmsViewStore(this);
         this.rootViewStore = store;
         this.drafts = new DraftStore(this);
+        this.localBackend = IS_LOCAL_CMS_AVAILABLE ? new LocalBackend(this) : undefined;
         reaction(
-            () => [this.repoKey, this.activeBranchName, this.github] as const,
-            ([repo, branch, github]) => {
-                if (branch && github) {
-                    github.fetchDirectory(branch).catch((err) => {
+            () => [this.repoKey, this.activeBranchName, this.backend] as const,
+            ([repo, branch, backend]) => {
+                if (branch && backend) {
+                    backend.fetchDirectory(branch).catch((err) => {
                         console.log(`invalid branch ${branch}, opening the default branch`, err);
                         this.handleInvalidBranch(repo, branch);
                     });
@@ -81,9 +95,9 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
             }
         );
         reaction(
-            () => [this.repoKey, this.activeBranchName, this.activeFilePath, this.github] as const,
-            ([repo, branch, path, github]) => {
-                if (path && branch && github) {
+            () => [this.repoKey, this.activeBranchName, this.activeFilePath, this.backend] as const,
+            ([repo, branch, path, backend]) => {
+                if (path && branch && backend) {
                     const dummy = FileStub.DummyFile(path, branch, this, false);
                     this.fetchFile(dummy).then(() => {
                         if (dummy.apiState === ApiState.ERROR) {
@@ -109,7 +123,19 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
 
     @computed
     get repoKey() {
+        if (this.isLocal) {
+            return LOCAL_REPOSITORY;
+        }
         return `${this.repoOwner}/${this.repoName}`;
+    }
+
+    /**
+     * Where the files are read and written. Git features (branches, pull requests, permissions)
+     * are only available through `github`, they are not shown for the local backend.
+     */
+    @computed
+    get backend(): CmsBackend | undefined {
+        return this.isLocal ? this.localBackend : this.github;
     }
 
     /**
@@ -118,6 +144,11 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
      */
     @action
     open(location: CmsLocation) {
+        if (isLocalLocation(location)) {
+            this.openLocal(location.path);
+            return;
+        }
+        this.closeLocal();
         this.configureRepo(location.repo);
         this.visits.visit(location);
         if (!location.branch) {
@@ -137,6 +168,9 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
     defaultBranchOf(repo: string) {
         if (repo !== this.repoKey) {
             return undefined;
+        }
+        if (this.isLocal) {
+            return LOCAL_BRANCH;
         }
         return this.github?.defaultBranchName;
     }
@@ -224,18 +258,18 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
 
     @action
     fetchFile(fToLoad: iFile) {
-        const github = this.github;
-        if (!github) {
+        const backend = this.backend;
+        if (!backend) {
             return Promise.resolve(undefined);
         }
-        return github.fetchFile(fToLoad).then((file) => {
+        return backend.fetchFile(fToLoad).then((file) => {
             if (Array.isArray(file)) {
                 // we loaded a directory, everything is fine...
             } else if (file && file.isFile()) {
                 if (file.dir) {
                     return file.dir.fetchDirectory()?.then(() => file);
                 } else {
-                    return github.fetchDirectoryTree(file, true).then(() => {
+                    return backend.fetchDirectoryTree(file, true).then(() => {
                         return file;
                         // return file.dir?.fetchDirectory()?.then(() => file);
                     });
@@ -281,10 +315,10 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
 
     @computed
     get branchEntries() {
-        if (!this.activeBranchName || !this.github) {
+        if (!this.activeBranchName || !this.backend) {
             return [] as (Dir | FileModel)[];
         }
-        return this.github.entries.get(this.activeBranchName) || [];
+        return this.backend.entries.get(this.activeBranchName) || [];
     }
 
     @computed
@@ -297,7 +331,7 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
      */
     @computed
     get branchesRootEntries() {
-        if (!this.settings) {
+        if (!this.backend) {
             return [];
         }
         return _.orderBy(
@@ -342,11 +376,11 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
         branch?: string,
         path?: string
     ): T | undefined {
-        if (!path || !branch || !this.github?.entries.has(branch)) {
+        if (!path || !branch || !this.backend?.entries.has(branch)) {
             return undefined;
         }
         const fPath = trimSlashes(path);
-        return this.github.entries.get(branch)!.find((entry) => entry.path === fPath) as T;
+        return this.backend.entries.get(branch)!.find((entry) => entry.path === fPath) as T;
     });
 
     /**
@@ -358,13 +392,13 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
         branch: string,
         parentPath: string
     ): (Dir | FileModel | BinFile | FileStub)[] {
-        if (!this.github?.entries.has(branch)) {
+        if (!this.backend?.entries.has(branch)) {
             return [];
         }
         const refPath = trimSlashes(parentPath);
         const isPlaceholder = (entry: Dir | iFile) => entry.type !== 'dir' && entry.isDummy;
         return _.orderBy(
-            this.github.entries
+            this.backend.entries
                 .get(branch)!
                 .filter((entry) => entry.parentPath === refPath && !isPlaceholder(entry)),
             [(e) => (e.type === 'dir' ? 1 : -1), 'name'],
@@ -392,7 +426,7 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
     @action
     setActiveEntry(entry: iEntry, reload = false) {
         if (reload) {
-            this.github?.clearEntries(entry.branch);
+            this.backend?.clearEntries(entry.branch);
         }
         this.triggerNavigateToFile(entry.branch, entry.path);
     }
@@ -445,15 +479,15 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
      */
     @action
     uploadFile(file: File, path: string, branch: string, compress: boolean) {
-        const { github } = this;
-        if (!github) {
+        const { backend } = this;
+        if (!backend) {
             return Promise.resolve(undefined);
         }
         const toUpload = compress && isCompressibleImage(file) ? compressImage(file) : Promise.resolve(file);
         return toUpload
             .then((data) => data.arrayBuffer())
             .then((binData) => {
-                return github.createOrUpdateFile(
+                return backend.createOrUpdateFile(
                     path,
                     new Uint8Array(binData),
                     branch,
@@ -461,6 +495,24 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
                     `Upload ${path}`
                 );
             });
+    }
+
+    @action
+    private openLocal(path: string) {
+        this.isLocal = true;
+        this.activeBranchName = LOCAL_BRANCH;
+        this.activeFilePath = path;
+    }
+
+    /** the local branch does not exist in the github repository */
+    @action
+    private closeLocal() {
+        if (!this.isLocal) {
+            return;
+        }
+        this.isLocal = false;
+        this.activeBranchName = undefined;
+        this.activeFilePath = '';
     }
 
     @action
@@ -500,7 +552,7 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
             return;
         }
         this.visits.forget(repo, branch);
-        const defaultBranch = this.github?.defaultBranchName;
+        const defaultBranch = this.defaultBranchOf(repo);
         if (branch === defaultBranch) {
             return;
         }

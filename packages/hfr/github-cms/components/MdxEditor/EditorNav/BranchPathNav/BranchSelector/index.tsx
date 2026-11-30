@@ -1,4 +1,4 @@
-import { mdiSourceBranch, mdiSourceBranchPlus } from '@mdi/js';
+import { mdiLaptop, mdiSourceBranch, mdiSourceBranchPlus } from '@mdi/js';
 import Loader from '@tdev-components/Loader';
 import Card from '@tdev-components/shared/Card';
 import { observer } from 'mobx-react-lite';
@@ -20,6 +20,9 @@ const BranchSelector = observer((props: Props) => {
     const { activeBranchName } = cmsStore;
     if (!activeBranchName) {
         return <Loader title="Laden..." />;
+    }
+    if (cmsStore.isLocal) {
+        return <NavItem icon={mdiLaptop} color="var(--ifm-color-success)" name="Lokal" />;
     }
 
     return (

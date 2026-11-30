@@ -6,3 +6,21 @@ export const DEV_SERVER_FS_ROUTE = '/__tdev/fs';
  * cross-origin requests, which the dev server never allows.
  */
 export const DEV_SERVER_FS_HEADER = 'x-tdev-dev-fs';
+
+/** an entry of a directory, as listed by `GET /list?path=…` */
+export interface DevServerFsEntry {
+    name: string;
+    /** relative to the site directory, without a leading slash, e.g. `docs/intro.md` */
+    path: string;
+    type: 'file' | 'dir';
+    /** in bytes, 0 for directories */
+    size: number;
+    /** the git blob sha of a file, empty for directories */
+    sha: string;
+}
+
+/** the body of `POST /move` */
+export interface DevServerFsMove {
+    from: string;
+    to: string;
+}

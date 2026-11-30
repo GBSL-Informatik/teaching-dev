@@ -37,7 +37,7 @@ const Save = observer((props: Props) => {
             text="Speichern"
             textClassName={clsx(props.iconOnly && styles.hiddenText)}
             title="Speichern"
-            disabled={!file.isDirty || file.isOnMainBranch || !cmsStore.github?.canWrite}
+            disabled={!file.isDirty || file.isOnMainBranch || !cmsStore.backend?.canWrite}
             color={apiButtonColor(props.color ?? 'green', props.apiState)}
             spin={props.apiState === ApiState.SYNCING}
             className={props.className}

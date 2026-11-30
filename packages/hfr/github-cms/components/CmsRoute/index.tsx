@@ -6,7 +6,7 @@ import React from 'react';
 import { useCmsStore } from '../../hooks/useCmsStore';
 import { useGithubAccess } from '../../hooks/useGithubAccess';
 import { useRequestedNavigation } from '../../hooks/useRequestedNavigation';
-import { cmsUrl, parseCmsUrl } from '../../models/cmsLocation';
+import { cmsUrl, isLocalLocation, parseCmsUrl } from '../../models/cmsLocation';
 
 interface Props {
     children: React.ReactNode;
@@ -18,6 +18,7 @@ interface Props {
  * - the location is remembered before the logins, which return to `/cms`
  * - without a branch, the default branch of the repository is opened, with its readme when
  *   no file is requested
+ * - `/cms/local/<path>` opens the site directory in dev mode, without a login
  */
 const CmsRoute = observer(({ children }: Props) => {
     const cmsStore = useCmsStore();
@@ -49,6 +50,9 @@ const CmsRoute = observer(({ children }: Props) => {
     }
     if (restored) {
         return <Redirect to={cmsUrl(restored)} />;
+    }
+    if (request && isLocalLocation(request)) {
+        return children;
     }
     if (access === 'no-token' || !userStore.current) {
         return <Redirect to="/gh-login" />;

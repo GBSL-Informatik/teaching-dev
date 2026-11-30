@@ -7,31 +7,31 @@ import exportPaths from '@tdev/excalidoc/ImageMarkupEditor/helpers/exportPaths';
 import extractExalidrawImageName from '@tdev/excalidoc/ImageMarkupEditor/helpers/extractExalidrawImageName';
 import originalImageFromScene from '@tdev/excalidoc/ImageMarkupEditor/helpers/originalImageFromScene';
 import type { ExcalidrawImageStorage } from '@tdev/excalidoc/ImageMarkupEditor/storage';
+import type CmsBackend from '../../../models/CmsBackend';
+import type { FileChange } from '../../../models/CmsBackend';
 import FileStub from '../../../models/FileStub';
-import type Github from '../../../models/Github';
-import type { FileChange } from '../../../models/Github';
 
 /**
- * The images of a branch in the github repository, each save or restore is a single commit to the branch.
+ * The images of a branch of the cms backend, on github each save or restore is a single commit to the branch.
  * The sidecar is only written when the image is saved.
  */
-export const githubImageStorage = (
-    github: Github,
+export const cmsImageStorage = (
+    backend: CmsBackend,
     branch: string,
     imagePath: string
 ): ExcalidrawImageStorage => {
     const { excaliSrc, imgName } = extractExalidrawImageName(imagePath);
 
-    const fetchFile = (path: string) => github.fetchFile(FileStub.DummyFile(path, branch, github.store));
+    const fetchFile = (path: string) => backend.fetchFile(FileStub.DummyFile(path, branch, backend.store));
 
     const loadedFile = (path: string) => {
-        const entry = github.store.findEntry(branch, path);
+        const entry = backend.store.findEntry(branch, path);
         return entry?.type === 'file' || entry?.type === 'bin_file' ? entry : undefined;
     };
 
-    /** a deletion of the file, when it exists on github */
+    /** a deletion of the file, when it exists in the backend */
     const deletionOf = (path: string): FileChange[] => {
-        const entry = github.store.findEntry(branch, path);
+        const entry = backend.store.findEntry(branch, path);
         const exists = entry && entry.type !== 'dir' && !entry.isDummy;
         return exists ? [{ path, content: null }] : [];
     };
@@ -64,7 +64,7 @@ export const githubImageStorage = (
         save: async (state, blob, asWebp) => {
             const { imgExport, excaliExport, isRenamed } = exportPaths(imagePath, excaliSrc, imgName, asWebp);
             const oldFiles = isRenamed ? [...deletionOf(imagePath), ...deletionOf(excaliSrc)] : [];
-            await github.commitFiles(branch, `Update drawing ${imgExport}`, [
+            await backend.commitFiles(branch, `Update drawing ${imgExport}`, [
                 { path: excaliExport, content: JSON.stringify(state, null, 2) },
                 { path: imgExport, content: await asBytes(blob) },
                 ...oldFiles
@@ -79,7 +79,7 @@ export const githubImageStorage = (
             }
             const restoredPath = excaliSrc.replace(`${imgName}.excalidraw`, original.name);
             const oldImage = restoredPath !== imagePath ? deletionOf(imagePath) : [];
-            await github.commitFiles(branch, `Restore original ${restoredPath}`, [
+            await backend.commitFiles(branch, `Restore original ${restoredPath}`, [
                 { path: restoredPath, content: await asBytes(original.blob) },
                 ...deletionOf(excaliSrc),
                 ...oldImage

@@ -1,9 +1,22 @@
-import { DEV_SERVER_FS_HEADER, DEV_SERVER_FS_ROUTE } from '@tdev-plugins/plugin-dev-server-fs/constants';
+import {
+    DEV_SERVER_FS_HEADER,
+    DEV_SERVER_FS_ROUTE,
+    type DevServerFsEntry,
+    type DevServerFsMove
+} from '@tdev-plugins/plugin-dev-server-fs/constants';
 
 /**
  * The files of the site directory, read and written through the dev server (`yarn start` only).
  * Paths are relative to the site directory, e.g. `/docs/intro/images/cat.png`.
+ * Files are identified by their git blob sha, see `plugin-dev-server-fs`.
  */
+
+export type { DevServerFsEntry };
+
+export interface WrittenFile {
+    sha: string;
+    created: boolean;
+}
 
 export class DevServerFsError extends Error {
     status: number;
@@ -19,6 +32,11 @@ export const readFile = async (path: string): Promise<Blob> => {
     return response.blob();
 };
 
+export const readFileWithSha = async (path: string): Promise<{ content: Blob; sha: string }> => {
+    const response = await request('GET', path);
+    return { content: await response.blob(), sha: shaOf(response) };
+};
+
 /** @returns null when the file does not exist */
 export const readTextFile = async (path: string): Promise<string | null> => {
     try {
@@ -32,8 +50,29 @@ export const readTextFile = async (path: string): Promise<string | null> => {
     }
 };
 
-export const writeFile = async (path: string, content: Blob | string) => {
-    await request('PUT', path, content);
+/**
+ * Fails with status 412 when the file is not the expected one: with `expectedSha`, the file must have
+ * this content, with `null` it must not exist. Without, the file is overwritten.
+ */
+export const writeFile = async (
+    path: string,
+    content: Blob | string | Uint8Array<ArrayBuffer>,
+    expectedSha?: string | null
+): Promise<WrittenFile> => {
+    const headers = preconditionHeaders(expectedSha);
+    const response = await request('PUT', path, { body: content, headers });
+    return { sha: shaOf(response), created: response.status === 201 };
+};
+
+export const listDirectory = async (path: string): Promise<DevServerFsEntry[]> => {
+    const response = await request('GET', path, { route: 'list' });
+    return response.json();
+};
+
+/** moves a file or directory, fails with status 409 when the target exists */
+export const moveEntry = async (from: string, to: string) => {
+    const move: DevServerFsMove = { from, to };
+    await request('POST', '', { body: JSON.stringify(move), route: 'move' });
 };
 
 /** succeeds when the file does not exist */
@@ -41,9 +80,28 @@ export const deleteFile = async (path: string) => {
     await request('DELETE', path);
 };
 
-const request = async (method: 'GET' | 'PUT' | 'DELETE', path: string, body?: Blob | string) => {
-    const url = `${DEV_SERVER_FS_ROUTE}/file?${new URLSearchParams({ path })}`;
-    const response = await fetch(url, { method, body, headers: { [DEV_SERVER_FS_HEADER]: '1' } });
+const preconditionHeaders = (expectedSha: string | null | undefined): Record<string, string> => {
+    if (expectedSha === null) {
+        return { 'If-None-Match': '*' };
+    }
+    return expectedSha ? { 'If-Match': `"${expectedSha}"` } : {};
+};
+
+const shaOf = (response: Response) => (response.headers.get('ETag') ?? '').replaceAll('"', '');
+
+interface RequestOptions {
+    body?: BodyInit;
+    headers?: Record<string, string>;
+    route?: 'file' | 'list' | 'move';
+}
+
+const request = async (
+    method: 'GET' | 'PUT' | 'DELETE' | 'POST',
+    path: string,
+    { body, headers = {}, route = 'file' }: RequestOptions = {}
+) => {
+    const url = `${DEV_SERVER_FS_ROUTE}/${route}?${new URLSearchParams({ path })}`;
+    const response = await fetch(url, { method, body, headers: { [DEV_SERVER_FS_HEADER]: '1', ...headers } });
     if (!response.ok) {
         throw new DevServerFsError(response.status, `${method} ${path}: ${await response.text()}`);
     }

@@ -28,7 +28,7 @@ class FileStub extends iFile {
             store
         );
         if (addToStore) {
-            store.github?._addFileEntry(branch, dummy);
+            store.backend?._addFileEntry(branch, dummy);
         }
 
         return dummy;

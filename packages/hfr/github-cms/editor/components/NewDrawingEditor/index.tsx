@@ -4,7 +4,7 @@ import ImageEditorPopup from '@tdev/excalidoc/ImageMarkupEditor/ImageEditorPopup
 import { observer } from 'mobx-react-lite';
 import { useCmsStore } from '../../../hooks/useCmsStore';
 import type MdxDocument from '../../models/MdxDocument';
-import { githubImageStorage } from '../../nodeViews/Image/githubImageStorage';
+import { cmsImageStorage } from '../../nodeViews/Image/cmsImageStorage';
 
 interface Props {
     document: MdxDocument;
@@ -22,10 +22,10 @@ const NewDrawingEditor = observer(({ document }: Props) => {
     }
 
     const openStorage = async () => {
-        if (!cmsStore.github) {
+        if (!cmsStore.backend) {
             return null;
         }
-        const storage = githubImageStorage(cmsStore.github, file.branch, newDrawing.path);
+        const storage = cmsImageStorage(cmsStore.backend, file.branch, newDrawing.path);
         // nothing exists yet, the image is created when the drawing is saved
         const emptyDrawing = structuredClone(NEW_EXCALIDRAW_DRAWING) as ExcalidrawInitialDataState;
         return { ...storage, load: async () => emptyDrawing };
