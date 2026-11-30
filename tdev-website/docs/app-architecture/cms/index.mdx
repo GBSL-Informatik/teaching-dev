@@ -134,7 +134,6 @@ Einen Eintrag in `COMPONENTS` in `Toolbar/insertItems.ts` ergänzen. Komponenten
 
 ## Todos
 
-- [ ] Installationsanleitung schreiben
 - [ ] Generischer Attribute-Editor fürs Frontmatter verwenden
 - [ ] Medien-Upload (aktuell nur für Bilder umgesetzt)
 - [ ] Vorschau für `::pdf`
@@ -144,55 +143,6 @@ Einen Eintrag in `COMPONENTS` in `Toolbar/insertItems.ts` ergänzen. Komponenten
 
 ## Installation
 
-```ts title="docusaurus.config.ts"
-import dynamicRouterPlugin, { Config as DynamicRouteConfig} from './src/plugins/plugin-dynamic-routes';
-
-const config: Config = {
-    presets: [
-        [
-            'classic',
-            {
-                docs: {
-                    editUrl: '/cms/',
-                },
-                blog: {
-                    editUrl: '/cms/',
-                },
-                pages: {
-                    editUrl: '/cms/',
-                },
-            }
-        ]
-    ],
-    themeConfig: {
-        navbar: {
-            items: [
-                {
-                    to: '/cms',
-                    label: 'CMS',
-                    position: 'left',
-                }
-            ]
-        }
-    },
-    plugins: [
-        [
-            dynamicRouterPlugin,
-            {
-                routes: [
-                    {
-                        path: '/rooms/',
-                        component: '@tdev-components/Rooms',
-                    },
-                    {
-                        path: '/cms/',
-                        component: '@tdev-components/Cms',
-                    }
-                ]
-            } satisfies DynamicRouteConfig
-        ],
-    ]
-};
-```
+Das CMS wird mit `githubCmsConfig` aus dem Package installiert, siehe [`@hfr/github-cms`](../../packages/hfr/github-cms/README.mdx). Mit `devOnly` wird es nur für `yarn start` gebaut, um die Dateien des Projektordners unter `/cms/local/...` zu bearbeiten.
 
 Die Abhängigkeiten sind in __packages/hfr/github-cms/package.json__ festgelegt und werden mit `yarn install` installiert.
