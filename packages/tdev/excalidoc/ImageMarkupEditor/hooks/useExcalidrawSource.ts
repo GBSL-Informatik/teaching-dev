@@ -1,9 +1,7 @@
 import type { ExcalidrawInitialDataState } from '@excalidraw/excalidraw/types';
 import React from 'react';
 import extractExalidrawImageName from '../helpers/extractExalidrawImageName';
-import loadExcalidrawState from '../helpers/loadExcalidrawState';
-import restoreExcalidrawFromFs from '../helpers/restoreExcalidrawFromFs';
-import saveExcalidrawToFs from '../helpers/saveExcalidrawToFs';
+import { fsImageStorage } from '../storage';
 
 const useExcalidrawSource = (root: FileSystemDirectoryHandle | null, src: string | null) => {
     const [excaliState, setExcaliState] = React.useState<ExcalidrawInitialDataState | null>(null);
@@ -25,7 +23,7 @@ const useExcalidrawSource = (root: FileSystemDirectoryHandle | null, src: string
             const id = ++loadIdRef.current;
             setExcaliState(null);
             try {
-                const data = await loadExcalidrawState(root, target);
+                const data = await fsImageStorage(root, target).load();
                 if (id === loadIdRef.current) {
                     setExcaliState(data);
                 }
@@ -44,17 +42,17 @@ const useExcalidrawSource = (root: FileSystemDirectoryHandle | null, src: string
             if (!root || !src) {
                 return;
             }
-            return saveExcalidrawToFs(root, src, excaliSrc, imgName, state, blob, asWebp);
+            return fsImageStorage(root, src).save(state, blob, asWebp);
         },
-        [root, src, excaliSrc, imgName]
+        [root, src]
     );
 
     const restore = React.useCallback(async () => {
-        if (!root) {
+        if (!root || !src) {
             return false;
         }
-        return restoreExcalidrawFromFs(root, excaliSrc, excaliName, imgName);
-    }, [root, excaliSrc, excaliName, imgName]);
+        return fsImageStorage(root, src).restore();
+    }, [root, src]);
 
     return {
         excaliState,

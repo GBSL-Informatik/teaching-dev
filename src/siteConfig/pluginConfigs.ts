@@ -1,6 +1,7 @@
 import type { PluginConfig } from '@docusaurus/types';
 import { sentryWebpackPlugin } from '@sentry/webpack-plugin';
 import aliasConfigurationPlugin from '../plugins/plugin-alias-configuration';
+import devServerFsPlugin from '../plugins/plugin-dev-server-fs';
 import dynamicRouterPlugin, { Config as DynamicRouteConfig } from '../plugins/plugin-dynamic-routes';
 import stackblitzRspackTarget from '../plugins/plugin-stackblitz-rspack-target';
 import { SiteConfig } from './siteConfig';
@@ -21,6 +22,8 @@ export const dynamicRouterPluginConfig: (siteConfig: SiteConfig) => PluginConfig
         ]
     } satisfies DynamicRouteConfig
 ];
+
+export const devServerFsPluginConfig: PluginConfig = devServerFsPlugin;
 
 export const stackblitzRspackTargetPluginConfig: () => PluginConfig = () => stackblitzRspackTarget;
 

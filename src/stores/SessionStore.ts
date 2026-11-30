@@ -18,8 +18,6 @@ export class SessionStore extends iStore {
     @observable accessor localDbStatus: DbStatus = 'opening';
     @observable accessor offlineDbWarningDismissed = false;
 
-    fileSystemDirectoryHandles = observable.map<string, FileSystemDirectoryHandle>([], { deep: false });
-
     constructor(store: RootStore) {
         super();
         this.root = store;
@@ -71,13 +69,5 @@ export class SessionStore extends iStore {
             return mdiHarddisk; // Use a different icon if needed
         }
         return mdiContentSaveOffOutline; // Use a different icon if needed
-    }
-
-    @action
-    setFileSystemDirectoryHandle(key: string, handle?: FileSystemDirectoryHandle) {
-        if (!handle) {
-            return this.fileSystemDirectoryHandles.delete(key);
-        }
-        this.fileSystemDirectoryHandles.set(key, handle);
     }
 }

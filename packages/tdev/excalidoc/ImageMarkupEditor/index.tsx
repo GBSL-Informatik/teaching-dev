@@ -1,5 +1,6 @@
 import { useColorMode } from '@docusaurus/theme-common';
 import type * as ExcalidrawLib from '@excalidraw/excalidraw';
+import '@excalidraw/excalidraw/index.css';
 import type {
     ExcalidrawImperativeAPI,
     ExcalidrawInitialDataState,
