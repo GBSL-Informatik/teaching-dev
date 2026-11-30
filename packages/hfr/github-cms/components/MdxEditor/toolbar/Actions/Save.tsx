@@ -6,7 +6,7 @@ import { apiButtonColor, apiIcon } from '@tdev-components/utils/apiStateIcon';
 import { ApiState } from '@tdev-stores/iStore';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
-import { useCmsStore } from '../../../../hooks/useCmsStore';
+import { useSaveShortcut } from '../../../../hooks/useSaveShortcut';
 import File from '../../../../models/File';
 import styles from './styles.module.scss';
 
@@ -22,7 +22,7 @@ export interface Props {
 
 const Save = observer((props: Props) => {
     const { file } = props;
-    const cmsStore = useCmsStore();
+    useSaveShortcut(file);
     return (
         <Button
             icon={
@@ -37,7 +37,7 @@ const Save = observer((props: Props) => {
             text="Speichern"
             textClassName={clsx(props.iconOnly && styles.hiddenText)}
             title="Speichern"
-            disabled={!file.isDirty || file.isOnMainBranch || !cmsStore.backend?.canWrite}
+            disabled={!file.canSave}
             color={apiButtonColor(props.color ?? 'green', props.apiState)}
             spin={props.apiState === ApiState.SYNCING}
             className={props.className}

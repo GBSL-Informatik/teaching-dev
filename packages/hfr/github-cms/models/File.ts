@@ -95,6 +95,12 @@ class File extends iFile {
         return main === this.branch;
     }
 
+    /** saving directly is not allowed on the default branch, see `NewBranch` */
+    @computed
+    get canSave() {
+        return this.isDirty && !this.isOnMainBranch && !this.isSyncing && !!this.store.backend?.canWrite;
+    }
+
     @action
     save(commitMessage?: string) {
         this.apiState = ApiState.SYNCING;
