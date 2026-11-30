@@ -354,7 +354,9 @@
         }
         ul > li:is([data-checked='true'], [data-checked='false']) {
             list-style: none;
-            > :first-child > .cms-task-checkbox {
+            /* in the first line, or before the first block when the item does not start with text */
+            > :first-child > .cms-task-checkbox,
+            > .cms-task-checkbox:first-child {
                 margin-inline-start: -1.4em;
             }
         }

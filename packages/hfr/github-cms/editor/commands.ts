@@ -254,7 +254,7 @@ export const toggleTaskList: Command = (state, dispatch, view) => {
     return wrapInList(nodes.bullet_list)(state, dispatch && wrapInTaskList, view);
 };
 
-/** like `splitListItem`, the item created after a task item has an unchecked box */
+/** like `splitListItem`, an item created at the end of a task item has an unchecked box */
 export const splitListItemKeepingTask: Command = (state, dispatch, view) => {
     const { $from } = state.selection;
     // at depth 0, e.g. with a selected node, there is no parent to check

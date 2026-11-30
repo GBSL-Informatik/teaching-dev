@@ -2,8 +2,10 @@ import { InputRule } from 'prosemirror-inputrules';
 import type { Node, ResolvedPos } from 'prosemirror-model';
 import { type Command, Plugin } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
+import { optionList } from '../assessable/choiceAnswer';
 import { isChoiceAnswer } from '../assessable/components';
 import { schema } from '../schema';
+import { createCheckbox } from './checkboxWidget';
 
 const { nodes } = schema;
 
@@ -51,24 +53,16 @@ const setChecked = (view: EditorView, itemPos: number, checked: boolean) => {
     view.dispatch(view.state.tr.setNodeMarkup(itemPos, undefined, { ...item.attrs, checked }));
 };
 
-const createCheckbox = (checked: boolean, onChange: (checked: boolean) => void) => {
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = checked;
-    checkbox.className = 'cms-task-checkbox';
-    checkbox.contentEditable = 'false';
-    // keep the focus (and selection) where it is
-    checkbox.addEventListener('mousedown', (event) => event.preventDefault());
-    checkbox.addEventListener('change', () => onChange(checkbox.checked));
-    return checkbox;
-};
-
 /** a checkbox at the start of the item, in its first line when it starts with text */
 const checkboxDecoration = (item: Node, itemPos: number) => {
     const checked: boolean = item.attrs.checked;
     const checkboxPos = item.firstChild?.isTextblock ? itemPos + 2 : itemPos + 1;
     const checkbox = (view: EditorView) =>
-        createCheckbox(checked, (isChecked) => setChecked(view, itemPos, isChecked));
+        createCheckbox({
+            checked,
+            className: 'cms-task-checkbox',
+            onChange: (isChecked) => setChecked(view, itemPos, isChecked)
+        });
     return Decoration.widget(checkboxPos, checkbox, {
         side: -1,
         ignoreSelection: true,
@@ -80,12 +74,18 @@ const checkboxDecoration = (item: Node, itemPos: number) => {
 
 const taskDecorations = (doc: Node) => {
     const decorations: Decoration[] = [];
-    doc.descendants((node, pos) => {
-        if (node.type === nodes.list_item && node.attrs.checked !== null) {
+    // the options of a `<ChoiceAnswer>` have their own checkboxes, see `choiceOptions.ts`
+    const optionLists = new Set<Node>();
+    doc.descendants((node, pos, parent) => {
+        const options = isChoiceAnswer(node) && optionList(node);
+        if (options) {
+            optionLists.add(options.list);
+        }
+        const isOption = parent !== null && optionLists.has(parent);
+        if (node.type === nodes.list_item && node.attrs.checked !== null && !isOption) {
             decorations.push(checkboxDecoration(node, pos));
         }
-        // the options of a `<ChoiceAnswer>` have their own checkboxes, see `choiceOptions.ts`
-        return !node.type.spec.code && !isChoiceAnswer(node);
+        return !node.type.spec.code;
     });
     return DecorationSet.create(doc, decorations);
 };

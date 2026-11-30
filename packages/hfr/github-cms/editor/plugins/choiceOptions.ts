@@ -3,6 +3,7 @@ import { Plugin } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { correctOptions, optionList, withCorrectOption } from '../assessable/choiceAnswer';
 import { isChoiceAnswer } from '../assessable/components';
+import { createCheckbox } from './checkboxWidget';
 
 /** marks the option of the `<ChoiceAnswer>` at `pos` as correct or not */
 const setCorrect = (view: EditorView, pos: number, option: number, isCorrect: boolean) => {
@@ -14,19 +15,6 @@ const setCorrect = (view: EditorView, pos: number, option: number, isCorrect: bo
     }
     const attributes = withCorrectOption(correct, choiceAnswer.attrs.attributes, option, isCorrect);
     view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...choiceAnswer.attrs, attributes }));
-};
-
-const createCheckbox = (isCorrect: boolean, onChange: (isCorrect: boolean) => void) => {
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = isCorrect;
-    checkbox.className = 'cms-choice-checkbox';
-    checkbox.title = isCorrect ? 'Richtige Antwort' : 'Falsche Antwort';
-    checkbox.contentEditable = 'false';
-    // keep the focus (and selection) where it is
-    checkbox.addEventListener('mousedown', (event) => event.preventDefault());
-    checkbox.addEventListener('change', () => onChange(checkbox.checked));
-    return checkbox;
 };
 
 /** a checkbox at the start of each option, the first text of the option when it has one */
@@ -44,7 +32,12 @@ const optionDecorations = (choiceAnswer: Node, pos: number): Decoration[] => {
         const itemPos = listPos + 1 + offset;
         const checkboxPos = item.firstChild?.isTextblock ? itemPos + 2 : itemPos + 1;
         const checkbox = (view: EditorView) =>
-            createCheckbox(isCorrect, (checked) => setCorrect(view, pos, option, checked));
+            createCheckbox({
+                checked: isCorrect,
+                className: 'cms-choice-checkbox',
+                title: isCorrect ? 'Richtige Antwort' : 'Falsche Antwort',
+                onChange: (checked) => setCorrect(view, pos, option, checked)
+            });
         decorations.push(
             Decoration.node(itemPos, itemPos + item.nodeSize, {
                 class: isCorrect ? 'cms-choice-option cms-choice-option--correct' : 'cms-choice-option'
