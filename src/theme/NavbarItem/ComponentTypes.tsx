@@ -10,7 +10,6 @@ import SearchNavbarItem from '@theme/NavbarItem/SearchNavbarItem';
 
 import EditingOverview from '@tdev-components/EditingOverview';
 import AccountSwitcher from '@tdev-components/Navbar/AccountSwitcher';
-import DevModeAccessLocalFS from '@tdev-components/Navbar/DevModeAccessLocalFS';
 import LoginProfileButton from '@tdev-components/Navbar/LoginProfileButton';
 import PersonalSpaceOverlay from '@tdev-components/Navbar/PersonalSpaceOverlay';
 import RequestTarget from '@tdev-components/Navbar/RequestTarget';
@@ -27,7 +26,9 @@ const ComponentTypes: ComponentTypesObject = {
     docsVersion: DocsVersionNavbarItem,
     docsVersionDropdown: DocsVersionDropdownNavbarItem,
     ['custom-accountSwitcher']: AccountSwitcher,
-    ['custom-devModeAccessLocalFS']: DevModeAccessLocalFS,
+    // @deprecated images are saved through the dev server, kept so that existing site configs still build.
+    // Remove together with `devModeAccessLocalFS` in `src/siteConfig/navbarItems.ts`.
+    ['custom-devModeAccessLocalFS']: () => null,
     ['custom-loginProfileButton']: LoginProfileButton,
     ['custom-taskStateOverview']: EditingOverview,
     ['custom-requestTarget']: RequestTarget,

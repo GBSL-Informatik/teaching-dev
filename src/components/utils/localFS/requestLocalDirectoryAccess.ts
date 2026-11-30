@@ -15,8 +15,6 @@ const hasFileRequiredFiles = async (directoryHandle: FileSystemDirectoryHandle, 
     return true;
 };
 
-export const FS_DocusaurusRootID = 'docusaurusRoot' as const;
-
 export const restoreAccess = async (
     id: string,
     permission: FileSystemPermissionMode,

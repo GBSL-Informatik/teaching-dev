@@ -5,18 +5,14 @@ tags: [excalidraw, bilder]
 
 # Bilder Annotieren
 
-:::warning[Nur für Chrome-Browser]
-Die Excalidraw-Integration für das Editieren von Bildern basiert auf der [Local File System Access API](https://developer.mozilla.org/de/docs/Web/API/Window/showOpenFilePicker), welche aktuell nur unter Chromium-basierten Browsern (z.B. Google Chrome, Microsoft Edge) unterstützt wird.
-:::
-
 Oft müssen Screenshots oder Bilder annotiert werden. Ansich praktisch, bis sich das Bild ändert, die Anmerkungen aber eigentlich gleich bleiben (z.B. wenn das neue Excel eine leicht andere Benutzeroberfläche hat).
 
 TDev bringt in der Entwicklungsumgebung eine einfache Möglichkeit mit, Bilder zu annotieren, wobei die Originalbilder erhalten und die Anmerkungen weiterhin editierbar bleiben.
 
 :::info[Technischer Hintergrund]
-Die Excalidraw-Integration für das Editieren von Bildern basiert auf der [Local File System Access API](https://developer.mozilla.org/de/docs/Web/API/Window/showOpenFilePicker), welche aktuell nur unter Chrome-basierten Browsern (z.B. Google Chrome, Microsoft Edge) unterstützt wird.
+Die Bilder werden über den Entwicklungsserver (`yarn start`) gelesen und gespeichert. Das funktioniert in jedem Browser und auch dann, wenn das Projekt in WSL liegt. Der Server nimmt nur Anfragen von `localhost` an.
 
-Sobald ein Bild editiert wird, wird eine gleichnamige [Excalidraw](https://excalidraw.com/)-Datei erstellt und das Bild als Hintergrund gesetzt. Beim speichern wird das Bild inkl. der Anmerkungen exportiert und gespeichert. Das Originalbild ist fortan als Bildquelle in Excalidraw hinerlegt und kann jederzeit wiederhergestellt werden.
+Beim Editieren wird das Bild als Hintergrund einer [Excalidraw](https://excalidraw.com/)-Zeichnung gesetzt. Beim Speichern wird die gleichnamige Excalidraw-Datei abgelegt und das Bild inkl. der Anmerkungen exportiert. Das Originalbild ist fortan als Bildquelle in Excalidraw hinerlegt und kann jederzeit wiederhergestellt werden.
 :::
 
 Nach dem Speichern im Editor wird die Excalidraw-Datei (`.excalidraw`) im gleichen Ordner wie das Bild abgelegt.

@@ -13,7 +13,7 @@ import type { FileChange } from '../../../models/Github';
 
 /**
  * The images of a branch in the github repository, each save or restore is a single commit to the branch.
- * Unlike in dev mode, the sidecar is not written when an image is opened, only when it is saved.
+ * The sidecar is only written when the image is saved.
  */
 export const githubImageStorage = (
     github: Github,

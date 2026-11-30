@@ -36,6 +36,10 @@ export const accountSwitcher: NavbarItem = {
     position: 'right'
 };
 
+/**
+ * @deprecated images are saved through the dev server, the item renders nothing.
+ * Remove once the sites updated with migrate-tdev no longer reference it.
+ */
 export const devModeAccessLocalFS: NavbarItem = {
     type: 'custom-devModeAccessLocalFS',
     position: 'right'

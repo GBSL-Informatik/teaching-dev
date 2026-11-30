@@ -18,7 +18,6 @@ import {
     accountSwitcher,
     blog,
     cms,
-    devModeAccessLocalFS,
     gallery,
     gitHub,
     loginProfileButton,
@@ -75,7 +74,6 @@ const getSiteConfig: SiteConfigProvider = () => {
             gitHub,
             taskStateOverview,
             accountSwitcher,
-            devModeAccessLocalFS,
             requestTarget,
             personalSpaceOverlay,
             loginProfileButton

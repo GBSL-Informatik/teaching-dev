@@ -1,0 +1,145 @@
+import { promises as fs } from 'fs';
+import type { IncomingMessage, ServerResponse } from 'http';
+import path from 'path';
+import { DEV_SERVER_FS_HEADER } from './constants';
+
+export type NextFunction = (err?: unknown) => void;
+
+const MAX_BODY_BYTES = 50 * 1024 * 1024;
+
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** top level directories which are never read or written, e.g. `.git/hooks` would run code */
+const PROTECTED_DIRECTORIES = new Set(['.git', 'node_modules']);
+
+class HttpError extends Error {
+    status: number;
+
+    constructor(status: number, message: string) {
+        super(message);
+        this.status = status;
+    }
+}
+
+/**
+ * Reads, writes and deletes files of the site directory for the browser, mounted on
+ * `DEV_SERVER_FS_ROUTE` of the dev server. Paths are given as `?path=/docs/...`,
+ * relative to the site directory. Deleting a missing file succeeds.
+ */
+export const createDevServerFsHandler = (siteDir: string) => {
+    return async (req: IncomingMessage, res: ServerResponse, next: NextFunction) => {
+        const url = new URL(req.url ?? '/', 'http://localhost');
+        if (url.pathname !== '/file') {
+            return next();
+        }
+        try {
+            assertTrustedRequest(req);
+            const filePath = resolveSitePath(siteDir, url.searchParams.get('path'));
+            await handleFileRequest(req, res, filePath);
+        } catch (err) {
+            sendError(res, err);
+        }
+    };
+};
+
+const handleFileRequest = async (req: IncomingMessage, res: ServerResponse, filePath: string) => {
+    switch (req.method) {
+        case 'GET':
+            return sendFile(res, filePath);
+        case 'PUT':
+            await fs.mkdir(path.dirname(filePath), { recursive: true });
+            await fs.writeFile(filePath, await readBody(req));
+            return res.writeHead(204).end();
+        case 'DELETE':
+            await fs.rm(filePath, { force: true });
+            return res.writeHead(204).end();
+        default:
+            throw new HttpError(405, `Method ${req.method} not allowed`);
+    }
+};
+
+/**
+ * Only the browser on this machine may change files: `allowedHosts: 'all'` of docusaurus
+ * disables the host check of the dev server, so it is checked here against DNS rebinding.
+ */
+const assertTrustedRequest = (req: IncomingMessage) => {
+    const host = req.headers.host ?? '';
+    const hostname = new URL(`http://${host}`).hostname;
+    if (!LOOPBACK_HOSTNAMES.has(hostname)) {
+        throw new HttpError(403, `Host ${host} is not allowed`);
+    }
+    if (!req.headers[DEV_SERVER_FS_HEADER]) {
+        throw new HttpError(403, `Header ${DEV_SERVER_FS_HEADER} is missing`);
+    }
+    const origin = req.headers.origin;
+    if (origin && hostOf(origin) !== host) {
+        throw new HttpError(403, `Origin ${origin} is not allowed`);
+    }
+};
+
+/** @returns null for an origin which is no url, e.g. `null` of a sandboxed iframe */
+const hostOf = (origin: string) => {
+    try {
+        return new URL(origin).host;
+    } catch {
+        return null;
+    }
+};
+
+const resolveSitePath = (siteDir: string, requestedPath: string | null) => {
+    if (!requestedPath) {
+        throw new HttpError(400, 'Query parameter path is missing');
+    }
+    const root = path.resolve(siteDir);
+    const filePath = path.resolve(root, `.${path.posix.sep}${requestedPath}`);
+    const relative = path.relative(root, filePath);
+    const isInsideSite = relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+    if (!isInsideSite) {
+        throw new HttpError(400, `Path ${requestedPath} is outside of the site directory`);
+    }
+    const [topLevelDirectory] = relative.split(path.sep);
+    if (PROTECTED_DIRECTORIES.has(topLevelDirectory)) {
+        throw new HttpError(403, `Path ${requestedPath} is protected`);
+    }
+    return filePath;
+};
+
+const sendFile = async (res: ServerResponse, filePath: string) => {
+    const content = await fs.readFile(filePath);
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' });
+    res.end(content);
+};
+
+const readBody = async (req: IncomingMessage) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of req) {
+        size += chunk.length;
+        if (size > MAX_BODY_BYTES) {
+            throw new HttpError(413, `Files larger than ${MAX_BODY_BYTES} bytes are not accepted`);
+        }
+        chunks.push(chunk);
+    }
+    return Buffer.concat(chunks);
+};
+
+const sendError = (res: ServerResponse, err: unknown) => {
+    const status = errorStatus(err);
+    const message = err instanceof Error ? err.message : String(err);
+    res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end(message);
+};
+
+const errorStatus = (err: unknown) => {
+    if (err instanceof HttpError) {
+        return err.status;
+    }
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') {
+        return 404;
+    }
+    if (code === 'EISDIR' || code === 'ERR_FS_EISDIR') {
+        return 400;
+    }
+    return 500;
+};
