@@ -27,15 +27,22 @@ const saveExcalidrawToFs = async (
     await writeFileHandle(imgFileHandle, blob);
 
     if (isRenamed) {
-        try {
-            await parentDir.removeEntry(imgName);
-            await parentDir.removeEntry(`${imgName}.excalidraw`);
-        } catch (err) {
-            console.error('Error removing entry when transforming to WebP:', err);
-        }
+        await removeIfExists(parentDir, imgName);
+        await removeIfExists(parentDir, `${imgName}.excalidraw`);
     }
 
     return imgExport;
+};
+
+/** the sidecar of an image does not exist before the image was saved once */
+const removeIfExists = async (dir: FileSystemDirectoryHandle, name: string) => {
+    try {
+        await dir.removeEntry(name);
+    } catch (err) {
+        if ((err as DOMException).name !== 'NotFoundError') {
+            throw err;
+        }
+    }
 };
 
 export default saveExcalidrawToFs;

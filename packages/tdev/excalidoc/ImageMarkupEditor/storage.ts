@@ -3,11 +3,15 @@ import { deleteFile, readFile, readTextFile, writeFile } from '@tdev-api/devServ
 import { createExcalidrawMarkup, updateRectangleDimensions } from './helpers/createExcalidrawMarkup';
 import exportPaths from './helpers/exportPaths';
 import extractExalidrawImageName from './helpers/extractExalidrawImageName';
+import loadExcalidrawState from './helpers/loadExcalidrawState';
 import originalImageFromScene from './helpers/originalImageFromScene';
+import restoreExcalidrawFromFs from './helpers/restoreExcalidrawFromFs';
+import saveExcalidrawToFs from './helpers/saveExcalidrawToFs';
 
 /**
  * Where an image and its `<image>.excalidraw` sidecar are read from and written to,
- * e.g. the site directory in dev mode or a github repository in the cms.
+ * e.g. the site directory in dev mode, a local folder or a github repository in the cms.
+ * The sidecar is only written when the image is saved.
  */
 export interface ExcalidrawImageStorage {
     /** the scene of the sidecar, or a new scene created from the image when there is no sidecar */
@@ -18,10 +22,7 @@ export interface ExcalidrawImageStorage {
     restore: () => Promise<string | null>;
 }
 
-/**
- * The images of the site directory, read and written through the dev server.
- * The sidecar is only written when the image is saved.
- */
+/** the images of the site directory, read and written through the dev server */
 export const devServerImageStorage = (imagePath: string): ExcalidrawImageStorage => {
     const { excaliSrc, imgName, mimeType } = extractExalidrawImageName(imagePath);
 
@@ -63,5 +64,19 @@ export const devServerImageStorage = (imagePath: string): ExcalidrawImageStorage
             }
             return restoredPath;
         }
+    };
+};
+
+/** the images of a local folder, picked with the File System Access API (see `StandaloneEditor`) */
+export const fsImageStorage = (
+    root: FileSystemDirectoryHandle,
+    imagePath: string
+): ExcalidrawImageStorage => {
+    const { excaliSrc, excaliName, imgName } = extractExalidrawImageName(imagePath);
+    return {
+        load: () => loadExcalidrawState(root, imagePath),
+        save: (state, blob, asWebp) =>
+            saveExcalidrawToFs(root, imagePath, excaliSrc, imgName, state, blob, asWebp),
+        restore: () => restoreExcalidrawFromFs(root, excaliSrc, excaliName, imgName)
     };
 };
