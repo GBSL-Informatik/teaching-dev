@@ -13,7 +13,6 @@ const useExcalidrawSource = (root: FileSystemDirectoryHandle | null, src: string
                 : { excaliName: '', excaliSrc: '', imgName: '', mimeType: '' },
         [src]
     );
-    const storage = React.useMemo(() => (root && src ? fsImageStorage(root, src) : null), [root, src]);
 
     const load = React.useCallback(
         async (sourceOverride?: string) => {
@@ -40,17 +39,20 @@ const useExcalidrawSource = (root: FileSystemDirectoryHandle | null, src: string
 
     const save = React.useCallback(
         async (state: ExcalidrawInitialDataState, blob: Blob, asWebp: boolean) => {
-            return storage?.save(state, blob, asWebp);
+            if (!root || !src) {
+                return;
+            }
+            return fsImageStorage(root, src).save(state, blob, asWebp);
         },
-        [storage]
+        [root, src]
     );
 
     const restore = React.useCallback(async () => {
-        if (!storage) {
+        if (!root || !src) {
             return false;
         }
-        return storage.restore();
-    }, [storage]);
+        return fsImageStorage(root, src).restore();
+    }, [root, src]);
 
     return {
         excaliState,

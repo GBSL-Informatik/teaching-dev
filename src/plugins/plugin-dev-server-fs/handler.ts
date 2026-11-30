@@ -23,7 +23,8 @@ class HttpError extends Error {
 /**
  * Reads, writes and deletes files of the site directory for the browser, mounted on
  * `DEV_SERVER_FS_ROUTE` of the dev server. Paths are given as `?path=/docs/...`,
- * relative to the site directory. Deleting a missing file succeeds.
+ * relative to the site directory. Deleting a missing file succeeds. Symlinks inside the
+ * site directory are followed, also when they point outside of it.
  */
 export const createDevServerFsHandler = (siteDir: string, allowedHosts: string[]) => {
     return async (req: IncomingMessage, res: ServerResponse, next: NextFunction) => {
@@ -70,16 +71,18 @@ const assertTrustedRequest = (req: IncomingMessage, allowedHosts: string[]) => {
     if (!req.headers[DEV_SERVER_FS_HEADER]) {
         throw new HttpError(403, `Header ${DEV_SERVER_FS_HEADER} is missing`);
     }
+    // not compared to the host: a forwarding proxy may rewrite the host, but not the origin
     const origin = req.headers.origin;
-    if (origin && hostOf(origin) !== host) {
+    const originHostname = origin && originHostnameOf(origin);
+    if (origin && (!originHostname || !isAllowedHost(originHostname, allowedHosts))) {
         throw new HttpError(403, `Origin ${origin} is not allowed`);
     }
 };
 
 /** @returns null for an origin which is no url, e.g. `null` of a sandboxed iframe */
-const hostOf = (origin: string) => {
+const originHostnameOf = (origin: string) => {
     try {
-        return new URL(origin).host;
+        return new URL(origin).hostname;
     } catch {
         return null;
     }
@@ -104,11 +107,16 @@ const resolveSitePath = (siteDir: string, requestedPath: string | null) => {
     if (!isInsideSite) {
         throw new HttpError(400, `Path ${requestedPath} is outside of the site directory`);
     }
-    const [topLevelDirectory] = relative.split(path.sep);
-    if (PROTECTED_DIRECTORIES.has(topLevelDirectory)) {
+    if (PROTECTED_DIRECTORIES.has(normalizedTopLevelDirectory(relative))) {
         throw new HttpError(403, `Path ${requestedPath} is protected`);
     }
     return filePath;
+};
+
+/** case-insensitive file systems, and windows ignoring trailing dots and spaces, would bypass the check */
+const normalizedTopLevelDirectory = (relativePath: string) => {
+    const [topLevelDirectory] = relativePath.split(path.sep);
+    return topLevelDirectory.toLowerCase().replace(/[. ]+$/, '');
 };
 
 const sendFile = async (res: ServerResponse, filePath: string) => {

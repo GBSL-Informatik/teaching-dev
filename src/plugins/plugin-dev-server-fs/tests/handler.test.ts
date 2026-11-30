@@ -133,7 +133,7 @@ describe('dev server fs handler', () => {
         const response = await request(fileUrl('/docs/cat.png'), {
             method: 'PUT',
             body: 'x',
-            headers: { origin: 'http://localhost:9999' }
+            headers: { origin: 'http://evil.com' }
         });
         expect(response.status).toBe(403);
         expect(await fs.readFile(path.join(siteDir, 'docs', 'cat.png'), 'utf-8')).toBe('meow');
@@ -144,7 +144,20 @@ describe('dev server fs handler', () => {
         expect(response.status).toBe(403);
     });
 
-    it('rejects the git and node_modules directories', async () => {
+    it('accepts an allowed origin behind a proxy rewriting the host', async () => {
+        const response = await request(fileUrl('/docs/cat.png'), {
+            headers: { origin: 'https://my-space-3000.app.github.dev' }
+        });
+        expect(response.status).toBe(200);
+    });
+
+    it('rejects the git and node_modules directories regardless of their case', async () => {
+        const upperCase = await request(fileUrl('/.GIT/hooks/pre-commit'), { method: 'PUT', body: 'x' });
+        expect(upperCase.status).toBe(403);
+        const trailingDot = await request(fileUrl('/.git./hooks/pre-commit'), { method: 'PUT', body: 'x' });
+        expect(trailingDot.status).toBe(403);
+        expect((await request(fileUrl('/Node_Modules/pkg/index.js'))).status).toBe(403);
+
         const hook = await request(fileUrl('/.git/hooks/pre-commit'), { method: 'PUT', body: 'x' });
         expect(hook.status).toBe(403);
         await expect(fs.access(path.join(siteDir, '.git'))).rejects.toThrow();
