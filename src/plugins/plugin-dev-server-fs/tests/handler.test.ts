@@ -4,6 +4,7 @@ import type { AddressInfo } from 'net';
 import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parseAllowedHosts } from '../allowedHosts';
 import { DEV_SERVER_FS_HEADER } from '../constants';
 import { createDevServerFsHandler } from '../handler';
 
@@ -44,7 +45,7 @@ beforeEach(async () => {
     siteDir = await fs.mkdtemp(path.join(os.tmpdir(), 'dev-server-fs-'));
     await fs.mkdir(path.join(siteDir, 'docs'));
     await fs.writeFile(path.join(siteDir, 'docs', 'cat.png'), 'meow');
-    const handler = createDevServerFsHandler(siteDir);
+    const handler = createDevServerFsHandler(siteDir, parseAllowedHosts('192.168.1.5, .app.github.dev'));
     server = http.createServer((req, res) =>
         handler(req, res, () => {
             res.writeHead(404).end('next');
@@ -98,6 +99,33 @@ describe('dev server fs handler', () => {
 
     it('rejects hosts other than localhost, e.g. after a DNS rebinding', async () => {
         const response = await request(fileUrl('/docs/cat.png'), { headers: { host: `evil.com:${port}` } });
+        expect(response.status).toBe(403);
+    });
+
+    it('accepts the hosts of StackBlitz WebContainers', async () => {
+        const host = 'abc--3000--1a2b.local-credentialless.webcontainer-api.io';
+        const response = await request(fileUrl('/docs/cat.png'), {
+            headers: { host, origin: `https://${host}` }
+        });
+        expect(response.status).toBe(200);
+    });
+
+    it('accepts configured hosts and subdomains of configured domains', async () => {
+        const ip = await request(fileUrl('/docs/cat.png'), { headers: { host: `192.168.1.5:${port}` } });
+        expect(ip.status).toBe(200);
+        const codespace = await request(fileUrl('/docs/cat.png'), {
+            headers: { host: 'my-space-3000.app.github.dev' }
+        });
+        expect(codespace.status).toBe(200);
+    });
+
+    it('rejects hosts only ending like an allowed domain', async () => {
+        const response = await request(fileUrl('/docs/cat.png'), { headers: { host: 'evilapp.github.dev' } });
+        expect(response.status).toBe(403);
+    });
+
+    it('rejects a malformed host', async () => {
+        const response = await request(fileUrl('/docs/cat.png'), { headers: { host: 'a b' } });
         expect(response.status).toBe(403);
     });
 

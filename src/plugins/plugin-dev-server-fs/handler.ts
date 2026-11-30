@@ -1,13 +1,12 @@
 import { promises as fs } from 'fs';
 import type { IncomingMessage, ServerResponse } from 'http';
 import path from 'path';
+import { isAllowedHost } from './allowedHosts';
 import { DEV_SERVER_FS_HEADER } from './constants';
 
 export type NextFunction = (err?: unknown) => void;
 
 const MAX_BODY_BYTES = 50 * 1024 * 1024;
-
-const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /** top level directories which are never read or written, e.g. `.git/hooks` would run code */
 const PROTECTED_DIRECTORIES = new Set(['.git', 'node_modules']);
@@ -26,14 +25,14 @@ class HttpError extends Error {
  * `DEV_SERVER_FS_ROUTE` of the dev server. Paths are given as `?path=/docs/...`,
  * relative to the site directory. Deleting a missing file succeeds.
  */
-export const createDevServerFsHandler = (siteDir: string) => {
+export const createDevServerFsHandler = (siteDir: string, allowedHosts: string[]) => {
     return async (req: IncomingMessage, res: ServerResponse, next: NextFunction) => {
         const url = new URL(req.url ?? '/', 'http://localhost');
         if (url.pathname !== '/file') {
             return next();
         }
         try {
-            assertTrustedRequest(req);
+            assertTrustedRequest(req, allowedHosts);
             const filePath = resolveSitePath(siteDir, url.searchParams.get('path'));
             await handleFileRequest(req, res, filePath);
         } catch (err) {
@@ -59,14 +58,14 @@ const handleFileRequest = async (req: IncomingMessage, res: ServerResponse, file
 };
 
 /**
- * Only the browser on this machine may change files: `allowedHosts: 'all'` of docusaurus
- * disables the host check of the dev server, so it is checked here against DNS rebinding.
+ * `allowedHosts: 'all'` of docusaurus disables the host check of the dev server,
+ * so it is checked here against DNS rebinding. See `parseAllowedHosts`.
  */
-const assertTrustedRequest = (req: IncomingMessage) => {
+const assertTrustedRequest = (req: IncomingMessage, allowedHosts: string[]) => {
     const host = req.headers.host ?? '';
-    const hostname = new URL(`http://${host}`).hostname;
-    if (!LOOPBACK_HOSTNAMES.has(hostname)) {
-        throw new HttpError(403, `Host ${host} is not allowed`);
+    const hostname = hostnameOf(host);
+    if (!hostname || !isAllowedHost(hostname, allowedHosts)) {
+        throw new HttpError(403, `Host ${host} is not allowed, see DEV_SERVER_FS_ALLOWED_HOSTS`);
     }
     if (!req.headers[DEV_SERVER_FS_HEADER]) {
         throw new HttpError(403, `Header ${DEV_SERVER_FS_HEADER} is missing`);
@@ -81,6 +80,14 @@ const assertTrustedRequest = (req: IncomingMessage) => {
 const hostOf = (origin: string) => {
     try {
         return new URL(origin).host;
+    } catch {
+        return null;
+    }
+};
+
+const hostnameOf = (host: string) => {
+    try {
+        return new URL(`http://${host}`).hostname;
     } catch {
         return null;
     }

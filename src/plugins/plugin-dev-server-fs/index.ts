@@ -1,5 +1,6 @@
 import type { LoadContext, Plugin } from '@docusaurus/types';
 import type { Configuration as DevServerConfiguration } from 'webpack-dev-server';
+import { parseAllowedHosts } from './allowedHosts';
 import { DEV_SERVER_FS_ROUTE } from './constants';
 import { createDevServerFsHandler } from './handler';
 
@@ -14,7 +15,8 @@ const devServerFsPlugin = (context: LoadContext): Plugin => {
             if (isServer || process.env.NODE_ENV !== 'development') {
                 return;
             }
-            const handler = createDevServerFsHandler(context.siteDir);
+            const allowedHosts = parseAllowedHosts(process.env.DEV_SERVER_FS_ALLOWED_HOSTS);
+            const handler = createDevServerFsHandler(context.siteDir, allowedHosts);
             const devServer: DevServerConfiguration = {
                 setupMiddlewares: (middlewares) => {
                     middlewares.unshift({
