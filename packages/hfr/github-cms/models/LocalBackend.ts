@@ -4,9 +4,11 @@ import {
     listDirectory,
     moveEntry,
     readFileWithSha,
+    watchFiles,
     writeFile,
     type DevServerFsEntry
 } from '@tdev-api/devServerFs';
+import { action } from 'mobx';
 import BinFile from './BinFile';
 import CmsBackend, {
     type DirectoryEntry,
@@ -26,6 +28,9 @@ const entryUrl = (path: string) => {
 };
 
 const sitePath = (path: string) => `/${path}`;
+
+/** `''` for the root directory, e.g. `docs` for `docs/intro.md` */
+const parentPathOf = (path: string) => path.split('/').slice(0, -1).join('/');
 
 const fileProps = (path: string, sha: string, size: number): FileStubProps => ({
     name: path.split('/').pop() ?? path,
@@ -47,14 +52,37 @@ const directoryEntry = ({ path, sha, size, type }: DevServerFsEntry): DirectoryE
  * The files of the site directory, read and written through the dev server (`yarn start` only).
  * There is no git: changes are written to the working directory, with the fixed branch `LOCAL_BRANCH`.
  * Several changes are not written at once, which is fine for a single person editing on their computer.
+ * Changes made by other editors are loaded while watching, see `startWatching`.
  */
 class LocalBackend extends CmsBackend {
+    private watchController: AbortController | null = null;
+
     get canWrite() {
         return true;
     }
 
     get repoKey() {
         return LOCAL_REPOSITORY;
+    }
+
+    /** reloads the loaded directories when their files change, e.g. when edited in another editor */
+    startWatching() {
+        if (this.watchController) {
+            return;
+        }
+        this.watchController = new AbortController();
+        watchFiles(
+            {
+                onReady: () => this.reloadLoadedDirectories(),
+                onChange: (paths) => this.reloadParentDirectories(paths)
+            },
+            this.watchController.signal
+        );
+    }
+
+    stopWatching() {
+        this.watchController?.abort();
+        this.watchController = null;
     }
 
     protected readDirectory(_branch: string, path: string) {
@@ -104,6 +132,61 @@ class LocalBackend extends CmsBackend {
 
     protected rootDirProps() {
         return { ...fileProps('', '', 0), name: '/', path: '/' };
+    }
+
+    /** e.g. after reconnecting, when changes may have been missed */
+    private reloadLoadedDirectories() {
+        const loadedDirs = (this.entries.get(LOCAL_BRANCH) ?? []).filter(
+            (entry) => entry.type === 'dir' && entry.path !== '/'
+        );
+        this.reloadDirectories(['', ...loadedDirs.map((dir) => dir.path)]);
+    }
+
+    private reloadParentDirectories(paths: string[]) {
+        this.reloadDirectories(paths.map(parentPathOf));
+    }
+
+    private reloadDirectories(paths: string[]) {
+        new Set(paths).forEach((path) => {
+            if (this.isLoadedDirectory(path)) {
+                this.reloadDirectory(path);
+            }
+        });
+    }
+
+    /**
+     * A changed file is replaced by a stub, an opened file is then loaded again: with unsaved changes,
+     * they are shown as a conflict, see `DraftStore`.
+     */
+    private reloadDirectory(path: string) {
+        return this.readDirectory(LOCAL_BRANCH, path)
+            .then(
+                action((entries) => {
+                    this.removeMissingEntries(path, entries);
+                    this._handleDirectoryResponse(entries, LOCAL_BRANCH, false, false);
+                })
+            )
+            .catch(() => {
+                // the directory was deleted: it is removed when its parent directory is reloaded
+            });
+    }
+
+    @action
+    private removeMissingEntries(dirPath: string, entries: DirectoryEntry[]) {
+        const existingPaths = new Set(entries.map((entry) => entry.path));
+        const parentPath = dirPath === '' ? '/' : dirPath;
+        (this.entries.get(LOCAL_BRANCH) ?? [])
+            .filter((entry) => entry.parentPath === parentPath && !existingPaths.has(entry.path))
+            .filter((entry) => entry.type === 'dir' || !entry.isDummy)
+            .forEach((entry) => this._rmEntriesIn(LOCAL_BRANCH, entry.path));
+    }
+
+    private isLoadedDirectory(path: string) {
+        if (path === '') {
+            return this.entries.has(LOCAL_BRANCH);
+        }
+        const dir = this.store.findEntry(LOCAL_BRANCH, path);
+        return dir?.type === 'dir' && dir.isFetched;
     }
 }
 

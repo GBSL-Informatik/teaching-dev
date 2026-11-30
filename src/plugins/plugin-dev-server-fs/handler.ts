@@ -3,7 +3,13 @@ import { promises as fs } from 'fs';
 import type { IncomingMessage, ServerResponse } from 'http';
 import path from 'path';
 import { isAllowedHost } from './allowedHosts';
-import { DEV_SERVER_FS_HEADER, type DevServerFsEntry, type DevServerFsMove } from './constants';
+import {
+    DEV_SERVER_FS_HEADER,
+    type DevServerFsChange,
+    type DevServerFsEntry,
+    type DevServerFsMove
+} from './constants';
+import { SiteWatcher } from './watcher';
 
 export type NextFunction = (err?: unknown) => void;
 
@@ -31,9 +37,12 @@ class HttpError extends Error {
  *
  * Files are identified by their git blob sha, sent as `ETag` and checked against `If-Match`
  * when writing, so changes made in another editor are detected like on github.
+ * `GET /watch` streams the changes of the site directory as server-sent events.
  */
 export const createDevServerFsHandler = (siteDir: string, allowedHosts: string[]) => {
+    const watcher = new SiteWatcher(siteDir);
     const routes: Record<string, RouteHandler> = {
+        '/watch': async (req, res) => handleWatchRequest(req, res, watcher),
         '/file': (req, res, url) => handleFileRequest(req, res, resolveSitePath(siteDir, url)),
         '/list': (req, res, url) => handleListRequest(req, res, siteDir, resolveSitePath(siteDir, url, true)),
         '/move': (req, res) => handleMoveRequest(req, res, siteDir)
@@ -84,6 +93,29 @@ const handleListRequest = async (
     const entries = await listDirectory(siteDir, dirPath);
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify(entries));
+};
+
+/**
+ * Sends `ready` once the changes are watched, and `change` with the changed paths, see `DevServerFsChange`.
+ * Changes are missed while no client is connected: a client reloads its files on `ready`.
+ */
+const handleWatchRequest = (req: IncomingMessage, res: ServerResponse, watcher: SiteWatcher) => {
+    if (req.method !== 'GET') {
+        throw new HttpError(405, `Method ${req.method} not allowed`);
+    }
+    res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-store',
+        Connection: 'keep-alive'
+    });
+    const sendEvent = (event: 'ready' | 'change', data: DevServerFsChange | object) => {
+        res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+    const unsubscribe = watcher.subscribe({
+        onReady: () => sendEvent('ready', {}),
+        onChange: (paths) => sendEvent('change', { paths })
+    });
+    req.on('close', unsubscribe);
 };
 
 /** moves a file or directory, the target must not exist */

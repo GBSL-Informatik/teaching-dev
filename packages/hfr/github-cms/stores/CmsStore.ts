@@ -84,6 +84,16 @@ export class CmsStore extends iStore<'logout' | `load-settings` | `load-token`> 
         this.drafts = new DraftStore(this);
         this.localBackend = IS_LOCAL_CMS_AVAILABLE ? new LocalBackend(this) : undefined;
         reaction(
+            () => this.isLocal,
+            (isLocal) => {
+                if (isLocal) {
+                    this.localBackend?.startWatching();
+                } else {
+                    this.localBackend?.stopWatching();
+                }
+            }
+        );
+        reaction(
             () => [this.repoKey, this.activeBranchName, this.backend] as const,
             ([repo, branch, backend]) => {
                 if (branch && backend) {

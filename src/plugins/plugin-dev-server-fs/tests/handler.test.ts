@@ -39,6 +39,35 @@ const request = (requestPath: string, options: RequestOptions = {}) => {
     });
 };
 
+/** an open `GET /watch` stream, whose events are collected as text */
+const openWatch = () => {
+    let received = '';
+    let closeStream = () => {};
+    const opened = new Promise<void>((resolve, reject) => {
+        const req = http.request(
+            { port, path: '/watch', headers: { [DEV_SERVER_FS_HEADER]: '1', host: `localhost:${port}` } },
+            (res) => {
+                res.setEncoding('utf-8');
+                res.on('data', (chunk) => (received += chunk));
+                resolve();
+            }
+        );
+        req.on('error', reject);
+        req.end();
+        closeStream = () => req.destroy();
+    });
+    const waitFor = async (text: string, timeoutMs = 5000) => {
+        const start = Date.now();
+        while (!received.includes(text)) {
+            if (Date.now() - start > timeoutMs) {
+                throw new Error(`"${text}" not received, got: ${received}`);
+            }
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+    };
+    return { opened, waitFor, received: () => received, close: () => closeStream() };
+};
+
 const fileUrl = (filePath: string) => `/file?${new URLSearchParams({ path: filePath })}`;
 const listUrl = (dirPath: string) => `/list?${new URLSearchParams({ path: dirPath })}`;
 const move = (from: string, to: string) =>
@@ -268,6 +297,37 @@ describe('dev server fs handler', () => {
         expect((await move('/docs/cat.png', '/.git/hooks/pre-commit')).status).toBe(403);
         expect((await request('/move', { method: 'POST', body: 'nope' })).status).toBe(400);
         expect((await request('/move', { method: 'GET' })).status).toBe(405);
+    });
+
+    it('streams the changed files of the site directory', async () => {
+        const stream = openWatch();
+        await stream.opened;
+        await stream.waitFor('event: ready');
+
+        await fs.writeFile(path.join(siteDir, 'docs', 'dog.png'), 'woof');
+        await stream.waitFor('event: change');
+        expect(stream.received()).toContain('"paths":["docs/dog.png"]');
+        stream.close();
+    });
+
+    it('does not report changes of ignored directories', async () => {
+        const stream = openWatch();
+        await stream.opened;
+        await stream.waitFor('event: ready');
+
+        await fs.mkdir(path.join(siteDir, 'node_modules', 'pkg'), { recursive: true });
+        await fs.writeFile(path.join(siteDir, 'node_modules', 'pkg', 'index.js'), 'x');
+        await fs.mkdir(path.join(siteDir, '.docusaurus'));
+        await fs.writeFile(path.join(siteDir, '.docusaurus', 'routes.js'), 'x');
+        await fs.writeFile(path.join(siteDir, 'docs', 'dog.png'), 'woof');
+        await stream.waitFor('event: change');
+        expect(stream.received()).not.toMatch(/node_modules|\.docusaurus/);
+        stream.close();
+    });
+
+    it('rejects watching without the custom header', async () => {
+        const response = await request('/watch', { headers: { [DEV_SERVER_FS_HEADER]: '' } });
+        expect(response.status).toBe(403);
     });
 
     it('passes other routes to the next middleware', async () => {

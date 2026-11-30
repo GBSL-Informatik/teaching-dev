@@ -26,3 +26,9 @@ export interface DevServerFsMove {
     from: string;
     to: string;
 }
+
+/** the data of a `change` event of `GET /watch` */
+export interface DevServerFsChange {
+    /** relative to the site directory, without a leading slash */
+    paths: string[];
+}

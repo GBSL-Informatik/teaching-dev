@@ -19,11 +19,12 @@ interface Props {
 }
 
 /**
- * The file changed on github since its unsaved changes were kept in the browser:
+ * The file changed on github (or in the site directory, see `LocalBackend`) since its unsaved changes were kept in the browser:
  * shows both versions, the user chooses which one to edit.
  */
 const DraftConflict = observer(({ file, draft }: Props) => {
-    const { drafts } = useCmsStore();
+    const { drafts, isLocal } = useCmsStore();
+    const location = isLocal ? 'im Projektordner' : 'auf GitHub';
     const { colorMode } = useColorMode();
     const [mount, setMount] = React.useState<HTMLDivElement | null>(null);
 
@@ -40,14 +41,14 @@ const DraftConflict = observer(({ file, draft }: Props) => {
             <div className={clsx('alert', 'alert--warning')} role="alert">
                 <p>
                     Du hast <strong>{file.name}</strong> am {formatDateTime(new Date(draft.savedAt), true)}{' '}
-                    bearbeitet, ohne zu speichern. Seither wurde die Datei auf GitHub geändert. Welche Version
+                    bearbeitet, ohne zu speichern. Seither wurde die Datei {location} geändert. Welche Version
                     möchtest du weiter bearbeiten?
                 </p>
                 <div className={clsx(styles.actions)}>
                     <Button
                         icon={mdiCheck}
                         text="Meine Änderungen"
-                        title="Beim Speichern ersetzen deine Änderungen die Version auf GitHub"
+                        title={`Beim Speichern ersetzen deine Änderungen die Version ${location}`}
                         iconSide="left"
                         color="primary"
                         size={SIZE_S}
@@ -56,7 +57,7 @@ const DraftConflict = observer(({ file, draft }: Props) => {
                     <Confirm
                         icon={mdiTrashCanOutline}
                         confirmIcon={mdiTrashCan}
-                        text="Version von GitHub"
+                        text={`Version ${location}`}
                         title="Deine ungespeicherten Änderungen werden verworfen"
                         confirmText="Meine Änderungen verwerfen?"
                         color="red"
@@ -67,7 +68,7 @@ const DraftConflict = observer(({ file, draft }: Props) => {
                 </div>
             </div>
             <div className={clsx(styles.legend)}>
-                <span className={clsx(styles.removed)}>Version auf GitHub</span>
+                <span className={clsx(styles.removed)}>Version {location}</span>
                 <span className={clsx(styles.added)}>Meine Änderungen</span>
             </div>
             <div ref={setMount} />

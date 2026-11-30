@@ -3,6 +3,7 @@ import {
     DEV_SERVER_FS_HEADER,
     DEV_SERVER_FS_PLUGIN_NAME,
     DEV_SERVER_FS_ROUTE,
+    type DevServerFsChange,
     type DevServerFsEntry,
     type DevServerFsMove
 } from '@tdev-plugins/plugin-dev-server-fs/constants';
@@ -17,6 +18,15 @@ export type { DevServerFsEntry };
 
 /** the dev server provides the files: in dev mode (`yarn start`), when the site uses the plugin */
 export const IS_DEV_SERVER_FS_AVAILABLE = DEV_SERVER_FS_PLUGIN_NAME in globalData;
+
+export interface FileWatchHandlers {
+    /** the changes are watched, changes made before (e.g. while disconnected) may be missed */
+    onReady: () => void;
+    /** the changed files and directories, without a leading slash, e.g. `docs/intro.md` */
+    onChange: (paths: string[]) => void;
+}
+
+const RECONNECT_DELAY_MS = 2000;
 
 export interface DevServerWriteResult {
     sha: string;
@@ -80,9 +90,66 @@ export const moveEntry = async (from: string, to: string) => {
     await request('POST', '', { body: JSON.stringify(move), route: 'move' });
 };
 
+/**
+ * Reports the changes of the site directory until `signal` is aborted.
+ * Reconnects when the connection is lost, e.g. after a restart of the dev server.
+ */
+export const watchFiles = async (handlers: FileWatchHandlers, signal: AbortSignal) => {
+    while (!signal.aborted) {
+        try {
+            await streamChanges(handlers, signal);
+        } catch (err) {
+            if (!signal.aborted) {
+                console.warn('Watching the files of the dev server failed, reconnecting', err);
+            }
+        }
+        await delay(RECONNECT_DELAY_MS, signal);
+    }
+};
+
 /** succeeds when the file does not exist */
 export const deleteFile = async (path: string) => {
     await request('DELETE', path);
+};
+
+/** reads the server-sent events of `GET /watch` until the stream ends */
+const streamChanges = async (handlers: FileWatchHandlers, signal: AbortSignal) => {
+    const response = await request('GET', '', { route: 'watch', signal });
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+    let buffered = '';
+    while (true) {
+        const { value, done } = await reader.read();
+        if (done) {
+            return;
+        }
+        // events are separated by an empty line, the last one may be incomplete
+        const events = `${buffered}${value}`.split('\n\n');
+        buffered = events.pop() ?? '';
+        events.forEach((event) => dispatchEvent(event, handlers));
+    }
+};
+
+/** an event has the lines `event: <name>` and `data: <json>` */
+const dispatchEvent = (event: string, handlers: FileWatchHandlers) => {
+    const name = /^event: (.*)$/m.exec(event)?.[1];
+    const data = /^data: (.*)$/m.exec(event)?.[1];
+    if (name === 'ready') {
+        handlers.onReady();
+    }
+    if (name === 'change' && data) {
+        const { paths }: DevServerFsChange = JSON.parse(data);
+        handlers.onChange(paths);
+    }
+};
+
+const delay = (ms: number, signal: AbortSignal) => {
+    return new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, ms);
+        signal.addEventListener('abort', () => {
+            clearTimeout(timer);
+            resolve();
+        });
+    });
 };
 
 const preconditionHeaders = (expectedSha: string | null | undefined): Record<string, string> => {
@@ -97,16 +164,22 @@ const shaOf = (response: Response) => (response.headers.get('ETag') ?? '').repla
 interface RequestOptions {
     body?: BodyInit;
     headers?: Record<string, string>;
-    route?: 'file' | 'list' | 'move';
+    route?: 'file' | 'list' | 'move' | 'watch';
+    signal?: AbortSignal;
 }
 
 const request = async (
     method: 'GET' | 'PUT' | 'DELETE' | 'POST',
     path: string,
-    { body, headers = {}, route = 'file' }: RequestOptions = {}
+    { body, headers = {}, route = 'file', signal }: RequestOptions = {}
 ) => {
     const url = `${DEV_SERVER_FS_ROUTE}/${route}?${new URLSearchParams({ path })}`;
-    const response = await fetch(url, { method, body, headers: { [DEV_SERVER_FS_HEADER]: '1', ...headers } });
+    const response = await fetch(url, {
+        method,
+        body,
+        headers: { [DEV_SERVER_FS_HEADER]: '1', ...headers },
+        signal
+    });
     if (!response.ok) {
         throw new DevServerFsError(response.status, `${method} ${path}: ${await response.text()}`);
     }
