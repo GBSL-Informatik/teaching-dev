@@ -1,6 +1,5 @@
 import { useColorMode } from '@docusaurus/theme-common';
 import type * as ExcalidrawLib from '@excalidraw/excalidraw';
-import { ExcalidrawFreeDrawElement } from '@excalidraw/excalidraw/element/types';
 import type {
     ExcalidrawImperativeAPI,
     ExcalidrawInitialDataState,
@@ -13,9 +12,8 @@ import { observer } from 'mobx-react-lite';
 import React from 'react';
 import { EXCALIDRAW_RED } from './helpers/constants';
 import { getImageElementFromScene } from './helpers/getElementsFromScene';
-import { getSelectedStrokeElements } from './helpers/getSelectedStrokeElements';
-import getSelectedTextElementId from './helpers/getSelectedTextElementId';
 import onSaveCallback, { OnSave } from './helpers/onSaveCallback';
+import useSelectionState from './hooks/useSelectionState';
 import MainMenu from './MainMenu';
 import TopRightUi from './TopRightUi';
 
@@ -26,16 +24,6 @@ interface Props {
     onDiscard?: () => void;
     onRestore?: () => void;
 }
-
-const getFreedrawPressureState = (freedrawElements: ExcalidrawFreeDrawElement[]) => {
-    return freedrawElements.length === 0
-        ? null
-        : freedrawElements.every((e) => e.simulatePressure || e.pressures.length > 0)
-          ? 'on'
-          : freedrawElements.some((e) => e.simulatePressure || e.pressures.length > 0)
-            ? 'partial'
-            : 'off';
-};
 
 const ImageMarkupEditor = observer((props: Props) => {
     const hasImageElement = React.useMemo(() => {
@@ -58,9 +46,7 @@ const Editor = observer((props: Props & { hasBGImage: boolean; Lib: typeof Excal
     const initialized = React.useRef<boolean>(false);
     const currentState = React.useRef<ExcalidrawInitialDataState | null>(props.initialData || null);
     const [hasChanges, setHasChanges] = React.useState(false);
-    const [showLineActions, setShowLineActions] = React.useState(false);
-    const [selectedTextId, setSelectedTextId] = React.useState<string | null>(null);
-    const [freedrawState, setFreedrawState] = React.useState<'off' | 'partial' | 'on' | null>(null);
+    const selection = useSelectionState(excalidrawAPI);
 
     const { colorMode } = useColorMode();
     React.useEffect(() => {
@@ -86,11 +72,6 @@ const Editor = observer((props: Props & { hasBGImage: boolean; Lib: typeof Excal
                     hash = Lib.hashElementsVersion(excalidrawAPI.getSceneElements());
                     return;
                 }
-                setSelectedTextId(getSelectedTextElementId(excalidrawAPI));
-                const strokeElements = getSelectedStrokeElements(excalidrawAPI);
-                setShowLineActions(strokeElements.length > 0);
-                const freedrawElements = strokeElements.filter((e) => e.type === 'freedraw');
-                setFreedrawState(getFreedrawPressureState(freedrawElements));
                 const eHash = Lib.hashElementsVersion(excalidrawAPI.getSceneElements());
                 setHasChanges(hash !== eHash);
             });
@@ -151,13 +132,12 @@ const Editor = observer((props: Props & { hasBGImage: boolean; Lib: typeof Excal
                 tools: { image: true }
             }}
             autoFocus
-            renderTopRightUI={() => {
+            renderTopRightUI={(isMobile) => {
                 return (
                     <TopRightUi
+                        isMobile={isMobile}
                         hasChanges={hasChanges}
-                        freedrawState={freedrawState}
-                        showLineActions={showLineActions}
-                        selectedTextId={selectedTextId}
+                        selection={selection}
                         api={excalidrawAPI!}
                         restoreFn={Lib.restoreElements}
                         onSave={onSave}

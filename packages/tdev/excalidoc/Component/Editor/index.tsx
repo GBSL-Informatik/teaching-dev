@@ -8,6 +8,11 @@ import type {
 } from '@excalidraw/excalidraw/types';
 import { useDocument } from '@tdev-hooks/useDocument';
 import { Source } from '@tdev-models/iDocument';
+import ResponsiveToolbar from '@tdev/excalidoc/ImageMarkupEditor/ResponsiveToolbar';
+import SelectionActions from '@tdev/excalidoc/ImageMarkupEditor/SelectionActions';
+import useSelectionState, {
+    hasSelectionActions
+} from '@tdev/excalidoc/ImageMarkupEditor/hooks/useSelectionState';
 import { MetaInit } from '@tdev/excalidoc/model/ModelMeta';
 import _ from 'es-toolkit/compat';
 import { reaction } from 'mobx';
@@ -30,6 +35,7 @@ const Editor = observer((props: Props) => {
     const initialized = React.useRef<boolean>(false);
     const apiSceneVersion = React.useRef(0);
     const [excalidrawAPI, setExcalidrawAPI] = React.useState<ExcalidrawImperativeAPI>();
+    const selection = useSelectionState(excalidrawAPI);
     const { colorMode } = useColorMode();
 
     React.useEffect(() => {
@@ -112,6 +118,7 @@ const Editor = observer((props: Props) => {
     if (!excalidoc || !Lib || !Lib.MainMenu) {
         return null;
     }
+    const isViewMode = props.readonly || !excalidoc.canEdit;
     return (
         <Lib.Excalidraw
             initialData={{
@@ -135,7 +142,21 @@ const Editor = observer((props: Props) => {
                 canvasActions: { toggleTheme: false },
                 tools: { image: !!props.allowImageInsertion }
             }}
-            viewModeEnabled={props.readonly || !excalidoc.canEdit}
+            viewModeEnabled={isViewMode}
+            renderTopRightUI={(isMobile) => {
+                if (isViewMode || !excalidrawAPI || !hasSelectionActions(selection)) {
+                    return null;
+                }
+                return (
+                    <ResponsiveToolbar isMobile={isMobile}>
+                        <SelectionActions
+                            api={excalidrawAPI}
+                            restoreFn={Lib.restoreElements}
+                            selection={selection}
+                        />
+                    </ResponsiveToolbar>
+                );
+            }}
         >
             <Lib.MainMenu>
                 <Lib.MainMenu.DefaultItems.Export />

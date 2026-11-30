@@ -140,6 +140,7 @@ export const ExcalidocComponent = observer(
                     libraryItems={props.libraryItems}
                     allowImageInsertion={props.allowImageInsertion}
                     readonly={!edit}
+                    zenMode={props.zenMode}
                 />
             </div>
         );
