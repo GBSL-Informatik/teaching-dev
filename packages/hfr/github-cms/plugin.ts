@@ -37,7 +37,7 @@ const githubCmsPlugin = (options: GithubCmsOptions): PluginConfig => {
     return [
         '@docusaurus/plugin-content-pages',
         {
-            id: 'tdev-github-cms-pages',
+            id: 'hfr-github-cms-pages',
             path: './packages/hfr/github-cms/pages',
             remarkPlugins: options.remarkPlugins,
             rehypePlugins: options.rehypePlugins,
