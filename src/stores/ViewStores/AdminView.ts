@@ -1,3 +1,4 @@
+import { searchRegex } from '@tdev-models/helpers/searchRegex';
 import StudentGroup from '@tdev-models/StudentGroup';
 import { RootStore } from '@tdev-stores/rootStore';
 import { orderBy } from 'es-toolkit/array';
@@ -29,8 +30,8 @@ export class AdminView {
 
     @computed
     get filteredStudentGroups() {
-        const filter = new RegExp(this.groupSearchFilter, 'i');
-        const startsWith = new RegExp(`^${this.groupSearchFilter}`, 'i');
+        const filter = searchRegex(this.groupSearchFilter);
+        const startsWith = new RegExp(`^(?:${filter.source})`, 'i');
         const groups = this.root.studentGroupStore.managedStudentGroups
             .filter((g) => !g.parentId)
             .map((group) => {
