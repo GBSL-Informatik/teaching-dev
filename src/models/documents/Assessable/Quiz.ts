@@ -44,7 +44,7 @@ class Quiz extends iAssessable<AssessableType> implements iAssessable<Assessable
 
     constructor(props: DocumentProps<'quiz'>, store: DocumentStore) {
         super(props, store);
-        this.questionOrder = props.data.questionOrder || [];
+        this.questionOrder = props.data?.questionOrder || [];
     }
 
     @action
