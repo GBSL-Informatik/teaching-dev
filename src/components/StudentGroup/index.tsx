@@ -216,7 +216,7 @@ const StudentGroup = observer((props: Props) => {
                                     on="click"
                                     overlayStyle={{ background: 'rgba(0,0,0,0.5)' }}
                                 >
-                                    <Card>
+                                    <Card classNames={{ card: clsx(styles.assignCredentialsCard) }}>
                                         <AssignCredentials studentGroup={group} />
                                     </Card>
                                 </Popup>
