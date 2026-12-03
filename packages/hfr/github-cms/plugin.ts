@@ -1,5 +1,6 @@
 import type { NavbarItem } from '@docusaurus/theme-common';
 import { PluginConfig, RouteConfig } from '@docusaurus/types';
+import { DEFAULT_CMS_URL } from '@tdev/core/src/siteConfig/defaults';
 import { SiteConfig } from '@tdev/siteConfig/siteConfig';
 import type { Pluggable } from 'unified';
 
@@ -28,7 +29,7 @@ export interface GithubCmsSiteConfig {
 }
 
 const CMS_NAVBAR_ITEM: NavbarItem = {
-    to: '/cms',
+    to: DEFAULT_CMS_URL,
     label: 'CMS',
     position: 'left'
 };
@@ -57,7 +58,7 @@ export const githubCmsConfig = ({ devOnly, ...options }: GithubCmsConfigOptions)
     return {
         navbarItems: [CMS_NAVBAR_ITEM],
         plugins: [githubCmsPlugin(options)],
-        dynamicRoutes: [{ path: '/cms/', component: '@hfr/github-cms/components' }],
+        dynamicRoutes: [{ path: DEFAULT_CMS_URL, component: '@hfr/github-cms/components' }],
         apiDocumentProviders: [require.resolve('@hfr/github-cms/register')]
     };
 };
