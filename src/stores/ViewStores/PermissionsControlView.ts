@@ -1,4 +1,5 @@
 import { DocumentType } from '@tdev-api/document';
+import { searchRegex } from '@tdev-models/helpers/searchRegex';
 import { RootStore } from '@tdev-stores/rootStore';
 import { orderBy } from 'es-toolkit/array';
 import { action, computed, observable } from 'mobx';
@@ -22,7 +23,7 @@ export class PermissionsControlView {
         if (!this.pathFilter) {
             return this.root.pageStore._pageIndex;
         }
-        const filter = new RegExp(this.pathFilter, 'i');
+        const filter = searchRegex(this.pathFilter);
         return this.root.pageStore._pageIndex.filter((p) => filter.test(p.path));
     }
 

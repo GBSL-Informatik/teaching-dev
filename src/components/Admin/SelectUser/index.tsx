@@ -12,6 +12,7 @@ import Button from '@tdev-components/shared/Button';
 import PageStudentGroupFilter from '@tdev-components/shared/PageStudentGroupFilter';
 import TextInput from '@tdev-components/shared/TextInput';
 import { useStore } from '@tdev-hooks/useStore';
+import { searchRegex } from '@tdev-models/helpers/searchRegex';
 import _ from 'es-toolkit/compat';
 import { observer } from 'mobx-react-lite';
 import styles from './styles.module.scss';
@@ -37,7 +38,7 @@ interface Props {
 const SelectUser = observer((props: Props) => {
     const [filter, setFilter] = React.useState('');
     const [ids, setIds] = React.useState<string[]>([]);
-    const searchRegex = React.useMemo(() => new RegExp(filter, 'i'), [filter]);
+    const filterRegex = React.useMemo(() => searchRegex(filter), [filter]);
     const pageStore = useStore('pageStore');
     const userStore = useStore('userStore');
     const currentPage = pageStore.current;
@@ -110,7 +111,7 @@ const SelectUser = observer((props: Props) => {
                     </thead>
                     <tbody>
                         {_.orderBy(users, ['name'], ['asc'])
-                            .filter((user) => searchRegex.test(user.searchTerm))
+                            .filter((user) => filterRegex.test(user.searchTerm))
                             .map((user, idx) => {
                                 const selected = ids.includes(user.id);
                                 return (

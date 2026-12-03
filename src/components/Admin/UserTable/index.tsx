@@ -5,6 +5,7 @@ import { mdiSortAscending, mdiSortDescending } from '@mdi/js';
 import UserTableRow from '@tdev-components/Admin/UserTable/User';
 import Button from '@tdev-components/shared/Button';
 import { useStore } from '@tdev-hooks/useStore';
+import { searchRegex } from '@tdev-models/helpers/searchRegex';
 import _ from 'es-toolkit/compat';
 import { observer } from 'mobx-react-lite';
 import styles from './styles.module.scss';
@@ -41,7 +42,7 @@ const UserTable = observer((props: Props) => {
     const [sortColumn, _setSortColumn] = React.useState<SortColumn>(props.defaultSortColumn || 'email');
     const userStore = useStore('userStore');
     const observerTarget = React.useRef(null);
-    const searchRegex = React.useMemo(() => new RegExp(filter, 'i'), [filter]);
+    const filterRegex = React.useMemo(() => searchRegex(filter), [filter]);
 
     React.useEffect(() => {
         const observer = new IntersectionObserver(
@@ -201,7 +202,7 @@ const UserTable = observer((props: Props) => {
                             [(user) => (user as any)[sortColumn] === undefined, sortColumn],
                             ['asc', sortDirection]
                         )
-                            .filter((user) => searchRegex.test(user.searchTerm))
+                            .filter((user) => filterRegex.test(user.searchTerm))
                             .slice(0, props.showAll ? userStore.managedUsers.length : itemsShown)
                             .map((user, idx) => {
                                 return <UserTableRow key={user.id} user={user} />;
