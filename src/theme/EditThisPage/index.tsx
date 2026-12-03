@@ -9,6 +9,7 @@ import Icon from '@mdi/react';
 import { IS_DEV_SERVER_FS_AVAILABLE } from '@tdev-api/devServerFs';
 import customFields from '@tdev-components/utils/customFields';
 import { useStore } from '@tdev-hooks/useStore';
+import { DEFAULT_CMS_URL } from '@tdev/siteConfig/defaults';
 import type { EditThisPageOption } from '@tdev/siteConfig/siteConfig';
 import type { Props } from '@theme/EditThisPage';
 import clsx from 'clsx';
@@ -23,8 +24,8 @@ const DisplayBadgeFor = new Set<EditThisPageOption>(
 const GH_EDIT_URL = `https://github.com/${organizationName}/${projectName}/edit/main`;
 const GH_DEV_EDIT_URL = `https://github.dev/${organizationName}/${projectName}/blob/main`;
 const CMS_BASE_URL = editThisPageCmsUrl.replace(/\/+$/, '');
-// the route of `githubCmsConfig`, see `@hfr/github-cms/plugin`
-const GITHUB_CMS_BASE_URL = '/cms';
+// used locally when the links point to the cms of another website
+const DEFAULT_CMS_BASE_URL = DEFAULT_CMS_URL.replace(/\/+$/, '');
 // the login state of this site is irrelevant for a cms hosted on another website
 const IS_CMS_ON_THIS_SITE = isInternalUrl(CMS_BASE_URL);
 // Docusaurus has no public api to check for a route.
@@ -36,7 +37,7 @@ const hasRoute = (path: string) => {
 const IS_CMS_AVAILABLE = !IS_CMS_ON_THIS_SITE || hasRoute(CMS_BASE_URL);
 // in dev mode, the cms of this site edits the local files through the dev server, without git and login:
 // e.g. a dev-only cms is used locally, while the links in production point to the cms of another website
-const LOCAL_CMS_BASE_URL = IS_CMS_ON_THIS_SITE ? CMS_BASE_URL : GITHUB_CMS_BASE_URL;
+const LOCAL_CMS_BASE_URL = IS_CMS_ON_THIS_SITE ? CMS_BASE_URL : DEFAULT_CMS_BASE_URL;
 const IS_LOCAL_CMS = IS_DEV_SERVER_FS_AVAILABLE && hasRoute(LOCAL_CMS_BASE_URL);
 const CMS_EDIT_URL = IS_LOCAL_CMS
     ? `${LOCAL_CMS_BASE_URL}/local`

@@ -19,6 +19,7 @@ import path from 'path';
 import { themes as prismThemes } from 'prism-react-renderer';
 import { v4 as uuidv4 } from 'uuid';
 import pageIndexPlugin from './packages/tdev/page-index/plugin';
+import { DEFAULT_CMS_URL } from './src/siteConfig/defaults';
 import { useTdevContentPath } from './src/siteConfig/helpers';
 import {
   recommendedBeforeDefaultRemarkPlugins,
@@ -154,7 +155,7 @@ const docusaurusConfig = withSiteConfig().then(async (siteConfig) => {
         showEditThisPageOptions:
           siteConfig.showEditThisPageOptions ??
           (['github', 'github-dev'] satisfies EditThisPageOption[]),
-        editThisPageCmsUrl: siteConfig.editThisPageCmsUrl ?? '/cms/',
+        editThisPageCmsUrl: siteConfig.editThisPageCmsUrl ?? DEFAULT_CMS_URL,
         editThisPageCmsNewTab: siteConfig.editThisPageCmsNewTab,
         tdevConfig: siteConfig.tdevConfig ?? ({} satisfies Partial<TdevConfig>)
       } satisfies TdevCustomFields,
