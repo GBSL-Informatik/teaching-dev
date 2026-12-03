@@ -53,7 +53,7 @@ Für die GitHub-Anmeldung braucht die Website eine [GitHub OAuth App](https://do
 
 ## Lokal bearbeiten (Dev-Modus)
 
-Mit `yarn start` bearbeitet das CMS unter `/cms/local/<pfad>` die Dateien direkt im Projektordner, ohne GitHub-Anmeldung und ohne Git: Änderungen landen im Arbeitsverzeichnis, Commits macht man wie gewohnt im Editor. Der «cms»-Link von «Edit this page» öffnet im Dev-Modus direkt diese lokale Ansicht.
+Mit `yarn start` bearbeitet das CMS unter `/cms/local/<pfad>` die Dateien direkt im Projektordner, ohne GitHub-Anmeldung und ohne Git: Änderungen landen im Arbeitsverzeichnis, Commits macht man wie gewohnt im Editor. Der «cms»-Link von «Edit this page» öffnet im Dev-Modus direkt diese lokale Ansicht. Das gilt auch, wenn `editThisPageCmsUrl` auf das CMS einer anderen Website zeigt, z. B. mit `devOnly`: Lokal wird das eigene CMS verwendet, im Production-Build das externe.
 
 - [[Ctrl]] + [[S]] speichert die Datei.
 - Wird eine Datei ausserhalb des CMS geändert, z. B. in VS Code, lädt das CMS sie automatisch neu. Ungespeicherte Änderungen im CMS werden dann als Konflikt angezeigt.
