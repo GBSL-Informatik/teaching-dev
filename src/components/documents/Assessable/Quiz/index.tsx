@@ -1,8 +1,10 @@
 import { AssessableType } from '@tdev-api/document';
 import LoginRequiredForDocumentType from '@tdev-components/shared/Alert/LoginRequiredForDocumentType';
+import NoAccess from '@tdev-components/shared/NoAccess';
 import { DocumentRootIdContext } from '@tdev-hooks/useContextDocumentRootId';
 import { isDummyId } from '@tdev-hooks/useDummyId';
 import { useFirstMainDocument } from '@tdev-hooks/useFirstMainDocument';
+import { useIsAccessDenied } from '@tdev-hooks/useIsAccessDenied';
 import useLinkedMetaModel from '@tdev-hooks/useLinkedMetaModel';
 import { useScrollTo } from '@tdev-hooks/useScrollTo';
 import { AssessableComponentProps } from '@tdev-models/documents/Assessable/AssessableMeta';
@@ -33,7 +35,11 @@ const Quiz = observer((props: Props) => {
     const doc = useFirstMainDocument(props.id, meta);
     const [ref, animate] = useScrollTo(doc, 'end');
     useLinkedMetaModel(doc, meta);
+    const isAccessDenied = useIsAccessDenied(props.id);
 
+    if (isAccessDenied) {
+        return <NoAccess size={1} />;
+    }
     if (!doc) {
         return <LoginRequiredForDocumentType type={meta.type} />;
     }
