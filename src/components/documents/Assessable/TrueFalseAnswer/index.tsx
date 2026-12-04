@@ -1,6 +1,8 @@
 import { DocContext } from '@tdev-components/documents/DocumentContext';
 import UnknownDocumentType from '@tdev-components/shared/Alert/UnknownDocumentType';
+import NoAccess from '@tdev-components/shared/NoAccess';
 import { useDocumentRootId } from '@tdev-hooks/useContextDocumentRootId';
+import { useIsAccessDenied } from '@tdev-hooks/useIsAccessDenied';
 import { useNestedAssessableDocumentBy } from '@tdev-hooks/useNestedAssessableDocumentBy';
 import { AssessableComponentProps } from '@tdev-models/documents/Assessable/AssessableMeta';
 import {
@@ -38,7 +40,11 @@ const TrueFalseAnswer = observer((props: Props) => {
     const meta = React.useMemo(() => new ModelMeta({ ...props }), [props.id]);
     const docRootId = useDocumentRootId(props.id);
     const doc = useNestedAssessableDocumentBy(docRootId, meta, props.qid);
+    const isAccessDenied = useIsAccessDenied(docRootId);
 
+    if (isAccessDenied) {
+        return <NoAccess size={1} />;
+    }
     if (!doc) {
         return <UnknownDocumentType type={meta.type} />;
     }

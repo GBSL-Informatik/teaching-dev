@@ -1,7 +1,9 @@
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import { DocContext } from '@tdev-components/documents/DocumentContext';
 import Loader from '@tdev-components/Loader';
+import NoAccess from '@tdev-components/shared/NoAccess';
 import { useFirstRealMainDocument } from '@tdev-hooks/useFirstRealMainDocument';
+import { useIsAccessDenied } from '@tdev-hooks/useIsAccessDenied';
 import { ModelMeta, default as QuillV2Model } from '@tdev-models/documents/QuillV2';
 import { observer } from 'mobx-react-lite';
 import * as React from 'react';
@@ -18,6 +20,10 @@ import type { Props, default as QuillV2Type } from './QuillV2';
 export const QuillV2 = observer((props: Props) => {
     const meta = React.useMemo(() => new ModelMeta(props), [props.id]);
     const doc = useFirstRealMainDocument(props.id, meta);
+    const isAccessDenied = useIsAccessDenied(props.id);
+    if (isAccessDenied) {
+        return <NoAccess size={1} />;
+    }
     /**
      * if the user is logged in but the document is not loaded yet, show a loader.
      * This prevents quill from rendering before the document is loaded

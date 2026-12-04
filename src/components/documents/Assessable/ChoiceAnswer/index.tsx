@@ -2,9 +2,11 @@ import useIsBrowser from '@docusaurus/useIsBrowser';
 import { DocContext } from '@tdev-components/documents/DocumentContext';
 import Loader from '@tdev-components/Loader';
 import UnknownDocumentType from '@tdev-components/shared/Alert/UnknownDocumentType';
-import { useDocument } from '@tdev-hooks/useContextDocument';
+import NoAccess from '@tdev-components/shared/NoAccess';
 import { useComputed } from '@tdev-hooks/useComputed';
+import { useDocument } from '@tdev-hooks/useContextDocument';
 import { useDocumentRootId } from '@tdev-hooks/useContextDocumentRootId';
+import { useIsAccessDenied } from '@tdev-hooks/useIsAccessDenied';
 import { useNestedAssessableDocumentBy } from '@tdev-hooks/useNestedAssessableDocumentBy';
 import { AssessableComponentProps } from '@tdev-models/documents/Assessable/AssessableMeta';
 import { type default as ChoiceAnswerModel, ModelMeta } from '@tdev-models/documents/Assessable/ChoiceAnswer';
@@ -49,6 +51,11 @@ const ChoiceAnswer = observer((props: ChoiceAnswerProps) => {
 
     const doc = useNestedAssessableDocumentBy(docRootId, meta, props.qid);
     const isBrowser = useIsBrowser();
+    const isAccessDenied = useIsAccessDenied(docRootId);
+
+    if (isAccessDenied) {
+        return <NoAccess size={1} />;
+    }
 
     if (!doc) {
         return <UnknownDocumentType type={meta.type} />;

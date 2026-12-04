@@ -4,8 +4,10 @@ import Icon from '@mdi/react';
 import Loader from '@tdev-components/Loader';
 import UnknownDocumentType from '@tdev-components/shared/Alert/UnknownDocumentType';
 import Button from '@tdev-components/shared/Button';
+import NoAccess from '@tdev-components/shared/NoAccess';
 import SyncStatus from '@tdev-components/SyncStatus';
 import { useFirstMainDocument } from '@tdev-hooks/useFirstMainDocument';
+import { useIsAccessDenied } from '@tdev-hooks/useIsAccessDenied';
 import { MetaInit, ModelMeta, StringAnswer } from '@tdev-models/documents/String';
 import { Source } from '@tdev-models/iDocument';
 import clsx from 'clsx';
@@ -114,7 +116,11 @@ const String = observer((props: Props & { monospace?: boolean; disabled?: boolea
             doc.checkAnswer();
         }
     }, [doc]);
+    const isAccessDenied = useIsAccessDenied(props.id);
 
+    if (isAccessDenied) {
+        return <NoAccess size={1} />;
+    }
     if (!doc) {
         return <UnknownDocumentType type={meta.type} />;
     }

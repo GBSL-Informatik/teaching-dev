@@ -14,7 +14,9 @@ import {
 import Icon from '@mdi/react';
 import { StateType } from '@tdev-api/document';
 import Loader from '@tdev-components/Loader';
+import NoAccess from '@tdev-components/shared/NoAccess';
 import { useFirstMainDocument } from '@tdev-hooks/useFirstMainDocument';
+import { useIsAccessDenied } from '@tdev-hooks/useIsAccessDenied';
 import { useScrollTo } from '@tdev-hooks/useScrollTo';
 import { useStore } from '@tdev-hooks/useStore';
 import {
@@ -70,6 +72,11 @@ interface Props extends MetaInit {
 const TaskState = observer((props: Props) => {
     const meta = React.useMemo(() => new TaskMeta(props), [props.id]);
     const doc = useFirstMainDocument(props.id, meta);
+    const isAccessDenied = useIsAccessDenied(props.id);
+
+    if (isAccessDenied) {
+        return <NoAccess size={1} />;
+    }
     if (!doc) {
         return <Loader noLabel title="Laden" align="left" className={clsx(styles.state, styles.loader)} />;
     }
