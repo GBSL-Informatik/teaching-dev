@@ -44,7 +44,7 @@ class TrueFalseAnswer extends iAssessable<'true_false_answer'> implements iAsses
     @observable accessor value: boolean | null = null;
     constructor(props: DocumentProps<'true_false_answer'>, store: DocumentStore) {
         super(props, store);
-        this.value = props.data.value ?? null;
+        this.value = props.data?.value ?? null;
     }
 
     @action
