@@ -38,11 +38,12 @@ export interface Props extends MetaInit, ExcaliProps {}
 const Excalidoc = observer((props: Props) => {
     const meta = React.useMemo(() => new ModelMeta(props), []);
     const doc = useFirstRealMainDocument(props.id, meta);
+    const userStore = useStore('userStore');
 
     if (!doc) {
         return <Loader />;
     }
-    if (!doc.canDisplay) {
+    if (!doc.canDisplay && !userStore.isUserSwitched) {
         return (
             <div>
                 <PermissionsPanel documentRootId={props.id} />
@@ -134,7 +135,9 @@ export const ExcalidocComponent = observer(
                         </>
                     )}
                 </div>
+                {/* Excalidraw reads initialData only on mount: remount per document */}
                 <Editor
+                    key={doc.localObjectId}
                     Lib={Lib}
                     documentId={doc.id}
                     libraryItems={props.libraryItems}
