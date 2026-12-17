@@ -8,10 +8,10 @@ import Grid from '@tdev/pyodide/grid/src/components/Grid';
 
 # Grid
 
-Die Erweiterung `grid` stellt farbige Zellen auf einer Zeichenfläche dar. Einzelne Zellen lassen sich wie im Brython-Modul ansprechen. Änderungen werden mit `await board.render()` gemeinsam angezeigt.
+Die Erweiterung `grid` stellt farbige Zellen auf einer Zeichenfläche dar. Einzelne Zellen lassen sich wie im Brython-Modul ansprechen. Änderungen werden mit `await board.render()` gemeinsam angezeigt. Bis zum ersten Aufruf zeigt die Komponente einen Platzhalter. Das Gitter wird zentriert; `width` legt die Anzeigebreite fest (z. B. `width={250}` oder `width="20em"`), wobei es nie breiter als der verfügbare Platz wird.
 
 <CodeShowcase lang="md" imports={[`import Grid from '@tdev/pyodide/grid/src/components/Grid';`]}>
-<Grid gridId="small-grid" />
+<Grid gridId="small-grid" width={250} />
 
 ```py live_pyo id=24e6722f-243c-4c8a-9d24-8f195d5b57f7 title=Zellen_und_Text
 from grid import Grid

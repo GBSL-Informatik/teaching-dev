@@ -1,5 +1,5 @@
 import type { EventSource } from '@tdev/pyodide-code/events';
-import { computed } from 'mobx';
+import { action, computed, observable } from 'mobx';
 import type { GridFrame } from '../../protocol';
 import type GridRenderer from '../rendering/GridRenderer';
 import type GridStore from '../stores/GridStore';
@@ -8,6 +8,8 @@ export default class Grid {
     readonly id: string;
     readonly store: GridStore;
     readonly eventSource: EventSource;
+    @observable accessor hasFrame = false;
+    // Not observable: frames arrive at animation rate and are drawn directly by the renderers.
     private frame?: GridFrame;
     private colorContext?: CanvasRenderingContext2D;
     private readonly renderers = new Set<GridRenderer>();
@@ -31,12 +33,14 @@ export default class Grid {
         return this.frame?.cols ?? 0;
     }
 
+    @action
     setFrame(frame: GridFrame) {
         this.validateColors(frame);
         for (const renderer of this.renderers) {
             renderer.draw(frame);
         }
         this.frame = frame;
+        this.hasFrame = true;
     }
 
     attachRenderer(renderer: GridRenderer): () => void {
