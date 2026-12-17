@@ -87,6 +87,8 @@ Das Gitter speichert Farben als kompakte Palettenindizes. Ein Aufruf von `render
 : Füllt alle Zellen mit einer Farbe. Text bleibt erhalten.
 `await render()`
 : Überträgt Farben und Text an alle Ansichten derselben `gridId`. Auch nach dem Füllen oder Ändern einzelner Zellen ist dieser Aufruf nötig. Ein weiterer gleichzeitiger Render-Aufruf wird abgelehnt.
+`show()`
+: Synchrone Variante von `render()` für Skripte ohne `async`/`await`. Überträgt den aktuellen Zustand, wartet aber nicht, bis er gezeichnet ist. Für Animationen eignet sich `await render()`, weil es die Bildfolge an die Darstellung anpasst.
 `copy(*, grid_id=None)`
 : Kopiert Zellfarben, Text und Skalierung. Ohne neue ID zeichnet die Kopie auf dieselbe Zeichenfläche.
 `to_list()`, `color_grid`, `grid`
