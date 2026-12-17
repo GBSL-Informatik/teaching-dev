@@ -102,13 +102,13 @@ Mit `np.ascontiguousarray(values)` kannst du eine nicht zusammenhängende NumPy-
 
 ## Gitter aus Text
 
-`Grid.from_text()` erstellt ein Gitter aus einem Textbild. Dasselbe Textbild kann die Komponente mit `text` und `colors` bereits vor dem ersten `render()` anzeigen, beispielsweise als Startzustand eines Levels. Diese Anzeige gibt es nur im Browser: Python kennt das Bild erst, wenn es mit `from_text()` selbst erstellt wird.
+`Grid.from_text()` erstellt ein Gitter aus einem Textbild. Dasselbe Textbild kann die Komponente mit `picture` und `colors` bereits vor dem ersten `render()` anzeigen, beispielsweise als Startzustand eines Levels. Diese Anzeige gibt es nur im Browser: Python kennt das Bild erst, wenn es mit `from_text()` selbst erstellt wird.
 
 <CodeShowcase lang="md" imports={[`import Grid from '@tdev/pyodide/grid/src/components/Grid';`]}>
 <Grid
     gridId="text-grid"
     width={150}
-    text={`
+    picture={`
 ..x..
 .xxx.
 xxxxx
@@ -131,7 +131,7 @@ await board.render()
 
 `Grid.from_text(text, colors=None, *, grid_id='grid', scale=None)`
 : Erstellt ein Gitter aus Textzeilen. Das Dictionary ordnet Zeichen Farben zu; `bg` bestimmt die Farbe unbekannter Zeichen und aufgefüllter Zellen. Der Text wird in Kleinbuchstaben umgewandelt, die Schlüssel müssen deshalb klein geschrieben sein. Leere Zeilen am Anfang und am Ende werden ignoriert. Ohne Dictionary werden `s`, `1` und `x` schwarz dargestellt, die übrigen Zellen bleiben durchsichtig.
-`text`, `colors`
+`picture`, `colors`
 : Dieselben Angaben für die React-Komponente, wie im Beispiel oben. Das Textbild erscheint, bis Python zum ersten Mal `render()` aufruft.
 
 ## Ereignisse

@@ -48,11 +48,11 @@ export default class Grid {
 
     /** Shows a text picture until Python renders its first frame. */
     @action
-    showDefault(text: string, colors?: TextColors) {
+    showDefault(picture: string, colors?: TextColors) {
         if (this.frame && !this.showsDefaultFrame) {
             return;
         }
-        const { rows, cols, palette, cells } = parseTextGrid(text, colors);
+        const { rows, cols, palette, cells } = parseTextGrid(picture, colors);
         this.setFrame({ rows, cols, palette, cells, scale: defaultGridScale(rows, cols), text: [] });
         this.showsDefaultFrame = true;
     }
