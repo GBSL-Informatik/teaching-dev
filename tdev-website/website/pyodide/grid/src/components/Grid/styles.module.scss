@@ -1,12 +1,32 @@
+.container {
+    display: flex;
+    justify-content: center;
+    margin-block: 1rem;
+}
+
 .grid {
     display: block;
     max-width: 100%;
     height: auto;
-    margin-block: 1rem;
     image-rendering: pixelated;
 
     &:focus-visible {
         outline: 3px solid var(--ifm-color-primary);
         outline-offset: 4px;
     }
+
+    &.hidden {
+        display: none;
+    }
+}
+
+.placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 5em;
+    height: 5em;
+    border: 1px dashed var(--ifm-color-emphasis-400);
+    border-radius: var(--ifm-global-radius);
+    color: var(--ifm-color-emphasis-500);
 }

@@ -1,14 +1,18 @@
 import type { EventSource } from '@tdev/pyodide-code/events';
-import { computed } from 'mobx';
-import type { GridFrame } from '../../protocol';
+import { action, computed, observable } from 'mobx';
+import { defaultGridScale, type GridFrame } from '../../protocol';
 import type GridRenderer from '../rendering/GridRenderer';
 import type GridStore from '../stores/GridStore';
+import { parseTextGrid, type TextColors } from '../textGrid';
 
 export default class Grid {
     readonly id: string;
     readonly store: GridStore;
     readonly eventSource: EventSource;
+    @observable accessor hasFrame = false;
+    // Not observable: frames arrive at animation rate and are drawn directly by the renderers.
     private frame?: GridFrame;
+    private showsDefaultFrame = false;
     private colorContext?: CanvasRenderingContext2D;
     private readonly renderers = new Set<GridRenderer>();
 
@@ -31,12 +35,26 @@ export default class Grid {
         return this.frame?.cols ?? 0;
     }
 
+    @action
     setFrame(frame: GridFrame) {
         this.validateColors(frame);
         for (const renderer of this.renderers) {
             renderer.draw(frame);
         }
         this.frame = frame;
+        this.showsDefaultFrame = false;
+        this.hasFrame = true;
+    }
+
+    /** Shows a text picture until Python renders its first frame. */
+    @action
+    showDefault(picture: string, colors?: TextColors) {
+        if (this.frame && !this.showsDefaultFrame) {
+            return;
+        }
+        const { rows, cols, palette, cells } = parseTextGrid(picture, colors);
+        this.setFrame({ rows, cols, palette, cells, scale: defaultGridScale(rows, cols), text: [] });
+        this.showsDefaultFrame = true;
     }
 
     attachRenderer(renderer: GridRenderer): () => void {

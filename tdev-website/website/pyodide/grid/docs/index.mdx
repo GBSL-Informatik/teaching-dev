@@ -8,10 +8,10 @@ import Grid from '@tdev/pyodide/grid/src/components/Grid';
 
 # Grid
 
-Die Erweiterung `grid` stellt farbige Zellen auf einer Zeichenfläche dar. Einzelne Zellen lassen sich wie im Brython-Modul ansprechen. Änderungen werden mit `await board.render()` gemeinsam angezeigt.
+Die Erweiterung `grid` stellt farbige Zellen auf einer Zeichenfläche dar. Einzelne Zellen lassen sich wie im Brython-Modul ansprechen. Änderungen werden mit `await board.render()` gemeinsam angezeigt. Bis zum ersten Aufruf zeigt die Komponente einen Platzhalter. Das Gitter wird zentriert; `width` legt die Anzeigebreite fest (z. B. `width={250}` oder `width="20em"`), wobei es nie breiter als der verfügbare Platz wird.
 
 <CodeShowcase lang="md" imports={[`import Grid from '@tdev/pyodide/grid/src/components/Grid';`]}>
-<Grid gridId="small-grid" />
+<Grid gridId="small-grid" width={250} />
 
 ```py live_pyo id=24e6722f-243c-4c8a-9d24-8f195d5b57f7 title=Zellen_und_Text
 from grid import Grid
@@ -102,17 +102,37 @@ Mit `np.ascontiguousarray(values)` kannst du eine nicht zusammenhängende NumPy-
 
 ## Gitter aus Text
 
-```py
+`Grid.from_text()` erstellt ein Gitter aus einem Textbild. Dasselbe Textbild kann die Komponente mit `picture` und `colors` bereits vor dem ersten `render()` anzeigen, beispielsweise als Startzustand eines Levels. Diese Anzeige gibt es nur im Browser: Python kennt das Bild erst, wenn es mit `from_text()` selbst erstellt wird.
+
+<CodeShowcase lang="md" imports={[`import Grid from '@tdev/pyodide/grid/src/components/Grid';`]}>
+<Grid
+    gridId="text-grid"
+    width={150}
+    picture={`
+..x..
+.xxx.
+xxxxx
+`}
+    colors={{ '.': 'white', x: 'navy' }}
+/>
+
+```py live_pyo id=f946ddfb-40d5-4b21-b4bf-fea063b5d757 title=Gitter_aus_Text
+from grid import Grid
+
 board = Grid.from_text('''
 ..x..
 .xxx.
 xxxxx
-''', {'.': 'white', 'x': 'navy', 'bg': ''}, grid_id='small-grid')
+''', {'.': 'white', 'x': 'navy'}, grid_id='text-grid')
+board[0][2] = 'gold'
 await board.render()
 ```
+</CodeShowcase>
 
 `Grid.from_text(text, colors=None, *, grid_id='grid', scale=None)`
-: Erstellt ein Gitter aus Textzeilen. Das Dictionary ordnet Zeichen Farben zu; `bg` bestimmt die Farbe unbekannter Zeichen und aufgefüllter Zellen. Ohne Dictionary werden `s`, `1` und `x` schwarz dargestellt, die übrigen Zellen bleiben durchsichtig.
+: Erstellt ein Gitter aus Textzeilen. Das Dictionary ordnet Zeichen Farben zu; `bg` bestimmt die Farbe unbekannter Zeichen und aufgefüllter Zellen. Der Text wird in Kleinbuchstaben umgewandelt, die Schlüssel müssen deshalb klein geschrieben sein. Leere Zeilen am Anfang und am Ende werden ignoriert. Ohne Dictionary werden `s`, `1` und `x` schwarz dargestellt, die übrigen Zellen bleiben durchsichtig.
+`picture`, `colors`
+: Dieselben Angaben für die React-Komponente, wie im Beispiel oben. Das Textbild erscheint, bis Python zum ersten Mal `render()` aufruft.
 
 ## Ereignisse
 
