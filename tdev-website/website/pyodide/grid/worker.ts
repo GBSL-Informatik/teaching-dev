@@ -13,7 +13,9 @@ export default defineWorkerExtension<GridFrame>(
                 color: string,
                 palette?: string[],
                 scale?: number
-            ) => new WorkerGrid(context, id, rows, cols, color, palette, scale)
+            ) => new WorkerGrid(context, id, rows, cols, color, palette, scale),
+            create_grid_from_text: (id: string, text: string, colors?: [string, string][], scale?: number) =>
+                WorkerGrid.fromText(context, id, text, colors && Object.fromEntries(colors), scale)
         }
     }),
     { grid: source }

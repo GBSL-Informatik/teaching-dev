@@ -2,7 +2,7 @@
 
 from operator import index as _index
 from pyodide.ffi import to_js as _to_js
-from _grid_bridge import create_grid as _create_grid
+from _grid_bridge import create_grid as _create_grid, create_grid_from_text as _create_grid_from_text
 
 
 def _position(value, length):
@@ -155,18 +155,9 @@ class Grid:
 
     @classmethod
     def from_text(cls, text, colors=None, *, grid_id='grid', scale=None):
-        colors = {'s': 'black', '1': 'black', 'x': 'black'} if colors is None else dict(colors)
-        lines = text.lower().splitlines()
-        while lines and not lines[0]:
-            lines.pop(0)
-        cols = max(map(len, lines), default=0)
-        if cols == 0:
-            raise ValueError('Grid text must contain at least one non-empty line.')
-        background = colors.get('bg', '')
-        grid = cls(len(lines), cols, background, grid_id=grid_id, scale=scale)
-        for row, line in enumerate(lines):
-            for col, character in enumerate(line):
-                grid[row][col] = colors.get(character, background)
+        colors = None if colors is None else _to_js(list(dict(colors).items()))
+        grid = cls.__new__(cls)
+        grid._handle = _create_grid_from_text(grid_id, text, colors, scale)
         return grid
 
     def __getitem__(self, row):

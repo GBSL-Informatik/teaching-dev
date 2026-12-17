@@ -12,12 +12,16 @@ interface GridProps {
     gridId: string;
     /** Display width, e.g. `300` (px) or `'20em'`. Never exceeds the available width. */
     width?: number | string;
+    /** Text picture shown until Python renders, same format as `Grid.from_text()`. */
+    text?: string;
+    /** Colors per character of `text`; `bg` colors unknown characters and padding. */
+    colors?: Record<string, string>;
     className?: string;
 }
 
 const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '];
 
-const Grid = observer(({ gridId, width, className }: GridProps) => {
+const Grid = observer(({ gridId, width, text, colors, className }: GridProps) => {
     const store = useExtensionStore(gridExtension);
     const grid = store.useGrid(gridId);
     const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
@@ -28,6 +32,18 @@ const Grid = observer(({ gridId, width, className }: GridProps) => {
         }
         return grid.attachRenderer(new GridRenderer(canvas));
     }, [canvas, grid]);
+
+    useEffect(() => {
+        if (!text) {
+            return;
+        }
+        // An invalid picture in the MDX must not take down the page.
+        try {
+            grid.showDefault(text, colors);
+        } catch (error) {
+            console.error(`Grid ${gridId}: invalid default picture.`, error);
+        }
+    }, [grid, gridId, text, colors]);
 
     const handleClick = (event: MouseEvent<HTMLCanvasElement>) => {
         event.currentTarget.focus({ preventScroll: true });
@@ -52,7 +68,7 @@ const Grid = observer(({ gridId, width, className }: GridProps) => {
 
     return (
         <div className={clsx(styles.container, className)}>
-            {!grid.hasFrame && (
+            {!grid.hasFrame && !text && (
                 <div className={styles.placeholder} role="img" aria-label={`Gitter ${gridId} (leer)`}>
                     <Icon path={mdiGrid} size={2} />
                 </div>
