@@ -3,9 +3,9 @@
     align-items: center;
     justify-content: center;
     flex-direction: column;
-    gap: 2em;
+    gap: calc(2em * var(--tdev-no-access-scale, 1));
     border-radius: var(--ifm-global-radius);
-    margin: 2em;
-    padding: 2em;
+    margin: calc(2em * var(--tdev-no-access-scale, 1));
+    padding: calc(2em * var(--tdev-no-access-scale, 1));
     box-shadow: var(--ifm-global-shadow-md);
 }

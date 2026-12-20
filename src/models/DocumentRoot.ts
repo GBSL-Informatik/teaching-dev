@@ -283,6 +283,19 @@ class DocumentRoot<T extends DocumentType> {
         return RWAccess.has(this.permission) || ROAccess.has(this.permission);
     }
 
+    /**
+     * true when the api answered and the current user has no access at all,
+     * as opposed to the document root still loading.
+     * Unlike `iDocument.canDisplay`, this works before any document exists.
+     */
+    @computed
+    get isAccessDenied() {
+        if (this.isDummy || this.store.root.userStore.isUserSwitched) {
+            return false;
+        }
+        return NoneAccess.has(this.permission);
+    }
+
     @computed
     get hasRWAccess() {
         if (this.store.root.userStore.isUserSwitched) {
