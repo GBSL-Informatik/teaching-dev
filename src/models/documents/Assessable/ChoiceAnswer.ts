@@ -45,7 +45,7 @@ class ChoiceAnswer extends iAssessable<'choice_answer'> implements iAssessable<'
 
     constructor(props: DocumentProps<'choice_answer'>, store: DocumentStore) {
         super(props, store);
-        this.choices.replace(props.data.choices ?? []);
+        this.choices.replace(props.data?.choices ?? []);
         this.optionOrders = props.data?.optionsOrder || [];
     }
 

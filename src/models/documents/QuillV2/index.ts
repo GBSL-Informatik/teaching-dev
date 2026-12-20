@@ -44,7 +44,7 @@ class QuillV2 extends iDocument<'quill_v2'> {
 
     constructor(props: DocumentProps<'quill_v2'>, store: DocumentStore) {
         super(props, store);
-        this.delta = props.data.delta;
+        this.delta = props.data?.delta ?? this.meta.defaultData.delta;
     }
 
     @action

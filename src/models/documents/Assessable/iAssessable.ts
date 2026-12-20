@@ -49,7 +49,7 @@ abstract class iAssessable<T extends AssessableType> extends iDocument<T> implem
     constructor(props: DocumentProps<T>, store: DocumentStore) {
         super(props, store, 50);
         this._assessed = props.data?.assessed || false;
-        this.qid = props.data.qid;
+        this.qid = props.data?.qid;
     }
 
     @computed
