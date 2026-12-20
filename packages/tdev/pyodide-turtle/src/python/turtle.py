@@ -35,8 +35,9 @@ __all__ = [
 _DEFAULT_SIZE = (500, 500)
 # The worker may run this far ahead of the animation on the page, see Screen._wait().
 _ANIMATION_LEAD = 0.1
-# Rendering a step takes a few milliseconds in Tk; this keeps the animation speed comparable.
-_RENDER_MS = 5
+# Time per animation step on top of delay(). CPython's would be about 5 ms, but its animation felt
+# too fast on the page: with 35 ms, speed(1) draws forward(100) in about 1.4 s.
+_STEP_MS = 35
 _SPEEDS = {'fastest': 0, 'fast': 10, 'normal': 6, 'slow': 3, 'slowest': 1}
 _KEYSYMS = {
     'ArrowUp': 'Up', 'ArrowDown': 'Down', 'ArrowLeft': 'Left', 'ArrowRight': 'Right', ' ': 'space',
@@ -331,7 +332,7 @@ class _Screen:
             time.sleep(ahead)
 
     def _hop_ms(self):
-        return self._delay + _RENDER_MS
+        return self._delay + _STEP_MS
 
     def _is_animated(self, speed):
         return self._tracer > 0 and speed > 0
