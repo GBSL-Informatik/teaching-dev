@@ -194,9 +194,9 @@ Die Kopien sind wie Package-Dokumentationen schreibgeschützt. Fehlt einer Seite
 
 Kopierte Showcase-Seiten müssen Komponenten über stabile `@tdev/pyodide/...`-Aliase importieren. Relative Imports von Quellcode ausserhalb des Showcase-Ordners funktionieren nach dem Kopieren nicht.
 
-Im Erweiterungsordner liegen __extension.json__, __client.ts__, __worker.ts__, __protocol.ts__ und __README.md__ sowie der Ordner __src__ und bei Bedarf die Showcase-Dokumentation. In __src__ sind Komponenten und Styles unter __components__, Modelle unter __models__ und Stores unter __store__ organisiert. Weitere Ordner wie __worker__, __rendering__ und __python__ kommen nach Bedarf hinzu. Innerhalb der Erweiterung werden relative Imports verwendet. Abhängigkeiten auf Teaching Dev werden über die Framework-Aliase importiert. So benötigt die empfangende Website keine Anpassung ihres `SiteStore`.
+Im Erweiterungsordner liegen __extension.json__, __client.ts__, __worker.ts__, __protocol.ts__ und __README.md__ sowie der Ordner __src__ und bei Bedarf die Showcase-Dokumentation. In __src__ sind Komponenten und Styles unter __components__, Modelle unter __models__ und Stores unter __stores__ organisiert. Weitere Ordner wie __worker__, __rendering__ und __python__ kommen nach Bedarf hinzu. Innerhalb der Erweiterung werden relative Imports verwendet. Abhängigkeiten auf Teaching Dev werden über die Framework-Aliase importiert. So benötigt die empfangende Website keine Anpassung ihres `SiteStore`.
 
-Das Plugin erzeugt getrennte Registries für Worker und Browser. `worker.ts` darf keine React-, DOM- oder Store-Abhängigkeiten importieren; gemeinsame Payload-Typen werden mit `import type` eingebunden. Beim Laden wird geprüft, ob die Worker-Einträge `createModules()` und die Browser-Einträge `createStore()` sowie `handleMessage()` bereitstellen. Ein ungültiger Export verhindert die Initialisierung und nennt die betroffene Erweiterung.
+Das Plugin erzeugt getrennte Registries für Worker und Browser. `worker.ts` darf keine React-, DOM- oder Store-Abhängigkeiten importieren; gemeinsame Payload-Typen werden mit `import type` eingebunden. Beim Laden wird geprüft, ob die Worker-Einträge `createModules()` und die Browser-Einträge `createStore()` sowie `handleMessage()` bereitstellen; `EditorOutput` ist optional. Ein ungültiger Export verhindert die Initialisierung und nennt die betroffene Erweiterung.
 
 ### Python-Module im Worker
 
@@ -212,6 +212,8 @@ Der Factory-Kontext bietet:
 : Sendet eine Nachricht an den Browser-Handler dieser Erweiterung. Das Framework ergänzt Editor-ID, Erweiterungsname und Zeitstempel. Der Payload muss durch strukturiertes Klonen übertragbar sein.
 `await sendAndWait(targetId, payload)`
 : Sendet eine Nachricht und wartet, bis der synchrone Browser-Handler sie verarbeitet hat. Verwende dies für grosse Animationszustände, damit sich keine ausstehenden Bilder ansammeln. Der Aufruf aus einer beendeten Ausführung wird abgelehnt.
+`onFinish(callback)`
+: Ruft `callback()` auf, sobald der Python-Code fertig ist, bevor die letzten Nachrichten zugestellt werden. So kann eine Erweiterung gepufferte Nachrichten noch senden. Schlägt ein Callback fehl, laufen die übrigen trotzdem.
 `events.source(targetId)`
 : Erzeugt eine Ereignisquelle für die aktuelle Ausführung. Ein Python-Handle stellt sie als `events` bereit, damit es mit den [Handlern aus `webio`](./02-webio.mdx#handler-registrieren) verwendet werden kann.
 
@@ -232,6 +234,8 @@ Schlagen sowohl die Ausführung als auch deren Abschluss fehl, erscheint der urs
 : Erzeugt den Browser-Store einmal beim Initialisieren des `PyodideStore`. Die Factory darf weder einen Python-Worker starten noch DOM-Zugriffe voraussetzen, da sie auch beim Rendern auf dem Server aufgerufen wird.
 `handleMessage(store, message)`
 : Verarbeitet Nachrichten mit derselben Store-Instanz, die auch die React-Komponente verwendet. Der Handler läuft innerhalb einer MobX-Action.
+`EditorOutput`
+: Optionale React-Komponente, die bei jedem Pyodide-Editor gerendert wird, z. B. für ein Ausgabefenster. Sie erhält die Props `code` (das `PyodideCode`-Dokument des Editors) und `store` (der Browser-Store der Erweiterung).
 
 Der Factory-Kontext enthält:
 
@@ -246,6 +250,8 @@ Die Nachricht enthält:
 
 `editorId`
 : ID des ausführenden Editors.
+`documentRootId`
+: `id` des Code-Blocks. Sie ist für alle Personen gleich und kann deshalb im MDX verwendet werden, etwa um eine Ausgabe einem Editor zuzuordnen.
 `targetId`
 : Ziel-ID aus dem Aufruf von `send(targetId, payload)`.
 `timeStamp`

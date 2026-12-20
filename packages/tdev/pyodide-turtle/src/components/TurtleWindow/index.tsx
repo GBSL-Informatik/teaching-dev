@@ -11,7 +11,6 @@ import styles from './styles.module.scss';
 
 interface Props {
     screen: Screen;
-    onClose: () => void;
 }
 
 /** Page coordinates of the anchor's top right corner, where the window opens. */
@@ -24,10 +23,11 @@ const anchorPosition = (anchor: HTMLElement) => {
  * A floating window that can be moved by its title bar, as Brython's turtle output.
  * It is rendered into the body, since the editor clips its content.
  */
-const TurtleWindow = observer(({ screen, onClose }: Props) => {
+const TurtleWindow = observer(({ screen }: Props) => {
     const nodeRef = useRef<HTMLDivElement>(null);
     const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
     const position = useMemo(() => anchor && anchorPosition(anchor), [anchor]);
+    const handleClose = () => screen.close();
     return (
         <div ref={setAnchor}>
             {position &&
@@ -45,7 +45,7 @@ const TurtleWindow = observer(({ screen, onClose }: Props) => {
                                 <Button
                                     icon={mdiClose}
                                     title="Schliessen"
-                                    onClick={onClose}
+                                    onClick={handleClose}
                                     className={styles.button}
                                 />
                             </div>

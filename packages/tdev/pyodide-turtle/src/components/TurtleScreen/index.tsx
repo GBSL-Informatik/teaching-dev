@@ -26,8 +26,7 @@ const TurtleScreen = observer(({ editor, floating, className }: Props) => {
     useEffect(() => store.place(editor), [store, editor]);
 
     if (floating) {
-        const handleClose = () => screen.closeWindow();
-        return screen.isWindowOpen ? <TurtleWindow screen={screen} onClose={handleClose} /> : null;
+        return screen.isWindowOpen ? <TurtleWindow screen={screen} /> : null;
     }
     return (
         <div className={clsx(styles.screen, className)}>

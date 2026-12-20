@@ -1,5 +1,4 @@
 import { observer } from 'mobx-react-lite';
-import { Fragment } from 'react';
 import type PyodideCode from '../models/PyodideCode';
 
 interface Props {
@@ -7,8 +6,8 @@ interface Props {
 }
 
 const ExtensionOutputs = observer(({ code }: Props) => {
-    return code.pyodideStore.extensions.editorOutputs.map((output, index) => (
-        <Fragment key={index}>{output.render(code)}</Fragment>
+    return code.pyodideStore.extensions.editorOutputs.map(({ name, Component, store }) => (
+        <Component key={name} code={code} store={store} />
     ));
 });
 

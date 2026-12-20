@@ -1,6 +1,7 @@
 import type { PyodideAPI } from 'pyodide';
 import type { ExecutionEventSource } from '../events';
 import type { Context } from '../messages';
+import { finalizeExecution } from '../workers/finalizeExecution';
 import { createMessageDelivery } from '../workers/messageDelivery';
 import { registerJsModule } from '../workers/registerJsModule';
 import { registerPythonModule } from '../workers/registerPythonModule';
@@ -67,16 +68,14 @@ export const createWorkerExtensions = (
         }
     };
 
-    const finish = async () => {
-        try {
-            for (const callback of finishCallbacks) {
-                callback();
-            }
-        } finally {
-            isActive = false;
-            await delivery.finish();
-        }
-    };
+    const finish = () =>
+        finalizeExecution([
+            ...finishCallbacks,
+            () => {
+                isActive = false;
+            },
+            () => delivery.finish()
+        ]);
 
     return { register, finish };
 };

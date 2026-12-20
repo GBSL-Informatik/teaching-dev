@@ -6,7 +6,10 @@ import Screen from '../models/Screen';
 export default class TurtleStore {
     readonly context: ClientContext;
     readonly screens = observable.map<string, Screen>([], { deep: false });
-    /** Editors whose screen is placed on the page explicitly, so no window is opened for them. */
+    /**
+     * Editors whose screen is placed on the page explicitly, so no window is opened for them.
+     * Counted, since a page may place the same screen twice (e.g. fixed and floating).
+     */
     private readonly placedScreens = observable.map<string, number>();
 
     constructor(context: ClientContext) {

@@ -1,5 +1,5 @@
 import type { RootStore } from '@tdev-stores/rootStore';
-import { createElement, type ComponentType, type ReactNode } from 'react';
+import type { ComponentType } from 'react';
 import type { ExecutionEventSource } from '../events';
 import type PyodideCode from '../models/PyodideCode';
 import type ExtensionEventStore from '../stores/ExtensionEventStore';
@@ -32,8 +32,8 @@ export interface ClientContext {
 
 export interface ExtensionDelivery<Payload> {
     editorId: string;
-    /** The editor that runs the code. */
-    code: PyodideCode;
+    /** `id` of the code block, shared by all users' documents of this editor. */
+    documentRootId: string;
     targetId: string;
     timeStamp: number;
     payload: Payload;
@@ -53,7 +53,7 @@ export interface ClientExtension<Store = unknown> {
     createStore(context: ClientContext): Store;
     handleMessage(store: Store, message: ExtensionDelivery<unknown>): undefined;
     /** Rendered with every Pyodide editor, e.g. for output that belongs to the editor. */
-    renderEditorOutput?(store: Store, code: PyodideCode): ReactNode;
+    EditorOutput?: ComponentType<EditorOutputProps<Store>>;
 }
 
 export interface ClientExtensionOptions<Payload, Store> {
@@ -99,12 +99,9 @@ export function defineClientExtension<Payload, Store>(
             handleMessage: options
         });
     }
-    const { EditorOutput } = options;
     return {
         createStore: options.createStore,
-        renderEditorOutput:
-            EditorOutput &&
-            ((store: Store, code: PyodideCode) => createElement(EditorOutput, { store, code })),
+        EditorOutput: options.EditorOutput,
         // The configured worker and client entries share their payload contract.
         handleMessage: (store: Store, message: ExtensionDelivery<unknown>) =>
             options.handleMessage(store, message as ExtensionDelivery<Payload>)

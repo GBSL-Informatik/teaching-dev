@@ -9,11 +9,7 @@ const EditorOutput = observer(({ code, store }: EditorOutputProps<TurtleStore>) 
     if (!screen?.isWindowOpen || store.isPlaced(screen.id)) {
         return null;
     }
-    const handleClose = () => {
-        screen.closeWindow();
-        code.stopExecution();
-    };
-    return <TurtleWindow screen={screen} onClose={handleClose} />;
+    return <TurtleWindow screen={screen} />;
 });
 
 export default EditorOutput;

@@ -61,9 +61,13 @@ export default class Screen {
         };
     }
 
+    /** Closes the window and stops the editor's code, as closing a Tk window ends the program. */
     @action
-    closeWindow() {
+    close() {
         this.isWindowOpen = false;
+        if (this.editorId) {
+            this.store.context.root.viewStore.useStore('pyodideStore')?.stopExecution(this.editorId);
+        }
     }
 
     /** Emits a click at a position relative to the displayed canvas, from 0 to 1 in both directions. */
