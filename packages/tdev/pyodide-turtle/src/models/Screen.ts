@@ -70,6 +70,15 @@ export default class Screen {
         }
     }
 
+    /** Stops the animation, once no component shows the screen anymore. */
+    dispose() {
+        if (this.frameRequest !== undefined) {
+            cancelAnimationFrame(this.frameRequest);
+            this.frameRequest = undefined;
+        }
+        this.animation.clear();
+    }
+
     /** Emits a click at a position relative to the displayed canvas, from 0 to 1 in both directions. */
     handleClick(left: number, top: number, button: number) {
         const x = (left - 0.5) * this.scene.width;

@@ -153,10 +153,10 @@ done()
 
 ## Zeichenfläche auf der Seite platzieren
 
-`<TurtleScreen editor="…" />` zeigt die Zeichenfläche eines Editors fest auf der Seite an. `editor` ist die `id` des Code-Blocks. Der Editor öffnet dann kein eigenes Fenster. Mit `floating` erscheint die Zeichenfläche stattdessen als verschiebbares Fenster an der Stelle der Komponente.
+`<TurtleScreen id="…" />` zeigt die Zeichenfläche eines Editors fest auf der Seite an. `editor` ist die `id` des Code-Blocks. Der Editor öffnet dann kein eigenes Fenster. Mit `floating` erscheint die Zeichenfläche stattdessen als verschiebbares Fenster an der Stelle der Komponente.
 
 <CodeShowcase lang="md" imports={[`import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';`]}>
-<TurtleScreen editor="0563348b-90c8-4fc3-a780-247e50384b52" />
+<TurtleScreen id="0563348b-90c8-4fc3-a780-247e50384b52" />
 
 ```py live_pyo id=0563348b-90c8-4fc3-a780-247e50384b52 title=Spirale
 from turtle import *
@@ -182,6 +182,8 @@ Farben
 : Neben Tk-Namen wie `'light blue'`, Hex-Werten und Tupeln gemäss `colormode()` sind auch CSS-Farben wie `'rgb(255, 217, 0)'` erlaubt. Tk-Namen mit Ziffern wie `'gray50'` kennt der Browser nicht.
 `done()`, `mainloop()`
 : Zeigen alles an, was mit `tracer(0)` noch nicht angezeigt wurde. Ereignis-Handler bleiben auch ohne diese Aufrufe aktiv.
+Ereignisse
+: `onkey()`, `onclick()` und `ontimer()` starten den Ereignisempfang von `webio` nach dem Skript selbst. Ein Programm, das zusätzlich `await webio.run()` aufruft, etwa für Ereignisse einer anderen Erweiterung, kann deshalb keine Turtle-Ereignisse verwenden.
 Ablauf
 : Nach **Abbrechen** bleibt die Zeichnung stehen. Beim nächsten Start wird sie gelöscht.
 Nicht unterstützt

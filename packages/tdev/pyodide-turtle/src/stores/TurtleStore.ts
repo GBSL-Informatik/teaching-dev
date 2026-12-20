@@ -11,6 +11,8 @@ export default class TurtleStore {
      * Counted, since a page may place the same screen twice (e.g. fixed and floating).
      */
     private readonly placedScreens = observable.map<string, number>();
+    /** Number of mounted components that show each screen, see retain(). */
+    private readonly viewers = new Map<string, number>();
 
     constructor(context: ClientContext) {
         this.context = context;
@@ -27,6 +29,28 @@ export default class TurtleStore {
         return screen;
     }
 
+    /**
+     * Keeps a screen while a component shows it. Once the last one unmounts, e.g. when leaving
+     * the page, the screen and its drawing are released.
+     */
+    retain(id: string): () => void {
+        this.viewers.set(id, (this.viewers.get(id) ?? 0) + 1);
+        return () => {
+            const count = (this.viewers.get(id) ?? 1) - 1;
+            if (count > 0) {
+                this.viewers.set(id, count);
+                return;
+            }
+            this.viewers.delete(id);
+            // React may remount a component right away (e.g. in StrictMode): keep the screen then.
+            setTimeout(() => {
+                if (!this.viewers.has(id)) {
+                    this.release(id);
+                }
+            }, 0);
+        };
+    }
+
     isPlaced(id: string): boolean {
         return this.placedScreens.has(id);
     }
@@ -34,7 +58,9 @@ export default class TurtleStore {
     @action
     place(id: string): () => void {
         this.placedScreens.set(id, (this.placedScreens.get(id) ?? 0) + 1);
+        const release = this.retain(id);
         return action(() => {
+            release();
             const count = (this.placedScreens.get(id) ?? 1) - 1;
             if (count > 0) {
                 this.placedScreens.set(id, count);
@@ -42,5 +68,11 @@ export default class TurtleStore {
                 this.placedScreens.delete(id);
             }
         });
+    }
+
+    @action
+    private release(id: string) {
+        this.screens.get(id)?.dispose();
+        this.screens.delete(id);
     }
 }

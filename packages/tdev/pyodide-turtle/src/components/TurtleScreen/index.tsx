@@ -12,18 +12,18 @@ import styles from './styles.module.scss';
 
 interface Props {
     /** The `id` of the Pyodide code block whose turtle draws here. */
-    editor: string;
+    id: string;
     /** Shows the screen as a movable window instead of a fixed element of the page. */
     floating?: boolean;
     className?: string;
 }
 
 /** Places the turtle screen of an editor on the page; the editor then opens no window of its own. */
-const TurtleScreen = observer(({ editor, floating, className }: Props) => {
+const TurtleScreen = observer(({ id, floating, className }: Props) => {
     const store = useExtensionStore(turtleExtension);
-    const screen = store.useScreen(editor);
+    const screen = store.useScreen(id);
 
-    useEffect(() => store.place(editor), [store, editor]);
+    useEffect(() => store.place(id), [store, id]);
 
     if (floating) {
         return screen.isWindowOpen ? <TurtleWindow screen={screen} /> : null;
