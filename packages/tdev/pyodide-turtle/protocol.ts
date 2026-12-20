@@ -15,6 +15,8 @@ export type TurtleCommand =
     | { type: 'reset' }
     | { type: 'screen'; width: number; height: number; background: string; title: string; parallel: boolean }
     | { type: 'focus' }
+    /** Lets every turtle wait until all turtles finished their earlier commands. */
+    | { type: 'sync' }
     | {
           type: 'sprite';
           turtle: number;

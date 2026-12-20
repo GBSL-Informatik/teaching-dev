@@ -70,7 +70,7 @@ hideturtle()
 
 ## Mehrere Turtles
 
-Jede `Turtle()` zeichnet mit eigener Farbe, Form und Geschwindigkeit. Die Turtles bewegen sich nacheinander, wie in CPython.
+Jede `Turtle()` zeichnet mit eigener Farbe, Form und Geschwindigkeit. Mehrere Turtles bewegen sich gleichzeitig: Jede wartet nur auf ihre eigenen Bewegungen. Das Programm wartet also erst, wenn es einer Turtle einen Befehl gibt, die sich noch bewegt. Damit sich Turtles gemeinsam bewegen, gibt das Programm ihnen abwechselnd Befehle, etwa in derselben Schleife. `sync()` lässt alle Turtles warten, bis jede ihre bisherigen Bewegungen beendet hat. Mit `parallel(False)` bewegen sie sich wie in CPython nacheinander.
 
 ```py live_pyo id=7eb10204-c819-44fc-8cec-87fd4f3ce39b title=Wettrennen
 from turtle import *
@@ -90,6 +90,22 @@ for i, farbe in enumerate(farben):
 for runde in range(30):
     for t in turtles:
         t.forward(randint(1, 12))
+```
+
+```py live_pyo id=4bef00b6-6b3e-46f3-86f4-00d1d46e5b7d title=Treffpunkt
+from turtle import *
+
+rot = Turtle()
+rot.color('red')
+blau = Turtle()
+blau.color('blue')
+blau.left(90)
+for i in range(4):
+    rot.forward(100)
+    rot.left(90)
+    blau.forward(100 + i * 50)
+    sync()
+    blau.left(90)
 ```
 
 ## Rekursion
@@ -151,26 +167,6 @@ schritt()
 done()
 ```
 
-## Mehrere Turtles
-
-
-Mehrere Turtles bewegen sich gleichzeitig: Jede wartet nur auf ihre eigenen Bewegungen. Das Programm wartet also erst, wenn es einer Turtle einen Befehl gibt, die sich noch bewegt. Damit sich Turtles gemeinsam bewegen, gibt das Programm ihnen abwechselnd Befehle, etwa in derselben Schleife. Mit `parallel(False)` bewegen sie sich wie in CPython nacheinander.
-
-```py live_pyo id=4bef00b6-6b3e-46f3-86f4-00d1d46e5b7d title=Wettrennen
-from turtle import *
-
-rot = Turtle()
-rot.color('red')
-blau = Turtle()
-blau.color('blue')
-blau.left(90)
-for i in range(4):
-    rot.forward(100)
-    rot.left(90)
-    blau.forward(100)
-    blau.left(90)
-```
-
 ## Zeichenfläche auf der Seite platzieren
 
 `<TurtleScreen id="…" />` zeigt die Zeichenfläche eines Editors fest auf der Seite an. `editor` ist die `id` des Code-Blocks. Der Editor öffnet dann kein eigenes Fenster. Mit `floating` erscheint die Zeichenfläche stattdessen als verschiebbares Fenster an der Stelle der Komponente.
@@ -204,6 +200,8 @@ Farben
 : Zeigen alles an, was mit `tracer(0)` noch nicht angezeigt wurde. Ereignis-Handler bleiben auch ohne diese Aufrufe aktiv.
 Ereignisse
 : `onkey()`, `onclick()` und `ontimer()` starten den Ereignisempfang von `webio` nach dem Skript selbst. Ein Programm, das zusätzlich `await webio.run()` aufruft, etwa für Ereignisse einer anderen Erweiterung, kann deshalb keine Turtle-Ereignisse verwenden.
+`sync()`
+: Lässt alle Turtles warten, bis jede ihre bisherigen Bewegungen beendet hat. In CPython gibt es `sync()` nicht, dort bewegen sich die Turtles ohnehin nacheinander.
 `parallel(flag)`
 : Mit `parallel(True)` bewegen sich mehrere Turtles gleichzeitig. Befehle der Zeichenfläche wie `bgcolor()`, `title()`, `screensize()`, `listen()` oder `clearscreen()` warten auf alle Turtles. `parallel(False)` animiert alles nacheinander wie CPython. In CPython gibt es `parallel()` nicht.
 : Standard: `True`.

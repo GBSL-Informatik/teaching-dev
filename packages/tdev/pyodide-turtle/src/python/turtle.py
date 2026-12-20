@@ -21,7 +21,7 @@ __all__ = [
     'addshape', 'bgcolor', 'bye', 'clearscreen', 'colormode', 'delay', 'done', 'exitonclick',
     'getshapes', 'listen', 'mainloop', 'mode', 'numinput', 'onkey', 'onkeypress', 'onkeyrelease',
     'onscreenclick', 'ontimer', 'parallel', 'register_shape', 'resetscreen', 'screensize', 'set_defaults',
-    'setup', 'textinput', 'title', 'tracer', 'turtles', 'update', 'window_height', 'window_width',
+    'setup', 'sync', 'textinput', 'title', 'tracer', 'turtles', 'update', 'window_height', 'window_width',
     # Turtle functions
     'back', 'backward', 'begin_fill', 'bk', 'circle', 'clear', 'clearstamp', 'clearstamps', 'clone',
     'color', 'degrees', 'distance', 'dot', 'down', 'end_fill', 'fd', 'fillcolor', 'filling', 'forward',
@@ -237,6 +237,10 @@ class _Screen:
             return self._parallel
         self._parallel = bool(flag)
         self._send_screen()
+
+    def sync(self):
+        """Lets every turtle wait until all turtles finished their moves so far."""
+        self._send({'type': 'sync'})
 
     def delay(self, delay=None):
         if delay is None:
@@ -971,7 +975,8 @@ def _turtle_function(name):
 for _name in (
     'addshape', 'bgcolor', 'bye', 'clearscreen', 'colormode', 'delay', 'done', 'exitonclick', 'getshapes',
     'listen', 'mainloop', 'mode', 'numinput', 'onkey', 'onkeypress', 'onkeyrelease', 'onscreenclick',
-    'ontimer', 'parallel', 'register_shape', 'resetscreen', 'screensize', 'setup', 'textinput', 'title', 'tracer',
+    'ontimer', 'parallel', 'register_shape', 'resetscreen', 'screensize', 'setup', 'sync', 'textinput',
+    'title', 'tracer',
     'turtles', 'update', 'window_height', 'window_width',
 ):
     globals()[_name] = _screen_function(_name)

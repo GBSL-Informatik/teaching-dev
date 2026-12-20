@@ -98,6 +98,7 @@ export default class Scene {
                 this.removeItems((item) => item.turtle === command.turtle);
                 break;
             case 'focus':
+            case 'sync':
                 break;
         }
     }
