@@ -252,7 +252,7 @@ export default class PyodideStore {
     private handleExtensionMessage(code: PyodideCode, message: ExtensionMessage) {
         const executionId = this.executions.get(code.id);
         try {
-            this.extensions.handleMessage(message);
+            this.extensions.handleMessage(code, message);
         } catch (error: unknown) {
             if (executionId === undefined || this.executions.get(code.id) !== executionId) {
                 return;

@@ -93,7 +93,7 @@ export class PyWorker {
         const extensions = createWorkerExtensions(execution, registeredExtensions, (extension, targetId) =>
             events.source(extension, targetId)
         );
-        let removeWebio: (() => void) | undefined;
+        let webio: ReturnType<typeof installWebio> | undefined;
         let output: ReturnType<typeof captureOutput> | undefined;
         let restoreInput: (() => void) | undefined;
         let restoreShell: (() => void) | undefined;
@@ -101,7 +101,7 @@ export class PyWorker {
         let result: unknown;
         const errors: unknown[] = [];
         try {
-            removeWebio = installWebio(pyodide, events);
+            webio = installWebio(pyodide, events);
             extensions.register(pyodide);
             await this.preparePackages(pyodide, execution);
             output = captureOutput(pyodide, id, execution);
@@ -122,6 +122,7 @@ export class PyWorker {
             restoreShell = configureShell(pyodide, output.clear);
             await execution.sendMessage({ type: 'execution-started', id, executionId });
             result = await pyodide.runPythonAsync(code, { globals, filename: fname });
+            await webio.runAfterScript();
             return result === undefined ? '' : `${result}`;
         } catch (error: unknown) {
             errors.push(error);
@@ -137,7 +138,7 @@ export class PyWorker {
                     () => extensions.finish(),
                     () => restoreShell?.(),
                     () => restoreInput?.(),
-                    () => removeWebio?.(),
+                    () => webio?.remove(),
                     () => globals?.destroy(),
                     () => {
                         if (result instanceof pyodide.ffi.PyProxy) {

@@ -1,0 +1,37 @@
+---
+page_id: 9a8021de-400e-4bbc-8ab5-f07dc695dddd
+tags:
+  - '@tdev/'
+  - python
+  - turtle
+---
+
+# pyodide-turtle
+
+Stellt das Python-Modul `turtle` für [pyodide-code](../pyodide-code/README.mdx) bereit. Beispiele und Unterschiede zu CPython stehen im Showcase unter den [Pyodide-Erweiterungen](../pyodide-code/extensions/index.md).
+
+## Einrichten
+
+Ergänze im Pyodide-Plugin der __siteConfig.ts__ die `extensions`-Liste und starte den Entwicklungsserver neu:
+
+```ts
+extensions: [
+    path.join(__dirname, '../packages/tdev/pyodide-turtle')
+]
+```
+
+Danach zeichnet jeder Code-Block mit `live_pyo`, der `turtle` importiert, in ein Fenster neben dem Editor.
+
+## Im Unterrichtsmaterial verwenden
+
+```mdx
+import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';
+
+<TurtleScreen editor="<id des Code-Blocks>" />
+```
+
+`editor`
+: `id` des Pyodide-Code-Blocks, dessen Turtle hier zeichnet. Der Editor öffnet dann kein eigenes Fenster.
+`floating`
+: Zeigt die Zeichenfläche als verschiebbares Fenster statt als festes Seitenelement.
+: Standard: `false`.

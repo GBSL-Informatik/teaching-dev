@@ -26,6 +26,7 @@ _handlers = []
 _started = False
 _stopping = False
 _game_loop = None
+_after_script = None
 
 
 def on_event(event_type=None, *, source):
@@ -96,6 +97,26 @@ def gameloop(*, fps=30, sources):
         return handler
 
     return register
+
+
+def run_after_script(main):
+    """Run the coroutine function main() once the script's top-level code has finished.
+
+    Lets synchronous code like turtle's ontimer() keep receiving events without await run().
+    """
+    global _after_script
+    if not callable(main):
+        raise TypeError('run_after_script() needs a coroutine function.')
+    if _after_script is not None and _after_script is not main:
+        raise RuntimeError('Only one function can run after the script.')
+    _after_script = main
+
+
+async def _run_after_script():
+    global _after_script
+    main, _after_script = _after_script, None
+    if main is not None:
+        await main()
 
 
 def stop():

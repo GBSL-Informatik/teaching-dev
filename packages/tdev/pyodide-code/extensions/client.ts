@@ -1,5 +1,7 @@
 import extensions from '@tdev-pyodide/client-extensions';
 import type { RootStore } from '@tdev-stores/rootStore';
+import type { ReactNode } from 'react';
+import type PyodideCode from '../models/PyodideCode';
 import type ExtensionEventStore from '../stores/ExtensionEventStore';
 import type { ClientExtension, ExtensionMessage } from './index';
 
@@ -8,9 +10,14 @@ interface ClientInstance {
     store: unknown;
 }
 
+export interface EditorOutput {
+    render: (code: PyodideCode) => ReactNode;
+}
+
 export default class ClientExtensions {
     private readonly instancesByName = new Map<string, ClientInstance>();
     private readonly storesByExtension = new Map<ClientExtension, unknown>();
+    readonly editorOutputs: readonly EditorOutput[];
 
     constructor(root: RootStore, events: ExtensionEventStore) {
         for (const { name, extension } of extensions) {
@@ -21,6 +28,11 @@ export default class ClientExtensions {
             this.instancesByName.set(name, { extension, store });
             this.storesByExtension.set(extension, store);
         }
+        this.editorOutputs = [...this.instancesByName.values()].flatMap(({ extension, store }) =>
+            extension.renderEditorOutput
+                ? [{ render: (code: PyodideCode) => extension.renderEditorOutput?.(store, code) }]
+                : []
+        );
     }
 
     useStore<Store>(extension: ClientExtension<Store>): Store {
@@ -31,13 +43,14 @@ export default class ClientExtensions {
         return this.storesByExtension.get(extension) as Store;
     }
 
-    handleMessage(message: ExtensionMessage) {
+    handleMessage(code: PyodideCode, message: ExtensionMessage) {
         const instance = this.instancesByName.get(message.extension);
         if (!instance) {
             throw new Error(`Unknown Pyodide extension: ${message.extension}`);
         }
         instance.extension.handleMessage(instance.store, {
             editorId: message.id,
+            code,
             targetId: message.targetId,
             timeStamp: message.timeStamp,
             payload: message.payload

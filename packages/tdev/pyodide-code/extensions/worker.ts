@@ -12,6 +12,7 @@ export const createWorkerExtensions = (
     createEventSource: (extension: string, targetId: string) => ExecutionEventSource
 ) => {
     const delivery = createMessageDelivery((message) => context.sendMessage(message));
+    const finishCallbacks: (() => void)[] = [];
     let isActive = true;
 
     const register = (pyodide: PyodideAPI) => {
@@ -41,6 +42,9 @@ export const createWorkerExtensions = (
                         return Promise.reject(new Error('This Python extension execution has ended.'));
                     }
                     return send(targetId, payload);
+                },
+                onFinish: (callback) => {
+                    finishCallbacks.push(callback);
                 }
             });
             for (const [moduleName, module] of Object.entries(modules)) {
@@ -64,8 +68,14 @@ export const createWorkerExtensions = (
     };
 
     const finish = async () => {
-        isActive = false;
-        await delivery.finish();
+        try {
+            for (const callback of finishCallbacks) {
+                callback();
+            }
+        } finally {
+            isActive = false;
+            await delivery.finish();
+        }
     };
 
     return { register, finish };

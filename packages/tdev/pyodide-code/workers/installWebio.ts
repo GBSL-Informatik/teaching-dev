@@ -21,7 +21,7 @@ export const installWebio = (pyodide: PyodideAPI, session: WorkerEventSession) =
         namespace.destroy();
         module.destroy();
     }
-    return () => {
+    const remove = () => {
         const modules = pyodide.pyimport('sys.modules');
         try {
             modules.delete('webio');
@@ -29,4 +29,8 @@ export const installWebio = (pyodide: PyodideAPI, session: WorkerEventSession) =
             modules.destroy();
         }
     };
+    const runAfterScript = async () => {
+        await pyodide.runPythonAsync('await __import__("webio")._run_after_script()');
+    };
+    return { remove, runAfterScript };
 };

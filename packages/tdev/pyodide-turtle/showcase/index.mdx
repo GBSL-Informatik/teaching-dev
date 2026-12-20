@@ -1,0 +1,188 @@
+---
+page_id: 66d0819e-ce7b-47c9-b010-01934c830b08
+---
+
+import CodeShowcase from '@tdev-components/CodeShowcase';
+import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';
+
+# Turtle
+
+Die Erweiterung `turtle` stellt das Python-Modul [`turtle`](https://docs.python.org/3/library/turtle.html) im Browser bereit. Programme, die mit CPython laufen, funktionieren unverändert. Sobald ein Programm zeichnet, öffnet sich neben dem Editor ein verschiebbares Fenster. In der Titelleiste lässt sich die Zeichnung als SVG oder PNG herunterladen.
+
+```py live_pyo id=89cb653e-d692-4169-a782-4ca7898707e2 title=Quadrat
+from turtle import *
+
+for i in range(4):
+    forward(100)
+    left(90)
+```
+
+## Füllen und Punkte
+
+Eine Füllung umfasst alle Bewegungen zwischen `begin_fill()` und `end_fill()`, auch Kreise. Überschneidet sich der Umriss, bleiben die doppelt umschlossenen Flächen frei, wie beim Weihnachtsstern.
+
+```py live_pyo id=507d0901-7078-436d-bf41-c72c8cca0203 title=Weihnachtsstern
+from turtle import *
+
+fillcolor('red')
+begin_fill()
+for i in range(6):
+    forward(50)
+    left(140)
+    forward(50)
+    right(80)
+end_fill()
+hideturtle()
+```
+
+```py live_pyo id=91ba9b05-2640-4d14-88b7-7eb5021475f4 title=Perlenkette
+from turtle import *
+
+pencolor('teal')
+for i in range(18):
+    forward(40)
+    dot(15)
+    left(360 / 18)
+hideturtle()
+```
+
+## Eigene Befehle
+
+```py live_pyo id=e9a55992-fc41-4c5a-a9e9-c6b11cfe61d3 title=Blume
+from turtle import *
+
+def blatt(farbe):
+    fillcolor(farbe)
+    begin_fill()
+    circle(60, 90)
+    left(90)
+    circle(60, 90)
+    left(90)
+    end_fill()
+
+speed(0)
+bgcolor('lightyellow')
+for i in range(12):
+    blatt('orchid' if i % 2 == 0 else 'gold')
+    left(30)
+hideturtle()
+```
+
+## Mehrere Turtles
+
+Jede `Turtle()` zeichnet mit eigener Farbe, Form und Geschwindigkeit. Die Turtles bewegen sich nacheinander, wie in CPython.
+
+```py live_pyo id=7eb10204-c819-44fc-8cec-87fd4f3ce39b title=Wettrennen
+from turtle import *
+from random import randint
+
+screensize(400, 300)
+farben = ['red', 'blue', 'green', 'orange']
+turtles = []
+for i, farbe in enumerate(farben):
+    t = Turtle(shape='turtle')
+    t.color(farbe)
+    t.penup()
+    t.goto(-180, 100 - i * 60)
+    t.pendown()
+    turtles.append(t)
+
+for runde in range(30):
+    for t in turtles:
+        t.forward(randint(1, 12))
+```
+
+## Rekursion
+
+Mit `tracer(0)` entfällt die Animation. `update()` zeigt dann alles auf einmal an.
+
+```py live_pyo id=e7e0c161-c096-4fc4-8d3c-36afe82d5d08 title=Baum
+from turtle import *
+
+def baum(laenge, tiefe):
+    if tiefe == 0:
+        return
+    pensize(tiefe)
+    forward(laenge)
+    left(30)
+    baum(laenge * 0.7, tiefe - 1)
+    right(60)
+    baum(laenge * 0.7, tiefe - 1)
+    left(30)
+    penup()
+    back(laenge)
+    pendown()
+
+tracer(0)
+pencolor('saddlebrown')
+penup()
+goto(0, -200)
+pendown()
+left(90)
+baum(120, 9)
+update()
+```
+
+## Tastatur und Timer
+
+Ereignis-Handler wie `onkey()`, `onclick()` und `ontimer()` bleiben nach dem Ende des Skripts aktiv, bis **Abbrechen** gedrückt oder `bye()` aufgerufen wird. Tastatureingaben erhält die Zeichenfläche, nachdem sie angeklickt wurde oder das Programm `listen()` aufgerufen hat. Tasten heissen wie in Tk, etwa `'Up'`, `'Left'`, `'space'` oder `'a'`.
+
+```py live_pyo id=158caaf9-2cd1-4d73-9e37-7fbfdaa6cbae title=Steuern
+from turtle import *
+
+shape('turtle')
+speed(0)
+
+def links():
+    left(15)
+
+def rechts():
+    right(15)
+
+def schritt():
+    forward(3)
+    ontimer(schritt, 30)
+
+onkeypress(links, 'Left')
+onkeypress(rechts, 'Right')
+onscreenclick(goto)
+listen()
+schritt()
+done()
+```
+
+## Zeichenfläche auf der Seite platzieren
+
+`<TurtleScreen editor="…" />` zeigt die Zeichenfläche eines Editors fest auf der Seite an. `editor` ist die `id` des Code-Blocks. Der Editor öffnet dann kein eigenes Fenster. Mit `floating` erscheint die Zeichenfläche stattdessen als verschiebbares Fenster an der Stelle der Komponente.
+
+<CodeShowcase lang="md" imports={[`import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';`]}>
+<TurtleScreen editor="0563348b-90c8-4fc3-a780-247e50384b52" />
+
+```py live_pyo id=0563348b-90c8-4fc3-a780-247e50384b52 title=Spirale
+from turtle import *
+
+screensize(400, 400)
+speed(0)
+colors = ['red', 'orange', 'gold', 'green', 'blue', 'purple']
+for i in range(120):
+    pencolor(colors[i % 6])
+    forward(i * 1.2)
+    left(59)
+```
+</CodeShowcase>
+
+## Unterschiede zu CPython
+
+`screensize(width, height)`
+: Legt die Grösse der Zeichenfläche in Pixeln fest. Der Nullpunkt liegt in der Mitte, die y-Achse zeigt nach oben. `setup(width, height)` hat dieselbe Wirkung, Anteile wie `setup(0.5, 0.75)` werden ignoriert.
+: Standard: `500 × 500`.
+`set_defaults(canvwidth, canvheight)`
+: Kompatibilität mit Brython: entspricht `screensize()`.
+Farben
+: Neben Tk-Namen wie `'light blue'`, Hex-Werten und Tupeln gemäss `colormode()` sind auch CSS-Farben wie `'rgb(255, 217, 0)'` erlaubt. Tk-Namen mit Ziffern wie `'gray50'` kennt der Browser nicht.
+`done()`, `mainloop()`
+: Zeigen alles an, was mit `tracer(0)` noch nicht angezeigt wurde. Ereignis-Handler bleiben auch ohne diese Aufrufe aktiv.
+Ablauf
+: Nach **Abbrechen** bleibt die Zeichnung stehen. Beim nächsten Start wird sie gelöscht.
+Nicht unterstützt
+: `undo()`, `ondrag()`, `onrelease()`, Bildformen (`register_shape` mit GIF), `bgpic()`, `begin_poly()`, `tilt()` sowie die Modi `logo` und `world`.

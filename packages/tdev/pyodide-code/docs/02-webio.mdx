@@ -45,6 +45,8 @@ Verspätete Bilder werden nicht nachgeholt. Eine synchrone oder asynchrone Aktua
 
 `await run()`
 : Startet den Ereignisempfang und eine registrierte Spielschleife. Pro Ausführung ist nur ein Aufruf erlaubt.
+`webio.run_after_script(main)`
+: Führt die asynchrone Funktion `main()` aus, sobald der Code auf oberster Ebene fertig ist; die Ausführung endet erst danach. Damit können Module wie `turtle` Ereignisse empfangen, obwohl das Programm selbst kein `await run()` enthält. Pro Ausführung ist eine Funktion erlaubt.
 `webio.stop()`
 : Beendet den Empfang nach dem aktuellen Handler oder der aktuellen Spielaktualisierung. Ein wartender Timer wird abgebrochen. Alternativ beendet **Abbrechen** im Editor die Ausführung sofort.
 

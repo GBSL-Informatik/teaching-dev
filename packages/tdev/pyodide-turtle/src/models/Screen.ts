@@ -1,0 +1,137 @@
+import saveAs from '@tdev-components/utils/saveAs';
+import type { EventSource } from '@tdev/pyodide-code/events';
+import { action, computed, observable } from 'mobx';
+import type { TurtleEvent, TurtleFrame } from '../../protocol';
+import type CanvasRenderer from '../rendering/CanvasRenderer';
+import { toPng, toSvg } from '../rendering/exports';
+import type TurtleStore from '../stores/TurtleStore';
+import Animation from './Animation';
+import Scene from './Scene';
+
+/** The turtle screen of one editor: receives the drawing, animates it and passes on events. */
+export default class Screen {
+    readonly id: string;
+    readonly store: TurtleStore;
+    // Not observable: the scene changes at animation rate and is drawn directly by the renderers.
+    readonly scene = new Scene();
+    private readonly animation = new Animation(this.scene);
+    private readonly renderers = new Set<CanvasRenderer>();
+    private frameRequest?: number;
+    @observable accessor editorId: string | undefined = undefined;
+    @observable accessor hasDrawing = false;
+    @observable accessor isWindowOpen = false;
+    @observable accessor width = this.scene.width;
+    @observable accessor height = this.scene.height;
+    @observable accessor title = this.scene.title;
+
+    constructor(id: string, store: TurtleStore) {
+        this.id = id;
+        this.store = store;
+    }
+
+    @computed
+    get eventSource(): EventSource | undefined {
+        if (!this.editorId) {
+            return;
+        }
+        return { extension: this.store.context.name, targetId: this.editorId };
+    }
+
+    @computed
+    get isConnected(): boolean {
+        return !!this.eventSource && this.store.context.events.isConnected(this.eventSource);
+    }
+
+    @action
+    receive(editorId: string, frame: TurtleFrame) {
+        this.editorId = editorId;
+        if (frame.restart) {
+            this.restart();
+        }
+        this.animation.enqueue(frame.commands);
+        this.hasDrawing = true;
+        this.requestFrame();
+    }
+
+    attachRenderer(renderer: CanvasRenderer): () => void {
+        this.renderers.add(renderer);
+        renderer.draw(this.scene);
+        return () => {
+            this.renderers.delete(renderer);
+        };
+    }
+
+    @action
+    closeWindow() {
+        this.isWindowOpen = false;
+    }
+
+    /** Emits a click at a position relative to the displayed canvas, from 0 to 1 in both directions. */
+    handleClick(left: number, top: number, button: number) {
+        const x = (left - 0.5) * this.scene.width;
+        const y = (0.5 - top) * this.scene.height;
+        this.emit({ type: 'click', payload: { x, y, button } });
+    }
+
+    handleKey(type: 'keypress' | 'keyrelease', key: string) {
+        this.emit({ type, payload: { key } });
+    }
+
+    downloadSvg() {
+        saveAs(new Blob([toSvg(this.scene)], { type: 'image/svg+xml' }), `${this.fileName}.svg`);
+    }
+
+    async downloadPng() {
+        saveAs(await toPng(this.scene), `${this.fileName}.png`);
+    }
+
+    private get fileName(): string {
+        return (this.scene.title || 'turtle').replace(/[^\w-]+/g, '_');
+    }
+
+    private restart() {
+        this.animation.clear();
+        this.scene.apply({ type: 'reset' });
+        this.isWindowOpen = true;
+    }
+
+    private emit(event: TurtleEvent) {
+        if (!this.eventSource) {
+            return;
+        }
+        void this.store.context.events.emit<TurtleEvent['payload']>(this.eventSource, event);
+    }
+
+    private requestFrame() {
+        this.frameRequest ??= requestAnimationFrame(this.renderFrame);
+    }
+
+    private readonly renderFrame = () => {
+        this.frameRequest = undefined;
+        const applied = this.animation.advance(performance.now());
+        if (applied.some((command) => command.type === 'focus')) {
+            this.focus();
+        }
+        if (applied.some((command) => command.type === 'screen' || command.type === 'reset')) {
+            this.syncScreen();
+        }
+        for (const renderer of this.renderers) {
+            renderer.draw(this.scene);
+        }
+        if (!this.animation.isIdle) {
+            this.requestFrame();
+        }
+    };
+
+    @action
+    private syncScreen() {
+        this.width = this.scene.width;
+        this.height = this.scene.height;
+        this.title = this.scene.title;
+    }
+
+    private focus() {
+        const [renderer] = this.renderers;
+        renderer?.canvas.focus({ preventScroll: true });
+    }
+}
