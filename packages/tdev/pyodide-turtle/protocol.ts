@@ -6,10 +6,14 @@ export interface LineStyle {
     width: number;
 }
 
-/** Commands of the Python module, in the order the page animates them. */
+/**
+ * Commands of the Python module, in the order Python sent them. A command with a `turtle` waits only
+ * for that turtle's earlier commands while the screen is `parallel`; all others wait for every
+ * earlier command.
+ */
 export type TurtleCommand =
     | { type: 'reset' }
-    | { type: 'screen'; width: number; height: number; background: string; title: string }
+    | { type: 'screen'; width: number; height: number; background: string; title: string; parallel: boolean }
     | { type: 'focus' }
     | {
           type: 'sprite';
@@ -24,7 +28,7 @@ export type TurtleCommand =
     | { type: 'move'; turtle: number; x: number; y: number; duration: number; line?: LineStyle }
     | { type: 'turn'; turtle: number; heading: number; delta: number; duration: number }
     | { type: 'beginFill'; turtle: number; fill: number }
-    | { type: 'fill'; fill: number; points: Point[]; color: string }
+    | { type: 'fill'; turtle: number; fill: number; points: Point[]; color: string }
     | { type: 'dot'; turtle: number; x: number; y: number; size: number; color: string }
     | {
           type: 'text';
@@ -45,7 +49,7 @@ export type TurtleCommand =
           outline: string;
           width: number;
       }
-    | { type: 'clearStamp'; stamp: number }
+    | { type: 'clearStamp'; turtle: number; stamp: number }
     | { type: 'clear'; turtle: number };
 
 export interface TurtleFrame {

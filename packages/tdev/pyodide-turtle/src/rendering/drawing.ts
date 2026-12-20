@@ -57,12 +57,13 @@ export const drawItem = (context: Context, scene: Scene, item: SceneItem) => {
 
 /** Draws the parts that change while animating: the line being drawn and the turtles. */
 export const drawOverlay = (context: Context, scene: Scene) => {
-    const line = scene.preview?.line;
-    if (line) {
-        drawPath(context, scene, [line.from, line.to], line.style);
+    for (const { line } of scene.previews.values()) {
+        if (line) {
+            drawPath(context, scene, [line.from, line.to], line.style);
+        }
     }
     for (const [turtle, sprite] of scene.sprites) {
-        const preview = scene.preview?.turtle === turtle ? scene.preview : undefined;
+        const preview = scene.previews.get(turtle);
         drawSprite(context, scene, preview ? { ...sprite, ...preview } : sprite);
     }
 };

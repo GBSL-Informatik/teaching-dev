@@ -51,9 +51,12 @@ export default class Scene {
     height = 500;
     background = 'white';
     title = '';
+    /** Whether the turtles move at the same time, see TurtleCommand. */
+    parallel = true;
     items: SceneItem[] = [];
     readonly sprites = new Map<number, Sprite>();
-    preview?: Preview;
+    /** The moves and turns being animated, by turtle. */
+    readonly previews = new Map<number, Preview>();
     revision = 0;
 
     apply(command: TurtleCommand) {
@@ -104,25 +107,26 @@ export default class Scene {
         const sprite = this.sprite(command.turtle);
         if (command.type === 'turn') {
             const heading = command.heading - command.delta * (1 - progress);
-            this.preview = { turtle: command.turtle, x: sprite.x, y: sprite.y, heading };
+            this.previews.set(command.turtle, { turtle: command.turtle, x: sprite.x, y: sprite.y, heading });
             return;
         }
         const x = sprite.x + (command.x - sprite.x) * progress;
         const y = sprite.y + (command.y - sprite.y) * progress;
-        this.preview = { turtle: command.turtle, x, y, heading: sprite.heading };
+        const preview: Preview = { turtle: command.turtle, x, y, heading: sprite.heading };
         if (command.line) {
-            this.preview.line = { from: [sprite.x, sprite.y], to: [x, y], style: command.line };
+            preview.line = { from: [sprite.x, sprite.y], to: [x, y], style: command.line };
         }
+        this.previews.set(command.turtle, preview);
     }
 
-    hidePreview() {
-        this.preview = undefined;
+    hidePreviews() {
+        this.previews.clear();
     }
 
     private reset() {
         this.items = [];
         this.sprites.clear();
-        this.preview = undefined;
+        this.previews.clear();
         this.revision += 1;
     }
 
@@ -131,6 +135,7 @@ export default class Scene {
         this.height = command.height;
         this.background = command.background;
         this.title = command.title;
+        this.parallel = command.parallel;
         this.revision += 1;
     }
 
