@@ -8,7 +8,8 @@
      * the canvas: size the window to the canvas instead, up to the page width.
      */
     width: max-content;
-    max-width: 100%;
+    /* Leaves the margin of viewportCorrection() on both sides. */
+    max-width: calc(100% - 1rem);
     overflow: hidden;
     border: 2px solid var(--ifm-color-primary);
     border-radius: var(--ifm-global-radius);

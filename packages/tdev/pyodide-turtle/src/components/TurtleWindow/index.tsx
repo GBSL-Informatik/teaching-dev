@@ -61,14 +61,17 @@ const toContainer = ({ x, y }: ViewportPoint, container: HTMLElement) => {
 
 const VIEWPORT_MARGIN = 8;
 
-/** How far to move the window sideways so that it lies within the viewport, as far as it fits. */
+/**
+ * How far to move the window sideways so that it lies within the viewport. If it does not fit,
+ * the right edge stays visible, since the close button is there.
+ */
 const viewportCorrection = (bounds: DOMRect): number => {
     const maxRight = document.documentElement.clientWidth - VIEWPORT_MARGIN;
     if (bounds.right > maxRight) {
-        return Math.max(maxRight - bounds.right, VIEWPORT_MARGIN - bounds.left);
+        return maxRight - bounds.right;
     }
     if (bounds.left < VIEWPORT_MARGIN) {
-        return VIEWPORT_MARGIN - bounds.left;
+        return Math.min(VIEWPORT_MARGIN - bounds.left, maxRight - bounds.right);
     }
     return 0;
 };
