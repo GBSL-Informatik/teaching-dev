@@ -210,6 +210,7 @@ Der Factory-Kontext bietet:
 : ID des ausführenden Editors.
 `send(targetId, payload)`
 : Sendet eine Nachricht an den Browser-Handler dieser Erweiterung. Das Framework ergänzt Editor-ID, Erweiterungsname und Zeitstempel. Der Payload muss durch strukturiertes Klonen übertragbar sein.
+: Wartet nicht auf den Browser und eignet sich deshalb auch für häufige Nachrichten aus einer synchronen Schleife. Alle Nachrichten einer Ausführung, auch die Ausgaben von `print()` und `sendAndWait()`, kommen in der Reihenfolge an, in der sie gesendet wurden.
 `await sendAndWait(targetId, payload)`
 : Sendet eine Nachricht und wartet, bis der synchrone Browser-Handler sie verarbeitet hat. Verwende dies für grosse Animationszustände, damit sich keine ausstehenden Bilder ansammeln. Der Aufruf aus einer beendeten Ausführung wird abgelehnt.
 `onFinish(callback)`

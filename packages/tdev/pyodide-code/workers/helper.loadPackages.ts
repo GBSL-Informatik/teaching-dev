@@ -39,7 +39,7 @@ const loadInferredPackage = async (context: PackageContext, load: () => Promise<
         await load();
     } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
-        await context.sendMessage({
+        context.postMessage({
             type: 'error',
             message: `Automatic Python package loading failed: ${message}`,
             id: context.id,

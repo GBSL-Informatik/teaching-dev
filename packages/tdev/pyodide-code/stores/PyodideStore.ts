@@ -8,6 +8,7 @@ import type { EventDeliveryResult, ExecutionEvent } from '../events';
 import type { ExtensionMessage } from '../extensions';
 import ClientExtensions from '../extensions/client';
 import { initializeInputServiceWorker } from '../helpers/inputServiceWorker';
+import { receiveWorkerMessages } from '../messageChannel';
 import type { Message } from '../messages';
 import type PyodideCode from '../models/PyodideCode';
 import PyodideRuntime from '../models/PyodideRuntime';
@@ -66,6 +67,7 @@ export default class PyodideStore {
             this.cancellations.set(executionId, resolve);
         });
         let runtime: PyodideRuntime | undefined;
+        let closeChannel: (() => void) | undefined;
         try {
             const initialized = await Promise.race([
                 this.initialize().then(() => true),
@@ -86,7 +88,9 @@ export default class PyodideStore {
             if (!runtime.isUsable) {
                 throw new Error('Python worker failed. Run the code again to retry.');
             }
-            const sendMessage = Comlink.proxy(
+            const { port1, port2 } = new MessageChannel();
+            closeChannel = receiveWorkerMessages(
+                port1,
                 action((message: Message) => {
                     if (this.latestExecutions.get(code.id) === executionId) {
                         this.handleMessage(code, message);
@@ -94,7 +98,15 @@ export default class PyodideStore {
                 })
             );
             const result = await Promise.race([
-                worker.run(code.id, source, sendMessage, title, this.clientId, executionId, packages),
+                worker.run(
+                    code.id,
+                    source,
+                    Comlink.transfer(port2, [port2]),
+                    title,
+                    this.clientId,
+                    executionId,
+                    packages
+                ),
                 runtime.stopped,
                 runtime.failed
             ]);
@@ -121,6 +133,7 @@ export default class PyodideStore {
                 this.latestExecutions.delete(code.id);
             });
         } finally {
+            closeChannel?.();
             runInAction(() => {
                 this.events.close(code.id, executionId);
                 this.cancellations.delete(executionId);

@@ -1,19 +1,22 @@
 import type { PyodideAPI } from 'pyodide';
 import type { Context } from '../messages';
-import { createMessageDelivery } from './messageDelivery';
 
-export const captureOutput = (pyodide: PyodideAPI, id: string, context: Context) => {
-    const delivery = createMessageDelivery((message) => context.sendMessage(message));
+export const captureOutput = (
+    pyodide: PyodideAPI,
+    id: string,
+    context: Pick<Context, 'postMessage' | 'getTime'>
+) => {
     const stdout = createOutputWriter((message) =>
-        delivery.send({ type: 'log', message, id, timeStamp: context.getTime() })
+        context.postMessage({ type: 'log', message, id, timeStamp: context.getTime() })
     );
     const stderr = createOutputWriter((message) =>
-        delivery.send({ type: 'error', message, id, timeStamp: context.getTime() })
+        context.postMessage({ type: 'error', message, id, timeStamp: context.getTime() })
     );
     pyodide.setStdout(stdout);
     pyodide.setStderr(stderr);
 
-    const finish = async () => {
+    /** Sends the remaining output; the caller waits for its delivery with drain(). */
+    const finish = () => {
         try {
             pyodide.runPython('__import__("sys").stdout.flush(); __import__("sys").stderr.flush()');
         } finally {
@@ -22,7 +25,6 @@ export const captureOutput = (pyodide: PyodideAPI, id: string, context: Context)
             pyodide.setStdout(undefined);
             pyodide.setStderr(undefined);
         }
-        await delivery.finish();
     };
 
     return {
@@ -30,7 +32,7 @@ export const captureOutput = (pyodide: PyodideAPI, id: string, context: Context)
         clear() {
             stdout.flush();
             stderr.flush();
-            delivery.send({ type: 'clear', id, timeStamp: context.getTime() });
+            context.postMessage({ type: 'clear', id, timeStamp: context.getTime() });
         }
     };
 };

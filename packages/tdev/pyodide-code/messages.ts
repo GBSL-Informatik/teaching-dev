@@ -34,7 +34,11 @@ export type Message =
     | EventSubscriptionMessage
     | ExecutionStartedMessage;
 
+/** How worker code reaches the page, see messageChannel.ts. */
 export interface Context {
-    sendMessage: (message: Message) => void | Promise<void>;
+    /** Sends a message without waiting for the page, e.g. output while synchronous Python code runs. */
+    postMessage: (message: Message) => void;
+    /** Sends a message and resolves once the page has handled it and every message before it. */
+    sendMessageAndWait: (message: Message) => Promise<void>;
     getTime: () => number;
 }

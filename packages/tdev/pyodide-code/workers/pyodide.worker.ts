@@ -5,6 +5,7 @@ import type { PyProxy } from 'pyodide/ffi';
 import type { EventDeliveryResult, ExecutionEvent } from '../events';
 import { createWorkerExtensions } from '../extensions/worker';
 import { loadPyodide } from '../loadPyodide';
+import { PageChannel } from '../messageChannel';
 import type { Context, Message } from '../messages';
 import WorkerEventSession from './WorkerEventSession';
 import { finalizeExecution } from './finalizeExecution';
@@ -46,23 +47,25 @@ export class PyWorker {
     async run(
         id: string,
         code: string,
-        sendMessage: Context['sendMessage'],
+        port: MessagePort,
         filename = 'snippet.py',
         clientId = '',
         executionId = 0,
         packages: readonly string[] = []
     ): Promise<ExecutionResult> {
         const getTime = createTimestamp();
+        const channel = new PageChannel(port);
         try {
             const pyodide = await pyodideReadyPromise;
-            const message = await this.execute(pyodide, {
+            const message = await this.execute(pyodide, channel, {
                 id,
                 code,
                 filename,
                 clientId,
                 executionId,
                 packages,
-                sendMessage,
+                postMessage: (message) => channel.post(message),
+                sendMessageAndWait: (message) => channel.sendAndWait(message),
                 getTime
             });
             return {
@@ -79,12 +82,13 @@ export class PyWorker {
                 },
                 reusable: false
             };
+        } finally {
+            channel.close();
         }
     }
 
-    private async execute(pyodide: PyodideAPI, execution: Execution): Promise<string> {
+    private async execute(pyodide: PyodideAPI, channel: PageChannel, execution: Execution): Promise<string> {
         const { id, code, filename, clientId, executionId } = execution;
-        pyodide.registerComlink(Comlink);
         const events = new WorkerEventSession(
             execution,
             registeredExtensions.map(({ name }) => name)
@@ -120,7 +124,7 @@ export class PyWorker {
             }
             restoreInput = configureInput(pyodide, { id, clientId, executionId });
             restoreShell = configureShell(pyodide, output.clear);
-            await execution.sendMessage({ type: 'execution-started', id, executionId });
+            await execution.sendMessageAndWait({ type: 'execution-started', id, executionId });
             result = await pyodide.runPythonAsync(code, { globals, filename: fname });
             await webio.runAfterScript();
             return result === undefined ? '' : `${result}`;
@@ -136,6 +140,8 @@ export class PyWorker {
                     },
                     () => output?.finish(),
                     () => extensions.finish(),
+                    // The result must not overtake the last output and extension messages.
+                    () => channel.drain(),
                     () => restoreShell?.(),
                     () => restoreInput?.(),
                     () => webio?.remove(),
@@ -154,7 +160,7 @@ export class PyWorker {
     private async preparePackages(pyodide: PyodideAPI, execution: Execution) {
         const output = captureOutput(pyodide, execution.id, {
             getTime: execution.getTime,
-            sendMessage: (message) => {
+            postMessage: (message) => {
                 if (message.type === 'error') {
                     console.error(message.message);
                 } else if (message.type === 'log') {
