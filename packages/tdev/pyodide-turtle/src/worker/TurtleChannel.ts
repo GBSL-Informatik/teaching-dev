@@ -8,8 +8,8 @@ const FLUSH_INTERVAL_MS = 16;
 /**
  * Collects the commands of the Python module and sends them to the page in frames.
  * Commands are sent when Python waits for the animation, after FLUSH_INTERVAL_MS, once Python
- * returns to the event loop and when the execution ends. With auto flush off (tracer(0)), only an
- * explicit flush() or the end of the execution sends them.
+ * returns to the event loop and when the execution ends. With auto flush off (tracer(0)), only
+ * request_flush() (update()), flush() or the end of the execution sends them.
  */
 export default class TurtleChannel {
     readonly events: ExecutionEventSource;
@@ -32,9 +32,16 @@ export default class TurtleChannel {
 
     push(command: string) {
         this.commands.push(JSON.parse(command));
-        if (!this.autoFlush) {
-            return;
+        if (this.autoFlush) {
+            this.request_flush();
         }
+    }
+
+    /**
+     * Sends the commands at most every FLUSH_INTERVAL_MS, as often as the page draws. Each message waits
+     * for a reply, which synchronous Python code never receives: sending at every step would pile them up.
+     */
+    request_flush() {
         if (performance.now() - this.lastFlush >= FLUSH_INTERVAL_MS) {
             this.flush();
             return;

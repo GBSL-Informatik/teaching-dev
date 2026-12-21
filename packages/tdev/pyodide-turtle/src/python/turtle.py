@@ -233,7 +233,7 @@ class _Screen:
         self._delay = max(0, int(delay))
 
     def update(self):
-        self._channel.flush()
+        self._channel.request_flush()
 
     # --- Clearing -----------------------------------------------------------------------------
 
