@@ -21,18 +21,18 @@ interface ViewportPoint {
 }
 
 /**
- * The element to render the window into: the browser only shows the fullscreen element,
- * so the window must be inside it while the editor is in fullscreen mode.
+ * The element to render the window into, the top layer around the editor: the browser only shows
+ * the fullscreen element, and a modal popup (reactjs-popup, as the personal space) covers the page.
  */
 const portalContainer = (anchor: HTMLElement | null, fullscreenTargetId: string | null): HTMLElement => {
-    if (!anchor || !fullscreenTargetId) {
+    if (!anchor) {
         return document.body;
     }
-    const fullscreenElement = document.getElementById(fullscreenTargetId);
-    if (fullscreenElement?.contains(anchor)) {
+    const fullscreenElement = fullscreenTargetId && document.getElementById(fullscreenTargetId);
+    if (fullscreenElement && fullscreenElement.contains(anchor)) {
         return fullscreenElement;
     }
-    return document.body;
+    return anchor.closest<HTMLElement>('.popup-overlay') ?? document.body;
 };
 
 /**
