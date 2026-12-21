@@ -61,9 +61,33 @@ export class AdminStore extends iStore<
         });
     }
 
+    /**
+     * Admins may manage the password of any user. Teachers may manage the passwords of students
+     * in the groups they administrate, but never those of other teachers or admins.
+     */
+    canManagePassword(userId: string): boolean {
+        const current = this.root.userStore.current;
+        if (!current) {
+            return false;
+        }
+        if (current.isAdmin) {
+            return true;
+        }
+        if (!current.isTeacher) {
+            return false;
+        }
+        const user = this.root.userStore.find(userId);
+        if (!user?.isStudent) {
+            return false;
+        }
+        return this.root.studentGroupStore.managedStudentGroups.some(
+            (group) => group.adminIds.has(current.id) && group.userIds.has(userId)
+        );
+    }
+
     @action
     setUserPassword(userId: string, newPassword: string) {
-        if (!this.root.userStore.current?.isAdmin) {
+        if (!this.canManagePassword(userId)) {
             return Promise.reject(new Error('Not authorized'));
         }
         const user = this.root.userStore.find(userId);
@@ -99,7 +123,7 @@ export class AdminStore extends iStore<
 
     @action
     revokeUserPassword(userId: string) {
-        if (!this.root.userStore.current?.isAdmin) {
+        if (!this.canManagePassword(userId)) {
             return Promise.reject(new Error('Not authorized'));
         }
         return this.withAbortController(`revoke-user-pw-${userId}`, async (ct) => {
