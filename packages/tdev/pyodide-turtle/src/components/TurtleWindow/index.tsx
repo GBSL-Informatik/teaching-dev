@@ -78,7 +78,7 @@ const viewportCorrection = (bounds: DOMRect): number => {
 
 /**
  * A floating window that can be moved by its title bar, as Brython's turtle output.
- * It is rendered into the body (or the fullscreen element), since the editor clips its content.
+ * It is rendered outside the editor, which clips its content, see portalContainer().
  */
 const TurtleWindow = observer(({ screen }: Props) => {
     const nodeRef = useRef<HTMLDivElement>(null);

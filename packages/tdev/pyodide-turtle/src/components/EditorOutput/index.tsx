@@ -15,7 +15,7 @@ const EditorOutput = observer(({ code, store }: EditorOutputProps<TurtleStore>) 
     const viewStore = useStore('viewStore');
     const isFullscreen = viewStore.isFullscreenTarget(useFullscreenTargetId());
 
-    useEffect(() => store.retain(code.documentRootId), [store, code.documentRootId]);
+    useEffect(() => store.showEditor(code), [store, code]);
 
     if (!screen?.isWindowOpen) {
         return null;

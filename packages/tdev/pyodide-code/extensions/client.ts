@@ -36,11 +36,10 @@ export default class ClientExtensions {
     }
 
     useStore<Store>(extension: ClientExtension<Store>): Store {
-        // A store-typed definition is still the same lookup key as its unknown-typed registration.
+        // The store-typed definition is the same object as its registration, so it is the lookup key.
         if (!this.storesByExtension.has(extension as ClientExtension)) {
             throw new Error('This Pyodide extension is not configured. Add its folder to extensions.');
         }
-        // The definition that creates the store is also its typed lookup key.
         return this.storesByExtension.get(extension as ClientExtension) as Store;
     }
 

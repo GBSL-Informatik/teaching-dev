@@ -21,16 +21,17 @@ interface Props {
 /** Places the turtle screen of an editor on the page; the editor then opens no window of its own. */
 const TurtleScreen = observer(({ id, floating, className }: Props) => {
     const store = useExtensionStore(turtleExtension);
-    const screen = store.useScreen(id);
+    // Created by place(), so the first render shows the placeholder.
+    const screen = store.screens.get(id);
 
     useEffect(() => store.place(id), [store, id]);
 
     if (floating) {
-        return screen.isWindowOpen ? <TurtleWindow screen={screen} /> : null;
+        return screen?.isWindowOpen ? <TurtleWindow screen={screen} /> : null;
     }
     return (
         <div className={clsx(styles.screen, className)}>
-            {screen.hasDrawing ? (
+            {screen?.hasDrawing ? (
                 <>
                     <TurtleCanvas screen={screen} />
                     <div className={styles.actions}>

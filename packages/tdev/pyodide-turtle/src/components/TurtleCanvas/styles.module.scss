@@ -3,7 +3,7 @@
     max-width: 100%;
     height: auto;
     cursor: default;
-    /* The drawing area is transparent by default: the page shows through, as in Brython. */
+    /* A light tint behind the transparent scene, so the page shows through dimmed, as in Brython. */
     background-color: rgb(240 239 239 / 0.8);
 
     [data-theme='dark'] & {

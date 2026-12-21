@@ -6,7 +6,7 @@ import TurtleStore from './src/stores/TurtleStore';
 export default defineClientExtension<TurtleFrame, TurtleStore>({
     createStore: (context) => new TurtleStore(context),
     handleMessage: (store, { editorId, documentRootId, payload }) => {
-        store.useScreen(documentRootId).receive(editorId, payload);
+        store.ensureScreen(documentRootId).receive(editorId, payload);
     },
     EditorOutput
 });

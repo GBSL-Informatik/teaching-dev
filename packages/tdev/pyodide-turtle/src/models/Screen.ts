@@ -65,9 +65,7 @@ export default class Screen {
     @action
     close() {
         this.isWindowOpen = false;
-        if (this.editorId) {
-            this.store.context.root.viewStore.useStore('pyodideStore')?.stopExecution(this.editorId);
-        }
+        this.store.stopExecution(this.id);
     }
 
     /** Stops the animation, once no component shows the screen anymore. */

@@ -14,22 +14,27 @@ import traceback
 import webio
 from _turtle_bridge import create_channel as _create_channel
 
+# The module-level functions that call the default screen and the default turtle, see the end of this file.
+_SCREEN_FUNCTIONS = (
+    'addshape', 'bgcolor', 'bye', 'clearscreen', 'colormode', 'delay', 'done', 'exitonclick', 'getshapes',
+    'listen', 'mainloop', 'mode', 'numinput', 'onkey', 'onkeypress', 'onkeyrelease', 'onscreenclick',
+    'ontimer', 'register_shape', 'resetscreen', 'screensize', 'setup', 'textinput', 'title', 'tracer',
+    'turtles', 'update', 'window_height', 'window_width',
+)
+_TURTLE_FUNCTIONS = (
+    'back', 'backward', 'begin_fill', 'bk', 'circle', 'clear', 'clearstamp', 'clearstamps', 'clone', 'color',
+    'degrees', 'distance', 'dot', 'down', 'end_fill', 'fd', 'fillcolor', 'filling', 'forward', 'getscreen',
+    'goto', 'heading', 'hideturtle', 'home', 'ht', 'isdown', 'isvisible', 'left', 'lt', 'onclick', 'pd',
+    'pencolor', 'pendown', 'pensize', 'penup', 'pos', 'position', 'pu', 'radians', 'reset', 'right', 'rt',
+    'seth', 'setheading', 'setpos', 'setposition', 'setx', 'sety', 'shape', 'shapesize', 'showturtle',
+    'speed', 'st', 'stamp', 'teleport', 'towards', 'turtlesize', 'up', 'width', 'write', 'xcor', 'ycor',
+)
+
 __all__ = [
     'Screen', 'Turtle', 'RawTurtle', 'Pen', 'RawPen', 'TurtleScreen', 'Vec2D', 'Terminator',
-    'TurtleGraphicsError',
-    # Screen functions
-    'addshape', 'bgcolor', 'bye', 'clearscreen', 'colormode', 'delay', 'done', 'exitonclick',
-    'getshapes', 'listen', 'mainloop', 'mode', 'numinput', 'onkey', 'onkeypress', 'onkeyrelease',
-    'onscreenclick', 'ontimer', 'register_shape', 'resetscreen', 'screensize', 'set_defaults', 'setup',
-    'textinput', 'title', 'tracer', 'turtles', 'update', 'window_height', 'window_width',
-    # Turtle functions
-    'back', 'backward', 'begin_fill', 'bk', 'circle', 'clear', 'clearstamp', 'clearstamps', 'clone',
-    'color', 'degrees', 'distance', 'dot', 'down', 'end_fill', 'fd', 'fillcolor', 'filling', 'forward',
-    'getpen', 'getscreen', 'getturtle', 'goto', 'heading', 'hideturtle', 'home', 'ht', 'isdown',
-    'isvisible', 'left', 'lt', 'onclick', 'pd', 'pencolor', 'pendown', 'pensize', 'penup', 'pos',
-    'position', 'pu', 'radians', 'reset', 'right', 'rt', 'seth', 'setheading', 'setpos', 'setposition',
-    'setx', 'sety', 'shape', 'shapesize', 'showturtle', 'speed', 'st', 'stamp', 'teleport', 'towards',
-    'turtlesize', 'up', 'width', 'write', 'xcor', 'ycor',
+    'TurtleGraphicsError', 'set_defaults', 'getpen', 'getturtle',
+    *_SCREEN_FUNCTIONS,
+    *_TURTLE_FUNCTIONS,
 ]
 
 _DEFAULT_SIZE = (500, 500)
@@ -277,8 +282,11 @@ class _Screen:
         if not callable(fun):
             raise TurtleGraphicsError('ontimer() needs a function.')
         self._keep_running()
-        self._timers += 1
-        asyncio.get_event_loop().call_later(max(0, t) / 1000, self._run_timer, fun, self._epoch)
+        self._next_timer_id += 1
+        timer_id = self._next_timer_id
+        self._timers[timer_id] = asyncio.get_event_loop().call_later(
+            max(0, t) / 1000, self._run_timer, fun, self._epoch, timer_id
+        )
 
     def mainloop(self):
         """Shows the drawing; event handlers keep running after the script, until Stop or bye()."""
@@ -292,6 +300,9 @@ class _Screen:
 
     def bye(self):
         self._stopped = True
+        for timer in self._timers.values():
+            timer.cancel()
+        self._timers = {}
         webio.stop()
 
     def textinput(self, title, prompt):
@@ -380,7 +391,9 @@ class _Screen:
         self._click_handlers = {}
         self._key_press_handlers = {}
         self._key_release_handlers = {}
-        self._timers = 0
+        # Pending ontimer() callbacks by id, so that bye() can cancel them.
+        self._timers = {}
+        self._next_timer_id = 0
         self._timer_error = None
         self._stopped = False
         self._runs_after_script = getattr(self, '_runs_after_script', False)
@@ -426,7 +439,7 @@ class _Screen:
         webio.run_after_script(self._run_events)
 
     async def _run_events(self):
-        if self._stopped or not self._has_handlers() and self._timers == 0:
+        if self._stopped or not self._has_handlers() and not self._timers:
             return
         webio.on_event(source=self._channel.events)(self._dispatch)
         await webio.run()
@@ -453,9 +466,12 @@ class _Screen:
         for fun in handlers.get(keysym, []) + handlers.get(None, []):
             fun()
 
-    def _run_timer(self, fun, epoch):
-        self._timers -= 1
-        if epoch != self._epoch or self._stopped:
+    def _run_timer(self, fun, epoch, timer_id):
+        # Timer ids restart with every run: a timer of an earlier run must not remove one of this run.
+        if epoch != self._epoch:
+            return
+        self._timers.pop(timer_id, None)
+        if self._stopped:
             return
         try:
             fun()
@@ -465,7 +481,7 @@ class _Screen:
             self._timer_error = error
             self.bye()
             return
-        if self._timers == 0 and not self._has_handlers():
+        if not self._timers and not self._has_handlers():
             self.bye()
 
     def _has_handlers(self):
@@ -937,22 +953,10 @@ def _turtle_function(name):
     return function
 
 
-for _name in (
-    'addshape', 'bgcolor', 'bye', 'clearscreen', 'colormode', 'delay', 'done', 'exitonclick', 'getshapes',
-    'listen', 'mainloop', 'mode', 'numinput', 'onkey', 'onkeypress', 'onkeyrelease', 'onscreenclick',
-    'ontimer', 'register_shape', 'resetscreen', 'screensize', 'setup', 'textinput', 'title', 'tracer',
-    'turtles', 'update', 'window_height', 'window_width',
-):
+for _name in _SCREEN_FUNCTIONS:
     globals()[_name] = _screen_function(_name)
 
-for _name in (
-    'back', 'backward', 'begin_fill', 'bk', 'circle', 'clear', 'clearstamp', 'clearstamps', 'clone', 'color',
-    'degrees', 'distance', 'dot', 'down', 'end_fill', 'fd', 'fillcolor', 'filling', 'forward', 'getscreen',
-    'goto', 'heading', 'hideturtle', 'home', 'ht', 'isdown', 'isvisible', 'left', 'lt', 'onclick', 'pd',
-    'pencolor', 'pendown', 'pensize', 'penup', 'pos', 'position', 'pu', 'radians', 'reset', 'right', 'rt',
-    'seth', 'setheading', 'setpos', 'setposition', 'setx', 'sety', 'shape', 'shapesize', 'showturtle',
-    'speed', 'st', 'stamp', 'teleport', 'towards', 'turtlesize', 'up', 'width', 'write', 'xcor', 'ycor',
-):
+for _name in _TURTLE_FUNCTIONS:
     globals()[_name] = _turtle_function(_name)
 
 del _name
