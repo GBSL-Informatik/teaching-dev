@@ -15,6 +15,7 @@ export const drawScene = (context: Context, scene: Scene) => {
 };
 
 export const drawBackground = (context: Context, scene: Scene) => {
+    context.clearRect(0, 0, scene.width, scene.height);
     context.fillStyle = scene.background;
     context.fillRect(0, 0, scene.width, scene.height);
 };

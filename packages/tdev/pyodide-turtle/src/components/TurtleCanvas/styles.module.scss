@@ -3,6 +3,12 @@
     max-width: 100%;
     height: auto;
     cursor: default;
+    /* The drawing area is transparent by default: the page shows through, as in Brython. */
+    background-color: rgb(240 239 239 / 0.8);
+
+    [data-theme='dark'] & {
+        background-color: rgb(179 179 179 / 0.67);
+    }
 
     &:focus-visible {
         outline: 3px solid var(--ifm-color-primary);

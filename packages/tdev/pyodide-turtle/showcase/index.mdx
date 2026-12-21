@@ -192,6 +192,8 @@ for i in range(120):
 `screensize(width, height)`
 : Legt die Grösse der Zeichenfläche in Pixeln fest. Der Nullpunkt liegt in der Mitte, die y-Achse zeigt nach oben. `setup(width, height)` hat dieselbe Wirkung, Anteile wie `setup(0.5, 0.75)` werden ignoriert.
 : Standard: `500 × 500`.
+`bgcolor(color)`
+: Ohne `bgcolor()` ist die Zeichenfläche transparent: Die Seite scheint wie bei Brython durch das Turtle-Fenster durch, und exportierte Bilder haben keinen Hintergrund. `bgcolor()` liefert dann `'transparent'`.
 `set_defaults(canvwidth, canvheight)`
 : Kompatibilität mit Brython: entspricht `screensize()`.
 Farben

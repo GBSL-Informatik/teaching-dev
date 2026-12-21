@@ -49,7 +49,7 @@ const DEFAULT_SPRITE: Sprite = {
 export default class Scene {
     width = 500;
     height = 500;
-    background = 'white';
+    background = 'transparent';
     title = '';
     /** Whether the turtles move at the same time, see TurtleCommand. */
     parallel = true;

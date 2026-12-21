@@ -405,8 +405,9 @@ class _Screen:
         self._next_turtle_id = 0
         self._next_item_id = 0
         self._shapes = dict(_SHAPES)
-        self._background = 'white'
-        self._background_css = 'white'
+        # Transparent, so the page shows through the turtle window as in Brython.
+        self._background = 'transparent'
+        self._background_css = 'transparent'
         self._colormode = 1.0
         self._tracer = 1
         self._delay = 10
