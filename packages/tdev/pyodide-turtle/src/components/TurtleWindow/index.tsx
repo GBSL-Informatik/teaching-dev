@@ -1,12 +1,10 @@
 import { mdiClose } from '@mdi/js';
 import Button from '@tdev-components/documents/CodeEditor/Button';
 import { useStore } from '@tdev-hooks/useStore';
-import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import Draggable from 'react-draggable';
-import type { ViewportPoint } from '../../hooks/useLastPointerDown';
 import type Screen from '../../models/Screen';
 import Actions from '../Actions';
 import TurtleCanvas from '../TurtleCanvas';
@@ -14,8 +12,12 @@ import styles from './styles.module.scss';
 
 interface Props {
     screen: Screen;
-    /** Opens the window with its title bar under this point, e.g. the pointer that started the program. */
-    openAt?: ViewportPoint;
+}
+
+/** A point in viewport coordinates, as `clientX` and `clientY`. */
+interface ViewportPoint {
+    x: number;
+    y: number;
 }
 
 /**
@@ -33,10 +35,16 @@ const portalContainer = (anchor: HTMLElement | null, fullscreenTargetId: string 
     return document.body;
 };
 
-/** Where the window opens: the given point, else the anchor's top right corner. */
-const openingPoint = (anchor: HTMLElement, openAt?: ViewportPoint): ViewportPoint => {
-    if (openAt) {
-        return openAt;
+/**
+ * Where the window's top right corner opens: right below the toolbar of the editor around the anchor,
+ * so the pointer that clicked "run" can grab the window right away; else at the anchor.
+ */
+const openingPoint = (anchor: HTMLElement): ViewportPoint => {
+    // The toolbar is the first child of the editor, see CodeEditor/Editor.
+    const toolbar = anchor.closest('.live-code-editor')?.firstElementChild;
+    if (toolbar) {
+        const bounds = toolbar.getBoundingClientRect();
+        return { x: bounds.right, y: bounds.bottom };
     }
     const bounds = anchor.getBoundingClientRect();
     return { x: bounds.right, y: bounds.top };
@@ -69,16 +77,14 @@ const viewportCorrection = (bounds: DOMRect): number => {
  * A floating window that can be moved by its title bar, as Brython's turtle output.
  * It is rendered into the body (or the fullscreen element), since the editor clips its content.
  */
-const TurtleWindow = observer(({ screen, openAt: requestedOpenAt }: Props) => {
+const TurtleWindow = observer(({ screen }: Props) => {
     const nodeRef = useRef<HTMLDivElement>(null);
     const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
-    // Later pointer presses must not move the open window.
-    const [openAt] = useState(requestedOpenAt);
     const viewStore = useStore('viewStore');
     const container = portalContainer(anchor, viewStore.fullscreenTargetId);
     const position = useMemo(
-        () => anchor && toContainer(openingPoint(anchor, openAt), container),
-        [anchor, openAt, container]
+        () => anchor && toContainer(openingPoint(anchor), container),
+        [anchor, container]
     );
     const [shiftX, setShiftX] = useState(0);
 
@@ -101,7 +107,7 @@ const TurtleWindow = observer(({ screen, openAt: requestedOpenAt }: Props) => {
                         cancel="button"
                     >
                         <div
-                            className={clsx(styles.window, openAt && styles.underPointer)}
+                            className={styles.window}
                             ref={nodeRef}
                             style={{ left: position.left + shiftX, top: position.top }}
                         >

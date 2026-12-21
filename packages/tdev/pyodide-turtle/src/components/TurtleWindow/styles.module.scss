@@ -1,7 +1,7 @@
 .window {
     position: absolute;
-    /* Opens left of the anchor's right edge; react-draggable moves it with transform. */
-    translate: -100% 0.5rem;
+    /* Opens left of its position, see openingPoint(); react-draggable moves it with transform. */
+    translate: -100% 0;
     z-index: calc(var(--ifm-z-index-fixed) + 1);
     /*
      * An absolutely positioned box only gets the space right of its anchor, which would shrink
@@ -13,11 +13,6 @@
     border: 2px solid var(--ifm-color-primary);
     border-radius: var(--ifm-global-radius);
     box-shadow: var(--ifm-global-shadow-tl);
-
-    /* The pointer lands on the title, left of the buttons, so the window can be dragged right away. */
-    &.underPointer {
-        translate: calc(-100% + 9rem) -1rem;
-    }
 }
 
 .header {
