@@ -13,6 +13,11 @@
     border: 2px solid var(--ifm-color-primary);
     border-radius: var(--ifm-global-radius);
     box-shadow: var(--ifm-global-shadow-tl);
+
+    /* The pointer lands on the title, left of the buttons, so the window can be dragged right away. */
+    &.underPointer {
+        translate: calc(-100% + 9rem) -1rem;
+    }
 }
 
 .header {
