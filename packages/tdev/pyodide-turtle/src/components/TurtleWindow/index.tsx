@@ -1,5 +1,6 @@
 import { mdiClose } from '@mdi/js';
 import Button from '@tdev-components/documents/CodeEditor/Button';
+import { useStore } from '@tdev-hooks/useStore';
 import { observer } from 'mobx-react-lite';
 import { useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,20 +14,44 @@ interface Props {
     screen: Screen;
 }
 
-/** Page coordinates of the anchor's top right corner, where the window opens. */
-const anchorPosition = (anchor: HTMLElement) => {
+/**
+ * The element to render the window into: the browser only shows the fullscreen element,
+ * so the window must be inside it while the editor is in fullscreen mode.
+ */
+const portalContainer = (anchor: HTMLElement | null, fullscreenTargetId: string | null): HTMLElement => {
+    if (!anchor || !fullscreenTargetId) {
+        return document.body;
+    }
+    const fullscreenElement = document.getElementById(fullscreenTargetId);
+    if (fullscreenElement?.contains(anchor)) {
+        return fullscreenElement;
+    }
+    return document.body;
+};
+
+/** Coordinates of the anchor's top right corner within the container, where the window opens. */
+const anchorPosition = (anchor: HTMLElement, container: HTMLElement) => {
     const bounds = anchor.getBoundingClientRect();
-    return { left: bounds.right + window.scrollX, top: bounds.top + window.scrollY };
+    if (container === document.body) {
+        return { left: bounds.right + window.scrollX, top: bounds.top + window.scrollY };
+    }
+    const origin = container.getBoundingClientRect();
+    return {
+        left: bounds.right - origin.left + container.scrollLeft,
+        top: bounds.top - origin.top + container.scrollTop
+    };
 };
 
 /**
  * A floating window that can be moved by its title bar, as Brython's turtle output.
- * It is rendered into the body, since the editor clips its content.
+ * It is rendered into the body (or the fullscreen element), since the editor clips its content.
  */
 const TurtleWindow = observer(({ screen }: Props) => {
     const nodeRef = useRef<HTMLDivElement>(null);
     const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
-    const position = useMemo(() => anchor && anchorPosition(anchor), [anchor]);
+    const viewStore = useStore('viewStore');
+    const container = portalContainer(anchor, viewStore.fullscreenTargetId);
+    const position = useMemo(() => anchor && anchorPosition(anchor, container), [anchor, container]);
     const handleClose = () => screen.close();
     return (
         <div ref={setAnchor}>
@@ -52,7 +77,7 @@ const TurtleWindow = observer(({ screen }: Props) => {
                             <TurtleCanvas screen={screen} />
                         </div>
                     </Draggable>,
-                    document.body
+                    container
                 )}
         </div>
     );
