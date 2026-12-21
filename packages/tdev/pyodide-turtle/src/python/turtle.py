@@ -20,8 +20,8 @@ __all__ = [
     # Screen functions
     'addshape', 'bgcolor', 'bye', 'clearscreen', 'colormode', 'delay', 'done', 'exitonclick',
     'getshapes', 'listen', 'mainloop', 'mode', 'numinput', 'onkey', 'onkeypress', 'onkeyrelease',
-    'onscreenclick', 'ontimer', 'parallel', 'register_shape', 'resetscreen', 'screensize', 'set_defaults',
-    'setup', 'sync', 'textinput', 'title', 'tracer', 'turtles', 'update', 'window_height', 'window_width',
+    'onscreenclick', 'ontimer', 'register_shape', 'resetscreen', 'screensize', 'set_defaults', 'setup',
+    'textinput', 'title', 'tracer', 'turtles', 'update', 'window_height', 'window_width',
     # Turtle functions
     'back', 'backward', 'begin_fill', 'bk', 'circle', 'clear', 'clearstamp', 'clearstamps', 'clone',
     'color', 'degrees', 'distance', 'dot', 'down', 'end_fill', 'fd', 'fillcolor', 'filling', 'forward',
@@ -33,7 +33,7 @@ __all__ = [
 ]
 
 _DEFAULT_SIZE = (500, 500)
-# The worker may run this far ahead of the animation on the page, see Screen._sleep_until().
+# The worker may run this far ahead of the animation on the page, see Screen._wait().
 _ANIMATION_LEAD = 0.1
 # Time per animation step on top of delay(). CPython's would be about 5 ms, but its animation felt
 # too fast on the page: with 35 ms, speed(1) draws forward(100) in about 1.4 s.
@@ -146,10 +146,6 @@ class _Screen:
         self._channel = _create_channel()
         self._width, self._height = _DEFAULT_SIZE
         self._title = 'Python Turtle Graphics'
-        self._parallel = True
-        # When the page ends each turtle's commands and those that wait for all, see _send().
-        self._turtle_ends = {}
-        self._shared_end = 0
         self._epoch = 0
         self._reset_state()
         self._send({'type': 'reset'})
@@ -230,17 +226,6 @@ class _Screen:
         self._channel.set_auto_flush(self._tracer > 0)
         if self._tracer > 0:
             self.update()
-
-    def parallel(self, flag=None):
-        """parallel(False) animates one turtle after another, as CPython; by default they move together."""
-        if flag is None:
-            return self._parallel
-        self._parallel = bool(flag)
-        self._send_screen()
-
-    def sync(self):
-        """Lets every turtle wait until all turtles finished their moves so far."""
-        self._send({'type': 'sync'})
 
     def delay(self, delay=None):
         if delay is None:
@@ -329,39 +314,19 @@ class _Screen:
     # --- Internals used by the turtles --------------------------------------------------------
 
     def _send(self, command):
-        """
-        Sends a command, scheduled as the page does in Animation.ts: in parallel mode a turtle's command
-        starts after that turtle's earlier ones, any other command after all earlier ones. The script
-        waits before an animated command until shortly before it starts, so it stays close to the page.
-        It also waits for the end, as CPython does, unless other turtles may move meanwhile.
-        """
-        turtle = command.get('turtle') if self._parallel else None
-        duration = command.get('duration', 0) / 1000
-        if duration > 0:
-            self._sleep_until(self._end_before(turtle))
-        end = max(time.perf_counter(), self._end_before(turtle)) + duration
-        if turtle is None:
-            self._shared_end = end
-            self._turtle_ends.clear()
-        else:
-            self._turtle_ends[turtle] = end
         self._channel.push(json.dumps(command))
-        if duration == 0:
-            return
-        if self._parallel and len(self._turtles) > 1:
-            # The channel sends on its own only every few ms, so a move before input() would wait.
-            self._channel.flush()
-        else:
-            self._sleep_until(end)
 
-    def _end_before(self, turtle):
-        if turtle is None:
-            return max([self._shared_end, *self._turtle_ends.values()])
-        return max(self._shared_end, self._turtle_ends.get(turtle, 0))
+    def _send_animated(self, command):
+        """Sends a command and waits so that the worker stays close to the animation on the page."""
+        self._send(command)
+        if command['duration'] > 0:
+            self._wait(command['duration'] / 1000)
 
-    def _sleep_until(self, moment):
-        """Sleeps until the script is no more than _ANIMATION_LEAD seconds ahead of the page."""
-        ahead = moment - time.perf_counter() - _ANIMATION_LEAD
+    def _wait(self, duration):
+        """Sleeps once the script is more than _ANIMATION_LEAD seconds ahead of the page."""
+        now = time.perf_counter()
+        self._animation_end = max(self._animation_end, now) + duration
+        ahead = self._animation_end - now - _ANIMATION_LEAD
         if ahead > 0:
             self._channel.flush()
             time.sleep(ahead)
@@ -411,6 +376,7 @@ class _Screen:
         self._colormode = 1.0
         self._tracer = 1
         self._delay = 10
+        self._animation_end = 0
         self._click_handlers = {}
         self._key_press_handlers = {}
         self._key_release_handlers = {}
@@ -431,7 +397,6 @@ class _Screen:
             'height': self._height,
             'background': self._background_css,
             'title': self._title,
-            'parallel': self._parallel,
         })
 
     def _dimension(self, value):
@@ -537,7 +502,7 @@ class Turtle:
         self._shape = shape
         self._initialize_state()
         self._send_sprite()
-        self._send_pose()
+        self._send_pose(0)
 
     # --- Movement -----------------------------------------------------------------------------
 
@@ -708,7 +673,6 @@ class Turtle:
         if len(self._fill_points) > 2:
             self.screen._send({
                 'type': 'fill',
-                'turtle': self._id,
                 'fill': self._fill_id,
                 'points': self._fill_points,
                 'color': self._css(self._fillcolor),
@@ -757,7 +721,7 @@ class Turtle:
     def clearstamp(self, stampid):
         if stampid in self._stamps:
             self._stamps.remove(stampid)
-            self.screen._send({'type': 'clearStamp', 'turtle': self._id, 'stamp': stampid})
+            self.screen._send({'type': 'clearStamp', 'stamp': stampid})
 
     def clearstamps(self, n=None):
         stamps = self._stamps if n is None else self._stamps[:n] if n >= 0 else self._stamps[n:]
@@ -774,7 +738,7 @@ class Turtle:
         self.clear()
         self._initialize_state()
         self._send_sprite()
-        self._send_pose()
+        self._send_pose(0)
 
     # --- Appearance ---------------------------------------------------------------------------
 
@@ -829,7 +793,7 @@ class Turtle:
         twin._x, twin._y, twin._heading = self._x, self._y, self._heading
         twin._visible = self._visible
         twin._send_sprite()
-        twin._send_pose()
+        twin._send_pose(0)
         return twin
 
     def getscreen(self):
@@ -876,7 +840,7 @@ class Turtle:
         self._x, self._y = x, y
         if self._fill_points is not None:
             self._fill_points.append([x, y])
-        self.screen._send(command)
+        self.screen._send_animated(command)
 
     def _rotate(self, degrees, animated=True):
         self._ensure_on_screen()
@@ -885,14 +849,14 @@ class Turtle:
         if animated and self._visible and self.screen._is_animated(self._speed):
             steps = 1 + int(abs(degrees) / (3 * self._speed))
             duration = steps * self.screen._hop_ms()
-        self.screen._send(
+        self.screen._send_animated(
             {'type': 'turn', 'turtle': self._id, 'heading': self._heading, 'delta': degrees, 'duration': duration}
         )
 
-    def _send_pose(self):
-        self.screen._send({'type': 'move', 'turtle': self._id, 'x': self._x, 'y': self._y, 'duration': 0})
+    def _send_pose(self, duration):
+        self.screen._send({'type': 'move', 'turtle': self._id, 'x': self._x, 'y': self._y, 'duration': duration})
         self.screen._send(
-            {'type': 'turn', 'turtle': self._id, 'heading': self._heading, 'delta': 0, 'duration': 0}
+            {'type': 'turn', 'turtle': self._id, 'heading': self._heading, 'delta': 0, 'duration': duration}
         )
 
     def _send_sprite(self):
@@ -920,7 +884,7 @@ class Turtle:
             return
         self._register()
         self._send_sprite()
-        self._send_pose()
+        self._send_pose(0)
 
     def _handles_click(self, x, y, button):
         handlers = self._click_handlers.get(button)
@@ -976,8 +940,7 @@ def _turtle_function(name):
 for _name in (
     'addshape', 'bgcolor', 'bye', 'clearscreen', 'colormode', 'delay', 'done', 'exitonclick', 'getshapes',
     'listen', 'mainloop', 'mode', 'numinput', 'onkey', 'onkeypress', 'onkeyrelease', 'onscreenclick',
-    'ontimer', 'parallel', 'register_shape', 'resetscreen', 'screensize', 'setup', 'sync', 'textinput',
-    'title', 'tracer',
+    'ontimer', 'register_shape', 'resetscreen', 'screensize', 'setup', 'textinput', 'title', 'tracer',
     'turtles', 'update', 'window_height', 'window_width',
 ):
     globals()[_name] = _screen_function(_name)

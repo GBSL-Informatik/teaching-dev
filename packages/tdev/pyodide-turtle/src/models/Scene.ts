@@ -51,12 +51,9 @@ export default class Scene {
     height = 500;
     background = 'transparent';
     title = '';
-    /** Whether the turtles move at the same time, see TurtleCommand. */
-    parallel = true;
     items: SceneItem[] = [];
     readonly sprites = new Map<number, Sprite>();
-    /** The moves and turns being animated, by turtle. */
-    readonly previews = new Map<number, Preview>();
+    preview?: Preview;
     revision = 0;
 
     apply(command: TurtleCommand) {
@@ -98,7 +95,6 @@ export default class Scene {
                 this.removeItems((item) => item.turtle === command.turtle);
                 break;
             case 'focus':
-            case 'sync':
                 break;
         }
     }
@@ -108,26 +104,25 @@ export default class Scene {
         const sprite = this.sprite(command.turtle);
         if (command.type === 'turn') {
             const heading = command.heading - command.delta * (1 - progress);
-            this.previews.set(command.turtle, { turtle: command.turtle, x: sprite.x, y: sprite.y, heading });
+            this.preview = { turtle: command.turtle, x: sprite.x, y: sprite.y, heading };
             return;
         }
         const x = sprite.x + (command.x - sprite.x) * progress;
         const y = sprite.y + (command.y - sprite.y) * progress;
-        const preview: Preview = { turtle: command.turtle, x, y, heading: sprite.heading };
+        this.preview = { turtle: command.turtle, x, y, heading: sprite.heading };
         if (command.line) {
-            preview.line = { from: [sprite.x, sprite.y], to: [x, y], style: command.line };
+            this.preview.line = { from: [sprite.x, sprite.y], to: [x, y], style: command.line };
         }
-        this.previews.set(command.turtle, preview);
     }
 
-    hidePreviews() {
-        this.previews.clear();
+    hidePreview() {
+        this.preview = undefined;
     }
 
     private reset() {
         this.items = [];
         this.sprites.clear();
-        this.previews.clear();
+        this.preview = undefined;
         this.revision += 1;
     }
 
@@ -136,7 +131,6 @@ export default class Scene {
         this.height = command.height;
         this.background = command.background;
         this.title = command.title;
-        this.parallel = command.parallel;
         this.revision += 1;
     }
 
