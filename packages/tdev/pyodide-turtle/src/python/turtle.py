@@ -41,8 +41,8 @@ _DEFAULT_SIZE = (500, 500)
 # The worker may run this far ahead of the animation on the page, see Screen._wait().
 _ANIMATION_LEAD = 0.1
 # Time per animation step on top of delay(). CPython's would be about 5 ms, but its animation felt
-# too fast on the page: with 35 ms, speed(1) draws forward(100) in about 1.4 s.
-_STEP_MS = 35
+# too fast on the page: with 12.5 ms, speed(1) draws forward(100) in about 0.7 s.
+_STEP_MS = 12.5
 _SPEEDS = {'fastest': 0, 'fast': 10, 'normal': 6, 'slow': 3, 'slowest': 1}
 _KEYSYMS = {
     'ArrowUp': 'Up', 'ArrowDown': 'Down', 'ArrowLeft': 'Left', 'ArrowRight': 'Right', ' ': 'space',
@@ -131,7 +131,10 @@ def _speed_value(speed):
         if speed not in _SPEEDS:
             raise TurtleGraphicsError(f'Unknown speed: {speed!r}')
         return _SPEEDS[speed]
-    if 0.5 < speed < 10.5:
+    if 0 < speed < 1:
+        # Unlike CPython, fractions slow the turtle down further: speed(0.5) takes twice as long as speed(1).
+        return speed
+    if 1 <= speed < 10.5:
         return int(round(speed))
     return 0
 

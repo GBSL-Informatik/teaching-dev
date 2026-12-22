@@ -184,6 +184,8 @@ for i in range(120):
 : Kompatibilität mit Brython: entspricht `screensize()`.
 Farben
 : Neben Tk-Namen wie `'light blue'`, Hex-Werten und Tupeln gemäss `colormode()` sind auch CSS-Farben wie `'rgb(255, 217, 0)'` erlaubt. Tk-Namen mit Ziffern wie `'gray50'` kennt der Browser nicht.
+`speed(speed)`
+: Werte zwischen `0` und `1` verlangsamen die Turtle weiter: `speed(0.5)` braucht doppelt so lange wie `speed(1)`. In CPython zeichnet `speed(0.5)` ohne Animation wie `speed(0)`.
 `done()`, `mainloop()`
 : Zeigen alles an, was mit `tracer(0)` noch nicht angezeigt wurde. Ereignis-Handler bleiben auch ohne diese Aufrufe aktiv.
 Ereignisse
