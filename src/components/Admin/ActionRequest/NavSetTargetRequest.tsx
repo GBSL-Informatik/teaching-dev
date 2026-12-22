@@ -32,7 +32,7 @@ const NavSetTargetRequest = observer((props: Props) => {
                 onClick={() => {
                     setIsLoading(true);
                     socketStore
-                        .requestNavigation([studentGroup.id], [], {
+                        .requestAction([studentGroup.id], [], {
                             type: 'nav-target',
                             target: location.pathname
                         })

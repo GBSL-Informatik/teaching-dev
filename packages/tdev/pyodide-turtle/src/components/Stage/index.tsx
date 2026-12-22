@@ -8,6 +8,7 @@ import { useEffect, useId } from 'react';
 import turtleExtension from '../../../client';
 import Actions from '../Actions';
 import TurtleCanvas from '../TurtleCanvas';
+import Legend from './Legend';
 import SharePanel from './SharePanel';
 import StreamSwitch from './StreamSwitch';
 import styles from './styles.module.scss';
@@ -42,6 +43,7 @@ const Stage = observer(({ id }: Props) => {
                 {isOnline && <StreamSwitch session={session} />}
                 {isOnline && <SharePanel session={session} />}
             </div>
+            <Legend screen={screen} />
             <div className={styles.canvas}>
                 <TurtleCanvas screen={screen} fill={isFullscreen} />
             </div>

@@ -5,6 +5,7 @@ import { useStore } from '@tdev-hooks/useStore';
 import { observer } from 'mobx-react-lite';
 import { useState } from 'react';
 import type Session from '../../../models/Session';
+import ScreenControls from '../ScreenControls';
 import GroupToggle from './GroupToggle';
 import styles from './styles.module.scss';
 
@@ -38,6 +39,7 @@ const SharePanel = observer(({ session }: Props) => {
                 title="Auswählen, welche Gruppen auf dieser Leinwand zeichnen dürfen"
                 onClick={handleToggle}
             />
+            <ScreenControls session={session} />
             {isShared && !session.isReceiving && (
                 <span className={styles.warning} role="status">
                     Keine Verbindung: Zeichnungen kommen nicht an

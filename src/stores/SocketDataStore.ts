@@ -254,12 +254,13 @@ export class SocketDataStore extends iStore<'ping'> {
     }
 
     @action
-    requestNavigation(roomIds: string[], userIds: string[], action: Action['action']) {
-        if (!this.root.userStore.current?.hasElevatedAccess) {
+    requestAction(roomIds: string[], userIds: string[], action: Action['action']) {
+        const socket = this.connectedSocket;
+        if (!socket || !this.root.userStore.current?.hasElevatedAccess) {
             return Promise.resolve(false);
         }
         return new Promise((resolve) => {
-            this.connectedSocket?.emit(IoClientEvent.ACTION, { roomIds, userIds, action }, (ok) => {
+            socket.emit(IoClientEvent.ACTION, { roomIds, userIds, action }, (ok) => {
                 resolve(ok);
             });
         });
@@ -267,7 +268,7 @@ export class SocketDataStore extends iStore<'ping'> {
 
     @action
     requestReload(roomIds: string[], userIds: string[]) {
-        return this.requestNavigation(roomIds || [], userIds || [], { type: 'nav-reload' });
+        return this.requestAction(roomIds || [], userIds || [], { type: 'nav-reload' });
     }
 
     @action

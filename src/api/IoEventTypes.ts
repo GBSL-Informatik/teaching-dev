@@ -99,17 +99,16 @@ export type Notification =
     | NotificationDeletedRecord
     | NotificationChangedDocument;
 
-interface ActionNavigationReload {
-    type: 'nav-reload';
-}
-interface ActionNavigationTarget {
-    type: 'nav-target';
-    target: string;
+/**
+ * Packages add their actions by augmenting this interface and react to `socketStore.actionRequest`.
+ * The server only delegates an action and never checks its content.
+ */
+export interface ActionMap {
+    ['nav-reload']: { type: 'nav-reload' };
+    ['nav-target']: { type: 'nav-target'; target: string };
 }
 
-// actions can be extended client side - the server only delegates the action, but the
-// content of the action is never checked by the server
-export type Actions = ActionNavigationReload | ActionNavigationTarget;
+export type Actions = ActionMap[keyof ActionMap];
 
 export interface Action<T = Actions> {
     action: T;

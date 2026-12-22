@@ -9,6 +9,7 @@ import type TurtleStore from '../stores/TurtleStore';
 import type { StreamMessage } from '../streaming/messages';
 import Drawing from './Drawing';
 import RemoteDrawing from './RemoteDrawing';
+import type Scene from './Scene';
 
 /** The turtle screen of one editor: receives the drawing, animates it and passes on events. */
 export default class Screen {
@@ -22,6 +23,10 @@ export default class Screen {
     private frameRequest?: number;
     @observable accessor editorId: string | undefined = undefined;
     @observable accessor isWindowOpen = false;
+    /** Keeps the drawings as they are: nothing is drawn or cleared. */
+    @observable accessor isFrozen = false;
+    /** The person whose drawing stands out from the others. */
+    @observable accessor highlightedUserId: string | undefined = undefined;
     @observable accessor width = this.drawing.scene.width;
     @observable accessor height = this.drawing.scene.height;
     @observable accessor title = this.drawing.scene.title;
@@ -50,6 +55,9 @@ export default class Screen {
 
     @action
     receive(editorId: string, frame: TurtleFrame) {
+        if (this.isFrozen) {
+            return;
+        }
         if (frame.restart) {
             this.stopPreviousEditor(editorId);
             this.restart(editorId);
@@ -62,10 +70,36 @@ export default class Screen {
     /** Draws the message of another person. Their screen size, background and focus() do not affect this screen. */
     @action
     receiveRemote(userId: string, message: StreamMessage) {
+        if (this.isFrozen) {
+            return;
+        }
         const drawing = this.remoteDrawings.get(userId) ?? new RemoteDrawing(userId);
         this.remoteDrawings.set(userId, drawing);
         drawing.receive(message);
         this.requestFrame();
+    }
+
+    /** Programs that ran in the meantime missed commands: they appear again from their next start on. */
+    @action
+    setFrozen(isFrozen: boolean) {
+        this.isFrozen = isFrozen;
+        this.drawings.forEach((drawing) => drawing.interrupt());
+        this.requestFrame();
+    }
+
+    @action
+    toggleHighlight(userId: string) {
+        this.highlightedUserId = this.highlightedUserId === userId ? undefined : userId;
+        this.requestFrame();
+    }
+
+    /** Clears all drawings; running programs go on drawing. */
+    wipe() {
+        this.wipeDrawings(this.drawings);
+    }
+
+    wipeOwn() {
+        this.wipeDrawings([this.drawing]);
     }
 
     @action
@@ -76,7 +110,7 @@ export default class Screen {
 
     attachRenderer(renderer: CanvasRenderer): () => void {
         this.renderers.add(renderer);
-        renderer.draw(this.picture);
+        renderer.draw(this.picture, this.highlightedScene);
         return () => {
             this.renderers.delete(renderer);
         };
@@ -144,6 +178,11 @@ export default class Screen {
         return [this.drawing, ...this.remoteDrawings.values()];
     }
 
+    private get highlightedScene(): Scene | undefined {
+        const drawing = this.highlightedUserId && this.remoteDrawings.get(this.highlightedUserId);
+        return drawing && !drawing.isEmpty ? drawing.scene : undefined;
+    }
+
     private get fileName(): string {
         return (this.title || 'turtle').replace(/[^\w-]+/g, '_');
     }
@@ -162,6 +201,17 @@ export default class Screen {
         if (this.store.showsWindow(this.id)) {
             this.store.closeOtherWindows(this);
         }
+    }
+
+    @action
+    private wipeDrawings(drawings: Drawing[]) {
+        if (this.isFrozen) {
+            return;
+        }
+        drawings.forEach((drawing) => drawing.wipe());
+        // Wiping applies queued commands at once, which may include the screen size.
+        this.syncScreen();
+        this.requestFrame();
     }
 
     private emit(event: TurtleEvent) {
@@ -183,7 +233,7 @@ export default class Screen {
             this.syncScreen();
         }
         for (const renderer of this.renderers) {
-            renderer.draw(this.picture);
+            renderer.draw(this.picture, this.highlightedScene);
         }
         if (this.drawings.some((drawing) => drawing.isAnimating)) {
             this.requestFrame();

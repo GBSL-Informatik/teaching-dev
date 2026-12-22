@@ -3,6 +3,8 @@ import { createContext, drawBackground, drawOverlay } from './drawing';
 import type { Picture } from './Picture';
 import SceneCanvas from './SceneCanvas';
 
+const FADED_OPACITY = 0.15;
+
 /** Draws a picture onto a canvas: in every frame the finished items of each scene and its turtles on top. */
 export default class CanvasRenderer {
     readonly canvas: HTMLCanvasElement;
@@ -14,7 +16,8 @@ export default class CanvasRenderer {
         this.context = createContext(canvas);
     }
 
-    draw(picture: Picture) {
+    /** With a highlighted scene, the others are faded. */
+    draw(picture: Picture, highlighted?: Scene) {
         const scale = this.pixelScale(picture);
         this.resize(picture, scale);
         // The origin of the turtle coordinates is in the center.
@@ -24,6 +27,7 @@ export default class CanvasRenderer {
         this.context.setTransform(transform);
         drawBackground(this.context, picture);
         for (const scene of picture.scenes) {
+            this.context.globalAlpha = highlighted && scene !== highlighted ? FADED_OPACITY : 1;
             const sceneCanvas = this.sceneCanvas(scene);
             sceneCanvas.update(scene, this.canvas, transform);
             this.context.resetTransform();
@@ -31,6 +35,7 @@ export default class CanvasRenderer {
             this.context.setTransform(transform);
             drawOverlay(this.context, scene);
         }
+        this.context.globalAlpha = 1;
     }
 
     /** Canvas pixels per turtle unit, more than the display's resolution if the canvas is shown enlarged. */

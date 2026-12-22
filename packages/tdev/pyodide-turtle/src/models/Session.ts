@@ -20,17 +20,27 @@ export default class Session {
     readonly sharedGroupIds = observable.set<string>();
     /** Whether the API accepted to send the drawings of the shared groups. */
     @observable accessor isReceiving = false;
-    private readonly disposeSubscription: () => void;
+    private readonly disposers: (() => void)[];
 
     constructor(screen: Screen, root: RootStore) {
         this.screen = screen;
         this.root = root;
         this.sender = new StreamSender((data) => root.socketStore.publish({ topic: screen.id, data }));
-        this.disposeSubscription = reaction(
-            () => ({ socketId: root.socketStore.socketId, groupIds: [...this.sharedGroupIds] }),
-            ({ groupIds }) => this.updateSubscription(groupIds),
-            { equals: compareStructural }
-        );
+        this.disposers = [
+            reaction(
+                () => ({ socketId: root.socketStore.socketId, groupIds: [...this.sharedGroupIds] }),
+                ({ groupIds }) => this.updateSubscription(groupIds),
+                { equals: compareStructural }
+            ),
+            reaction(
+                () => root.socketStore.actionRequest,
+                (request) => {
+                    if (request?.type === 'turtle-clear' && request.screenId === screen.id) {
+                        this.clearDrawings();
+                    }
+                }
+            )
+        ];
     }
 
     @action
@@ -54,11 +64,34 @@ export default class Session {
         }
     }
 
+    /** Removes what the own programs drew, here and on the shared screens. */
+    clearOwn() {
+        this.screen.wipeOwn();
+        this.sender.clear();
+    }
+
+    /** Clears the page for everyone in the shared groups, also the screens of the students. */
+    clearForAll() {
+        this.clearDrawings();
+        void this.root.socketStore.requestAction([...this.sharedGroupIds], [], {
+            type: 'turtle-clear',
+            screenId: this.screen.id
+        });
+    }
+
     dispose() {
-        this.disposeSubscription();
+        this.disposers.forEach((dispose) => dispose());
         this.sender.stop();
         this.root.socketStore.unsubscribeTopic(this.screen.id);
         this.screen.removeRemoteDrawings();
+    }
+
+    private clearDrawings() {
+        this.screen.wipe();
+        if (this.isStreaming) {
+            // Drawings that are still waiting to be sent would appear on the cleared screens.
+            this.sender.clear();
+        }
     }
 
     @action

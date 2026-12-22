@@ -1,4 +1,4 @@
-import { mdiCast, mdiCastOff } from '@mdi/js';
+import { mdiCast, mdiCastOff, mdiEraser } from '@mdi/js';
 import Button from '@tdev-components/shared/Button';
 import { SIZE_S } from '@tdev-components/shared/iconSizes';
 import { useStore } from '@tdev-hooks/useStore';
@@ -31,6 +31,7 @@ const StreamSwitch = observer(({ session }: Props) => {
     const { isStreaming } = session;
 
     const handleClick = () => session.setStreaming(!isStreaming);
+    const handleClear = () => session.clearOwn();
     return (
         <>
             <Button
@@ -48,9 +49,18 @@ const StreamSwitch = observer(({ session }: Props) => {
                 onClick={handleClick}
             />
             {isStreaming && (
-                <span className={styles.status} role="status">
-                    {statusText(session.sender)}
-                </span>
+                <>
+                    <Button
+                        icon={mdiEraser}
+                        size={SIZE_S}
+                        color="red"
+                        title="Eigene Zeichnungen auf allen Leinwänden löschen"
+                        onClick={handleClear}
+                    />
+                    <span className={styles.status} role="status">
+                        {statusText(session.sender)}
+                    </span>
+                </>
             )}
         </>
     );
