@@ -50,7 +50,7 @@ export default class WorkerEventSession {
         }
         this.listening = true;
         try {
-            await this.context.sendMessageAndWait({
+            await this.context.sendAndWait({
                 type: 'event-subscriptions',
                 id: this.context.id,
                 executionId: this.context.executionId,
@@ -142,7 +142,7 @@ export default class WorkerEventSession {
         if (!this.opened) {
             return;
         }
-        await this.context.sendMessageAndWait({
+        await this.context.sendAndWait({
             type: 'event-subscriptions',
             id: this.context.id,
             executionId: this.context.executionId,

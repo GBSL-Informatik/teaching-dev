@@ -64,8 +64,8 @@ export class PyWorker {
                 clientId,
                 executionId,
                 packages,
-                postMessage: (message) => channel.post(message),
-                sendMessageAndWait: (message) => channel.sendAndWait(message),
+                post: (message) => channel.post(message),
+                sendAndWait: (message) => channel.sendAndWait(message),
                 getTime
             });
             return {
@@ -124,7 +124,7 @@ export class PyWorker {
             }
             restoreInput = configureInput(pyodide, { id, clientId, executionId });
             restoreShell = configureShell(pyodide, output.clear);
-            await execution.sendMessageAndWait({ type: 'execution-started', id, executionId });
+            await execution.sendAndWait({ type: 'execution-started', id, executionId });
             result = await pyodide.runPythonAsync(code, { globals, filename: fname });
             await webio.runAfterScript();
             return result === undefined ? '' : `${result}`;
@@ -159,7 +159,7 @@ export class PyWorker {
     private async preparePackages(pyodide: PyodideAPI, execution: Execution) {
         const output = captureOutput(pyodide, execution.id, {
             getTime: execution.getTime,
-            postMessage: (message) => {
+            post: (message) => {
                 if (message.type === 'error') {
                     console.error(message.message);
                 } else if (message.type === 'log') {

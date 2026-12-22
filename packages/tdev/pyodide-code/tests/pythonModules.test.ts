@@ -28,7 +28,7 @@ class Example:
 `
         });
         const session = createWorkerExtensions(
-            { id: 'editor', getTime: Date.now, postMessage: () => {}, sendMessageAndWait: async () => {} },
+            { id: 'editor', getTime: Date.now, post: () => {}, sendAndWait: async () => {} },
             [{ name: 'example', extension }],
             (extension, targetId) => ({ extension, targetId, executionId: 1 })
         );

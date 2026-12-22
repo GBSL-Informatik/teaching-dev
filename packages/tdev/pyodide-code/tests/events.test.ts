@@ -3,13 +3,13 @@ import { MAX_PENDING_EVENTS, type ExecutionEvent } from '../events';
 import WorkerEventSession from '../workers/WorkerEventSession';
 
 const createSession = () => {
-    const sendMessageAndWait = vi.fn();
+    const sendAndWait = vi.fn();
     const session = new WorkerEventSession(
-        { id: 'editor', executionId: 1, postMessage: vi.fn(), sendMessageAndWait, getTime: Date.now },
+        { id: 'editor', executionId: 1, post: vi.fn(), sendAndWait, getTime: Date.now },
         ['cookie_klicker']
     );
     const source = session.source('cookie_klicker', 'demo');
-    return { session, source, sendMessageAndWait };
+    return { session, source, sendAndWait };
 };
 
 const click: ExecutionEvent = {
@@ -56,7 +56,7 @@ describe('Pyodide event sessions', () => {
     });
 
     it('closes an idle receiver and discards queued events on stop', async () => {
-        const { session, source, sendMessageAndWait } = createSession();
+        const { session, source, sendAndWait } = createSession();
         await session.open(JSON.stringify([source]));
         const waiting = session.nextEvent();
         session.stop();
@@ -64,8 +64,8 @@ describe('Pyodide event sessions', () => {
         expect(session.deliver(click)).toBe('inactive');
         await session.close();
         await session.close();
-        expect(sendMessageAndWait).toHaveBeenCalledTimes(2);
-        expect(sendMessageAndWait.mock.lastCall?.[0].operation).toBe('close');
+        expect(sendAndWait).toHaveBeenCalledTimes(2);
+        expect(sendAndWait.mock.lastCall?.[0].operation).toBe('close');
         expect(() => session.source('cookie_klicker', 'demo')).toThrow('session has ended');
     });
 
@@ -83,8 +83,8 @@ describe('Pyodide event sessions', () => {
     });
 
     it('closes ingress after subscription failure', async () => {
-        const { session, source, sendMessageAndWait } = createSession();
-        sendMessageAndWait.mockRejectedValueOnce(new Error('source already owned'));
+        const { session, source, sendAndWait } = createSession();
+        sendAndWait.mockRejectedValueOnce(new Error('source already owned'));
         await expect(session.open(JSON.stringify([source]))).rejects.toThrow('source already owned');
         expect(session.deliver(click)).toBe('inactive');
         expect(await session.nextEvent()).toBeUndefined();

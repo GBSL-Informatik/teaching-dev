@@ -12,8 +12,8 @@ const pyodide = {} as PyodideAPI;
 const createContext = (overrides: Partial<Parameters<typeof createExtensions>[0]> = {}) => ({
     id: 'editor',
     getTime: Date.now,
-    postMessage: vi.fn(),
-    sendMessageAndWait: vi.fn(() => Promise.resolve()),
+    post: vi.fn(),
+    sendAndWait: vi.fn(() => Promise.resolve()),
     ...overrides
 });
 const createWorkerExtensions = (
@@ -48,7 +48,7 @@ describe('Pyodide worker extensions', () => {
         const delivery = new Promise<void>((resolve) => {
             acknowledge = resolve;
         });
-        const session = createWorkerExtensions(createContext({ sendMessageAndWait: () => delivery }), [
+        const session = createWorkerExtensions(createContext({ sendAndWait: () => delivery }), [
             {
                 name: 'example',
                 extension: defineWorkerExtension<number>((ctx) => {
@@ -75,7 +75,7 @@ describe('Pyodide worker extensions', () => {
         let context!: WorkerContext<number>;
         const failure = new Error('renderer failed');
         const session = createWorkerExtensions(
-            createContext({ sendMessageAndWait: () => Promise.reject(failure) }),
+            createContext({ sendAndWait: () => Promise.reject(failure) }),
             [
                 {
                     name: 'example',
@@ -92,19 +92,19 @@ describe('Pyodide worker extensions', () => {
     });
 
     it('adds transport metadata without confusing editor and target IDs', async () => {
-        const postMessage = vi.fn();
+        const post = vi.fn();
         const extension = defineWorkerExtension<number>((context) => ({
             clock: { update: () => context.send('target-clock', 42) }
         }));
         const session = createWorkerExtensions(
-            createContext({ id: 'source-editor', getTime: () => 123, postMessage }),
+            createContext({ id: 'source-editor', getTime: () => 123, post }),
             [{ name: 'example', extension }]
         );
         session.register(pyodide);
         const module = vi.mocked(registerJsModule).mock.lastCall?.[2] as { update: () => void };
         module.update();
         await session.finish();
-        expect(postMessage).toHaveBeenCalledWith({
+        expect(post).toHaveBeenCalledWith({
             type: 'extension',
             extension: 'example',
             id: 'source-editor',
@@ -144,8 +144,8 @@ describe('Pyodide worker extensions', () => {
 
     it('ignores messages sent after a later factory failed and the session finished', async () => {
         let context: WorkerContext<number>;
-        const postMessage = vi.fn();
-        const session = createWorkerExtensions(createContext({ postMessage }), [
+        const post = vi.fn();
+        const session = createWorkerExtensions(createContext({ post }), [
             {
                 name: 'first',
                 extension: defineWorkerExtension<number>((ctx) => {
@@ -164,6 +164,6 @@ describe('Pyodide worker extensions', () => {
         expect(() => session.register(pyodide)).toThrow('factory failed');
         await session.finish();
         context!.send('clock', 2);
-        expect(postMessage).toHaveBeenCalledTimes(1);
+        expect(post).toHaveBeenCalledTimes(1);
     });
 });

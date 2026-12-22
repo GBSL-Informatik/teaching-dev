@@ -4,13 +4,13 @@ import type { Context } from '../messages';
 export const captureOutput = (
     pyodide: PyodideAPI,
     id: string,
-    context: Pick<Context, 'postMessage' | 'getTime'>
+    context: Pick<Context, 'post' | 'getTime'>
 ) => {
     const stdout = createOutputWriter((message) =>
-        context.postMessage({ type: 'log', message, id, timeStamp: context.getTime() })
+        context.post({ type: 'log', message, id, timeStamp: context.getTime() })
     );
     const stderr = createOutputWriter((message) =>
-        context.postMessage({ type: 'error', message, id, timeStamp: context.getTime() })
+        context.post({ type: 'error', message, id, timeStamp: context.getTime() })
     );
     pyodide.setStdout(stdout);
     pyodide.setStderr(stderr);
@@ -32,7 +32,7 @@ export const captureOutput = (
         clear() {
             stdout.flush();
             stderr.flush();
-            context.postMessage({ type: 'clear', id, timeStamp: context.getTime() });
+            context.post({ type: 'clear', id, timeStamp: context.getTime() });
         }
     };
 };

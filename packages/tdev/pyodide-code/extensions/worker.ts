@@ -33,13 +33,13 @@ export const createWorkerExtensions = (
                     if (!isActive) {
                         return;
                     }
-                    context.postMessage(toMessage(targetId, payload));
+                    context.post(toMessage(targetId, payload));
                 },
                 sendAndWait: (targetId, payload) => {
                     if (!isActive) {
                         return Promise.reject(new Error('This Python extension execution has ended.'));
                     }
-                    return context.sendMessageAndWait(toMessage(targetId, payload));
+                    return context.sendAndWait(toMessage(targetId, payload));
                 },
                 onFinish: (callback) => {
                     finishCallbacks.push(callback);
