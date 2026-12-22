@@ -1,7 +1,12 @@
 import type { SiteConfig } from '@tdev/siteConfig/siteConfig';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { readExtensionDescriptor, resolveExtensions, type PluginOptions } from '../extensions/config';
+import {
+    readExtensionDescriptor,
+    resolveExtensions,
+    withDefaultExtensions,
+    type PluginOptions
+} from '../extensions/config';
 import { pyodideDocsOptions } from './configuration';
 
 export interface PyodideDocsOptions {
@@ -16,7 +21,14 @@ export const getExtensionRoots = (websiteDir: string): string[] => [
 ];
 
 export const createDocsSync = (siteConfig: SiteConfig) => {
-    const options = pyodideDocsOptions(siteConfig);
+    const { defaultExtensions, ...configured } = pyodideDocsOptions(siteConfig);
+    const options: PyodideDocsOptions = {
+        ...configured,
+        extensions: withDefaultExtensions(process.cwd(), {
+            extensions: configured.extensions,
+            defaultExtensions
+        })
+    };
     const configuredDirectories = (options.extensions ?? [])
         .filter((extension): extension is string => typeof extension === 'string')
         .map((directory) => path.resolve(directory));

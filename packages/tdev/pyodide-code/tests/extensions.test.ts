@@ -3,7 +3,12 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRegistrySource, resolveExtensions, type ExtensionConfig } from '../extensions/config';
+import {
+    createRegistrySource,
+    resolveExtensions,
+    withDefaultExtensions,
+    type ExtensionConfig
+} from '../extensions/config';
 import pyodidePlugin from '../plugin';
 
 const siteDir = path.resolve(import.meta.dirname, 'fixtures');
@@ -33,6 +38,30 @@ afterEach(() => {
         rmSync(directory, { recursive: true, force: true });
     }
     temporaryDirectories.length = 0;
+});
+
+describe('Default Pyodide extensions', () => {
+    const turtleDirectory = path.resolve(import.meta.dirname, '../../pyodide-turtle');
+
+    it('adds the turtle extension before the configured extensions', () => {
+        expect(withDefaultExtensions(siteDir, { extensions: [clock] })).toEqual([turtleDirectory, clock]);
+        expect(withDefaultExtensions(siteDir, {})).toEqual([turtleDirectory]);
+    });
+
+    it('skips a default extension the site configures itself', () => {
+        expect(withDefaultExtensions(siteDir, { extensions: [turtleDirectory] })).toEqual([turtleDirectory]);
+    });
+
+    it('lets a site replace a default extension with its own one of the same name', () => {
+        const ownTurtle = { ...clock, name: 'turtle' };
+        expect(withDefaultExtensions(siteDir, { extensions: [ownTurtle] })).toEqual([ownTurtle]);
+    });
+
+    it('adds no default extensions when they are turned off', () => {
+        expect(withDefaultExtensions(siteDir, { extensions: [clock], defaultExtensions: false })).toEqual([
+            clock
+        ]);
+    });
 });
 
 describe('Pyodide extension configuration', () => {

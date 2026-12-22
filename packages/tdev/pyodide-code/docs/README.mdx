@@ -164,6 +164,15 @@ Erweiterungen lassen sich als einzelner Ordner weitergeben. Voraussetzung ist da
 
 </Steps>
 
+### Plugin-Optionen
+
+`extensions`
+: Liste der Erweiterungen, als Ordner mit __extension.json__ oder als Objekt mit `name`, `worker` und `client`.
+: Standard: `[]`.
+`defaultExtensions`
+: Aktiviert die Erweiterungen, die Teaching Dev mitbringt: zurzeit [`turtle`](../pyodide-turtle/README.mdx). Ihr Python-Code läuft erst, wenn ein Programm das Modul importiert. Eine Erweiterung gleichen Namens in `extensions` ersetzt die mitgelieferte.
+: Standard: `true`.
+
 ### Eigene Erweiterungen weitergeben
 
 Jeder Erweiterungsordner enthält eine __extension.json__ mit den Einstiegspunkten:

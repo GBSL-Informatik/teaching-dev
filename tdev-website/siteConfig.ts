@@ -140,8 +140,7 @@ const getSiteConfig: SiteConfigProvider = () => {
                         path.join(__dirname, 'website/pyodide/clock'),
                         path.join(__dirname, 'website/pyodide/cookie-klicker'),
                         path.join(__dirname, 'website/pyodide/snowfall-game'),
-                        path.join(__dirname, 'website/pyodide/grid'),
-                        path.join(__dirname, '../packages/tdev/pyodide-turtle')
+                        path.join(__dirname, 'website/pyodide/grid')
                     ]
                 } satisfies PyodidePluginOptions
             ],

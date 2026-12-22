@@ -8,7 +8,8 @@ describe('Pyodide documentation configuration', () => {
     it('ignores unrelated Docusaurus shorthand plugins', () => {
         expect(pyodideDocsOptions({ plugins: ['content-pages'] })).toEqual({
             websiteDir: path.resolve('website'),
-            extensions: undefined
+            extensions: undefined,
+            defaultExtensions: false
         });
     });
 
@@ -19,7 +20,7 @@ describe('Pyodide documentation configuration', () => {
                 websiteDir: 'custom/website',
                 plugins: [['@tdev/pyodide-code/plugin', { extensions }]]
             })
-        ).toEqual({ websiteDir: path.resolve('custom/website'), extensions });
+        ).toEqual({ websiteDir: path.resolve('custom/website'), extensions, defaultExtensions: true });
     });
 
     it('recognizes a directly imported Pyodide plugin', () => {

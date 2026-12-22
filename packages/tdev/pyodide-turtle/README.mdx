@@ -12,15 +12,9 @@ Stellt das Python-Modul `turtle` für [pyodide-code](../pyodide-code/README.mdx)
 
 ## Einrichten
 
-Ergänze im Pyodide-Plugin der __siteConfig.ts__ die `extensions`-Liste und starte den Entwicklungsserver neu:
+Das Pyodide-Plugin aktiviert die Turtle-Erweiterung automatisch, es braucht keine Einrichtung. Jeder Code-Block mit `live_pyo`, der `turtle` importiert, zeichnet in ein Fenster neben dem Editor. Ein Programm ohne `import turtle` führt den Turtle-Code nicht aus.
 
-```ts
-extensions: [
-    path.join(__dirname, '../packages/tdev/pyodide-turtle')
-]
-```
-
-Danach zeichnet jeder Code-Block mit `live_pyo`, der `turtle` importiert, in ein Fenster neben dem Editor.
+Mit `defaultExtensions: false` in den [Plugin-Optionen](../pyodide-code/README.mdx#plugin-optionen) lässt sich die Erweiterung abschalten.
 
 ## Im Unterrichtsmaterial verwenden
 
