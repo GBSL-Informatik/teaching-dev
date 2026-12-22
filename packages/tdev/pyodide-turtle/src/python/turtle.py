@@ -866,7 +866,8 @@ class Turtle:
         self._heading = (self._heading + degrees) % 360
         duration = 0
         if animated and self._visible and self.screen._is_animated(self._speed):
-            steps = 1 + int(abs(degrees) / (3 * self._speed))
+            # CPython turns 3 degrees per step and speed unit; twice that keeps turns from dragging on the page.
+            steps = 1 + int(abs(degrees) / (6 * self._speed))
             duration = steps * self.screen._hop_ms()
         self.screen._send_animated(
             {'type': 'turn', 'turtle': self._id, 'heading': self._heading, 'delta': degrees, 'duration': duration}
