@@ -759,7 +759,7 @@ class Turtle:
     def dot(self, size=None, *color):
         if size is not None and not isinstance(size, (int, float)):
             color, size = (size,) + color, None
-        size = max(self._pensize + 4, 2 * self._pensize) if size is None else size
+        size = max(self._pensize + 4, 2 * self._pensize) if size is None else max(0, size)
         css = self._css(self.screen._color(color) if color else self._pencolor)
         self.screen._send({'type': 'dot', 'turtle': self._id, 'x': self._x, 'y': self._y, 'size': size,
                            'color': css})

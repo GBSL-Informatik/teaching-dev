@@ -1,6 +1,7 @@
 import type { TopicMessage } from '@tdev-api/IoEventTypes';
+import type StudentGroup from '@tdev-models/StudentGroup';
 import type { RootStore } from '@tdev-stores/rootStore';
-import { action, compareStructural, observable, reaction, runInAction } from 'mobx';
+import { action, compareStructural, computed, observable, reaction, runInAction } from 'mobx';
 import type { TurtleFrame } from '../../protocol';
 import { parseMessage } from '../streaming/parseMessage';
 import StreamSender from '../streaming/StreamSender';
@@ -17,9 +18,10 @@ export default class Session {
     /** Whether the own programs are streamed, from their next start on. */
     @observable accessor isStreaming = false;
     /** The student groups whose members may draw on this screen. */
-    readonly sharedGroupIds = observable.set<string>();
-    /** Whether the API accepted to send the drawings of the shared groups. */
-    @observable accessor isReceiving = false;
+    private readonly sharedGroupIds = observable.set<string>();
+    /** Whether the API sends the drawings of the shared groups. */
+    @observable accessor subscription: 'none' | 'pending' | 'active' | 'failed' = 'none';
+    private latestSubscription = 0;
     private readonly disposers: (() => void)[];
 
     constructor(screen: Screen, root: RootStore) {
@@ -28,7 +30,10 @@ export default class Session {
         this.sender = new StreamSender((data) => root.socketStore.publish({ topic: screen.id, data }));
         this.disposers = [
             reaction(
-                () => ({ socketId: root.socketStore.socketId, groupIds: [...this.sharedGroupIds] }),
+                () => ({
+                    socketId: root.socketStore.socketId,
+                    groupIds: this.sharedGroups.map((group) => group.id)
+                }),
                 ({ groupIds }) => this.updateSubscription(groupIds),
                 { equals: compareStructural }
             ),
@@ -41,6 +46,21 @@ export default class Session {
                 }
             )
         ];
+    }
+
+    /** Admins see all groups, but only present in those they are a member of. */
+    @computed
+    get shareableGroups(): StudentGroup[] {
+        const { userStore, studentGroupStore } = this.root;
+        const userId = userStore.current?.id;
+        return studentGroupStore.managedStudentGroups.filter(
+            (group) => !!userId && group.userIds.has(userId)
+        );
+    }
+
+    @computed
+    get sharedGroups(): StudentGroup[] {
+        return this.shareableGroups.filter((group) => this.sharedGroupIds.has(group.id));
     }
 
     @action
@@ -73,10 +93,14 @@ export default class Session {
     /** Clears the page for everyone in the shared groups, also the screens of the students. */
     clearForAll() {
         this.clearDrawings();
-        void this.root.socketStore.requestAction([...this.sharedGroupIds], [], {
-            type: 'turtle-clear',
-            screenId: this.screen.id
-        });
+        void this.root.socketStore.requestAction(
+            this.sharedGroups.map((group) => group.id),
+            [],
+            {
+                type: 'turtle-clear',
+                screenId: this.screen.id
+            }
+        );
     }
 
     dispose() {
@@ -97,21 +121,22 @@ export default class Session {
     @action
     private async updateSubscription(groupIds: string[]) {
         const { socketStore } = this.root;
-        this.isReceiving = false;
+        const subscription = ++this.latestSubscription;
         if (groupIds.length === 0) {
+            this.subscription = 'none';
             socketStore.unsubscribeTopic(this.screen.id);
             return;
         }
-        const { socketId } = socketStore;
+        this.subscription = 'pending';
         const isSubscribed = await socketStore.subscribeTopic(
             { topic: this.screen.id, groupIds },
             this.handleMessage
         );
-        const isOutdated =
-            socketId !== socketStore.socketId || !compareStructural(groupIds, [...this.sharedGroupIds]);
-        if (!isOutdated) {
-            runInAction(() => (this.isReceiving = isSubscribed));
-        }
+        runInAction(() => {
+            if (subscription === this.latestSubscription) {
+                this.subscription = isSubscribed ? 'active' : 'failed';
+            }
+        });
     }
 
     private readonly handleMessage = ({ userId, data }: TopicMessage) => {

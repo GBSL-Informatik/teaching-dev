@@ -11,9 +11,9 @@ interface Props {
 
 /** Freezes or clears a shared screen. */
 const ScreenControls = observer(({ session }: Props) => {
-    const { screen, sharedGroupIds } = session;
+    const { screen, sharedGroups } = session;
     const { isFrozen } = screen;
-    if (sharedGroupIds.size === 0 && screen.remoteDrawings.size === 0 && !isFrozen) {
+    if (sharedGroups.length === 0 && screen.remoteDrawings.size === 0 && !isFrozen) {
         return null;
     }
     const handleToggleFrozen = () => screen.setFrozen(!isFrozen);

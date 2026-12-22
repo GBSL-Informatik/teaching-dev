@@ -6,6 +6,11 @@
     gap: 0.25rem;
 }
 
+.group {
+    display: inline-flex;
+    gap: 0.125rem;
+}
+
 .warning {
     color: var(--ifm-color-danger);
     font-size: 0.875rem;

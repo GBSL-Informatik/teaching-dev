@@ -6,6 +6,8 @@ type Check = (value: unknown) => boolean;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null;
 const isNumber: Check = Number.isFinite;
+// The canvas throws for a circle with a negative radius.
+const isSize: Check = (value) => isNumber(value) && (value as number) >= 0;
 const isString: Check = (value) => typeof value === 'string';
 const isBoolean: Check = (value) => typeof value === 'boolean';
 const isOneOf =
@@ -51,7 +53,7 @@ const COMMAND_CHECKS: Record<TurtleCommand['type'], Check> = {
     turn: hasFields({ turtle: isNumber, heading: isNumber, delta: isNumber, duration: isNumber }),
     beginFill: hasFields({ turtle: isNumber, fill: isNumber }),
     fill: hasFields({ fill: isNumber, points: isPointList, color: isString }),
-    dot: hasFields({ ...position, size: isNumber, color: isString }),
+    dot: hasFields({ ...position, size: isSize, color: isString }),
     text: hasFields({
         ...position,
         text: isString,

@@ -18,6 +18,8 @@
 }
 
 .canvas {
+    /* The border follows the canvas, not a wider toolbar. */
+    align-self: flex-start;
     max-width: 100%;
     border: 1px solid var(--ifm-color-emphasis-400);
 }
@@ -29,6 +31,7 @@
     .canvas {
         display: flex;
         flex: 1 1 0;
+        align-self: stretch;
         align-items: center;
         justify-content: center;
         min-height: 0;

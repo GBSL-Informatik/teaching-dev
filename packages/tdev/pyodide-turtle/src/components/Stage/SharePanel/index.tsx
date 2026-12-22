@@ -16,15 +16,12 @@ interface Props {
 /** Lets teachers choose whose drawings their screen shows. Not a popup: it would be hidden in fullscreen. */
 const SharePanel = observer(({ session }: Props) => {
     const userStore = useStore('userStore');
-    const studentGroupStore = useStore('studentGroupStore');
     const [isOpen, setIsOpen] = useState(false);
-    const { current } = userStore;
-    if (!current?.hasElevatedAccess) {
+    if (!userStore.current?.hasElevatedAccess) {
         return null;
     }
-    const isShared = session.sharedGroupIds.size > 0;
-    // Admins see all groups, but only present in those they are a member of.
-    const groups = studentGroupStore.managedStudentGroups.filter((group) => group.userIds.has(current.id));
+    const groups = session.shareableGroups;
+    const isShared = session.sharedGroups.length > 0;
 
     const handleToggle = () => setIsOpen(!isOpen);
     return (
@@ -40,7 +37,7 @@ const SharePanel = observer(({ session }: Props) => {
                 onClick={handleToggle}
             />
             <ScreenControls session={session} />
-            {isShared && !session.isReceiving && (
+            {session.subscription === 'failed' && (
                 <span className={styles.warning} role="status">
                     Keine Verbindung: Zeichnungen kommen nicht an
                 </span>
