@@ -23,15 +23,12 @@ const createWorkerExtensions = (
     createExtensions(context, extensions, (extension, targetId) => ({ extension, targetId, executionId: 1 }));
 
 describe('Pyodide worker extensions', () => {
-    it('registers Python sources after the JavaScript bridges', async () => {
+    it('registers the JavaScript bridges and Python sources', async () => {
         const extension = defineWorkerExtension(() => ({ _bridge: {} }), { example: 'value = 42' });
         const session = createWorkerExtensions(createContext(), [{ name: 'example', extension }]);
         session.register(pyodide);
         expect(registerJsModule).toHaveBeenLastCalledWith(pyodide, '_bridge', {});
         expect(registerPythonModule).toHaveBeenLastCalledWith(pyodide, 'example', 'value = 42');
-        expect(vi.mocked(registerJsModule).mock.invocationCallOrder.at(-1)).toBeLessThan(
-            vi.mocked(registerPythonModule).mock.invocationCallOrder.at(-1)!
-        );
         await session.finish();
     });
 

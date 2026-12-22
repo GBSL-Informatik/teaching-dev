@@ -16,7 +16,6 @@ export const createWorkerExtensions = (
 
     const register = (pyodide: PyodideAPI) => {
         const moduleNames = new Set(['browser_input', 'webio']);
-        const pythonModules: [string, string][] = [];
         for (const { name, extension } of extensions) {
             const toMessage = (targetId: string, payload: unknown): ExtensionMessage => ({
                 type: 'extension',
@@ -57,11 +56,8 @@ export const createWorkerExtensions = (
                     throw new Error(`Duplicate or reserved Pyodide module: ${moduleName}`);
                 }
                 moduleNames.add(moduleName);
-                pythonModules.push([moduleName, source]);
+                registerPythonModule(pyodide, moduleName, source);
             }
-        }
-        for (const [name, source] of pythonModules) {
-            registerPythonModule(pyodide, name, source);
         }
     };
 

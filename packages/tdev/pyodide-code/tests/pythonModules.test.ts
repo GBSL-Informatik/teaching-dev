@@ -45,23 +45,48 @@ class Example:
         expect(pyodide.runPython('__import__("_test_grid_fresh").new_value')).toBe(2);
     });
 
+    it('runs a module only when it is imported', () => {
+        registerPythonModule(pyodide, '_test_grid_lazy', 'raise ValueError("ran on registration")');
+        // The package loader must not mistake a registered module for a missing package.
+        expect(
+            pyodide.runPython('__import__("importlib.util").util.find_spec("_test_grid_lazy") is not None')
+        ).toBe(true);
+        expect(() => pyodide.runPython('import _test_grid_lazy')).toThrow('ran on registration');
+    });
+
+    it('shows the source line of a registered module in tracebacks', () => {
+        registerPythonModule(pyodide, '_test_grid_traceback', 'def fail():\n    raise ValueError("boom")');
+        expect(() => pyodide.runPython('__import__("_test_grid_traceback").fail()')).toThrow(
+            'raise ValueError("boom")'
+        );
+    });
+
+    it('runs a module again on its first import after a new registration', () => {
+        registerPythonModule(pyodide, '_test_grid_counter', 'import builtins\nbuiltins._test_runs += 1');
+        pyodide.runPython('import builtins\nbuiltins._test_runs = 0');
+        pyodide.runPython('import _test_grid_counter\nimport _test_grid_counter');
+        registerPythonModule(pyodide, '_test_grid_counter', 'import builtins\nbuiltins._test_runs += 1');
+        pyodide.runPython('import _test_grid_counter');
+        expect(pyodide.runPython('builtins._test_runs')).toBe(2);
+    });
+
     it('removes failed modules and preserves their original initialization error', () => {
-        expect(() =>
-            registerPythonModule(pyodide, '_test_grid_failure', 'raise ValueError("initial failure")')
-        ).toThrow('initial failure');
+        registerPythonModule(pyodide, '_test_grid_failure', 'raise ValueError("initial failure")');
+        expect(() => pyodide.runPython('import _test_grid_failure')).toThrow('initial failure');
         expect(pyodide.runPython('"_test_grid_failure" in __import__("sys").modules')).toBe(false);
 
-        expect(() =>
-            registerPythonModule(
-                pyodide,
-                '_test_grid_failure',
-                `
+        registerPythonModule(
+            pyodide,
+            '_test_grid_failure',
+            `
 import sys
 del sys.modules[__name__]
 raise ValueError('original failure after removal')
 `
-            )
-        ).toThrow('original failure after removal');
+        );
+        expect(() => pyodide.runPython('import _test_grid_failure')).toThrow(
+            'original failure after removal'
+        );
     });
 });
 
