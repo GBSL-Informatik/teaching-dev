@@ -106,6 +106,9 @@ export default class Screen {
         this.animation.clear();
         this.scene.apply({ type: 'reset' });
         this.isWindowOpen = true;
+        if (this.store.showsWindow(this.id)) {
+            this.store.closeOtherWindows(this);
+        }
     }
 
     private emit(event: TurtleEvent) {

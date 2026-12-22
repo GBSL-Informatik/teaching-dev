@@ -47,9 +47,10 @@ export default class PyodideStore {
             navigator.serviceWorker.addEventListener('message', this.handleInputMessage);
             window.addEventListener('beforeunload', () => this.cancelAllCodeExecutions());
         }
-        // The output of code on a page the user left is no longer visible, so the code is stopped.
+        // Code must not run unseen: its output is gone once the user leaves the page or,
+        // as a teacher, switches to another user's documents.
         reaction(
-            () => viewStore.root.pageStore.currentPath,
+            () => [viewStore.root.pageStore.currentPath, viewStore.root.userStore.viewedUserId],
             () => this.stopAllExecutions()
         );
     }

@@ -24,7 +24,7 @@ const TurtleScreen = observer(({ id, floating, className }: Props) => {
     // Created by place(), so the first render shows the placeholder.
     const screen = store.screens.get(id);
 
-    useEffect(() => store.place(id), [store, id]);
+    useEffect(() => store.place(id, !!floating), [store, id, floating]);
 
     if (floating) {
         return screen?.isWindowOpen ? <TurtleWindow screen={screen} /> : null;

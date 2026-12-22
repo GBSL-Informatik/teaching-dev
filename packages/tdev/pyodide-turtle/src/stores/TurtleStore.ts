@@ -12,6 +12,8 @@ export default class TurtleStore {
      * Counted, since a page may place the same screen twice (e.g. fixed and floating).
      */
     private readonly placedScreens = observable.map<string, number>();
+    /** Screens placed as a floating window, see showsWindow(). */
+    private readonly floatingScreens = new Map<string, number>();
     /** Number of mounted components that show each screen, see retain(). */
     private readonly viewers = new Map<string, number>();
     /** The mounted editors by their id, to stop the code that drew on a screen when its window is closed. */
@@ -74,18 +76,33 @@ export default class TurtleStore {
         return this.placedScreens.has(id);
     }
 
+    /** Whether a screen is shown in a window: next to its editor, or placed as a floating window. */
+    showsWindow(id: string): boolean {
+        return !this.isPlaced(id) || this.floatingScreens.has(id);
+    }
+
     @action
-    place(id: string): () => void {
+    place(id: string, floating: boolean): () => void {
         this.ensureScreen(id);
-        this.placedScreens.set(id, (this.placedScreens.get(id) ?? 0) + 1);
+        const releasePlacement = increment(this.placedScreens, id);
+        const releaseFloating = floating ? increment(this.floatingScreens, id) : undefined;
         const release = this.retain(id);
         return action(() => {
             release();
-            const count = (this.placedScreens.get(id) ?? 1) - 1;
-            if (count > 0) {
-                this.placedScreens.set(id, count);
-            } else {
-                this.placedScreens.delete(id);
+            releaseFloating?.();
+            releasePlacement();
+        });
+    }
+
+    /**
+     * A page shows one turtle window at a time: closes the other open windows, which stops their code.
+     * Screens placed as part of the page keep drawing.
+     */
+    @action
+    closeOtherWindows(screen: Screen) {
+        this.screens.forEach((other) => {
+            if (other !== screen && other.isWindowOpen && this.showsWindow(other.id)) {
+                other.close();
             }
         });
     }
@@ -95,4 +112,17 @@ export default class TurtleStore {
         this.screens.get(id)?.dispose();
         this.screens.delete(id);
     }
+}
+
+/** Counts a key up and returns the function that counts it down again. */
+function increment(counts: Map<string, number>, id: string): () => void {
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+    return () => {
+        const count = (counts.get(id) ?? 1) - 1;
+        if (count > 0) {
+            counts.set(id, count);
+        } else {
+            counts.delete(id);
+        }
+    };
 }
