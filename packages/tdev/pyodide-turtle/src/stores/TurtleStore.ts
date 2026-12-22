@@ -1,6 +1,6 @@
 import type { ClientContext } from '@tdev/pyodide-code/extensions';
 import type PyodideCode from '@tdev/pyodide-code/models/PyodideCode';
-import { action, observable } from 'mobx';
+import { action, observable, reaction } from 'mobx';
 import Screen from '../models/Screen';
 
 /** Holds one turtle screen per editor, keyed by the editor's document root id. */
@@ -16,11 +16,16 @@ export default class TurtleStore {
     private readonly floatingScreens = new Map<string, number>();
     /** Number of mounted components that show each screen, see retain(). */
     private readonly viewers = new Map<string, number>();
-    /** The mounted editors by their id, to stop the code that drew on a screen when its window is closed. */
-    private readonly editors = new Map<string, PyodideCode>();
+    /** The mounted editors, to stop the code that drew on a screen. Counted, since a page may show one twice. */
+    private readonly editors = new Map<PyodideCode, number>();
 
     constructor(context: ClientContext) {
         this.context = context;
+        // A placed screen stays on the page when a teacher switches users: it must not show the previous user's drawing.
+        reaction(
+            () => context.root.userStore.viewedUserId,
+            () => this.clearScreens()
+        );
     }
 
     @action
@@ -36,18 +41,17 @@ export default class TurtleStore {
 
     /** Keeps the screen of an editor while the editor is shown, see retain(). */
     showEditor(code: PyodideCode): () => void {
-        this.editors.set(code.id, code);
+        const removeEditor = increment(this.editors, code);
         const release = this.retain(code.documentRootId);
         return () => {
-            if (this.editors.get(code.id) === code) {
-                this.editors.delete(code.id);
-            }
+            removeEditor();
             release();
         };
     }
 
     stopExecution(editorId: string) {
-        this.editors.get(editorId)?.stopExecution();
+        const editor = [...this.editors.keys()].find((code) => code.id === editorId);
+        editor?.stopExecution();
     }
 
     /**
@@ -108,6 +112,11 @@ export default class TurtleStore {
     }
 
     @action
+    private clearScreens() {
+        this.screens.forEach((screen) => screen.clear());
+    }
+
+    @action
     private release(id: string) {
         this.screens.get(id)?.dispose();
         this.screens.delete(id);
@@ -115,14 +124,14 @@ export default class TurtleStore {
 }
 
 /** Counts a key up and returns the function that counts it down again. */
-function increment(counts: Map<string, number>, id: string): () => void {
-    counts.set(id, (counts.get(id) ?? 0) + 1);
+function increment<Key>(counts: Map<Key, number>, key: Key): () => void {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
     return () => {
-        const count = (counts.get(id) ?? 1) - 1;
+        const count = (counts.get(key) ?? 1) - 1;
         if (count > 0) {
-            counts.set(id, count);
+            counts.set(key, count);
         } else {
-            counts.delete(id);
+            counts.delete(key);
         }
     };
 }

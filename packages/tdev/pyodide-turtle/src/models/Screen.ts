@@ -44,10 +44,11 @@ export default class Screen {
 
     @action
     receive(editorId: string, frame: TurtleFrame) {
-        this.editorId = editorId;
         if (frame.restart) {
+            this.stopPreviousEditor(editorId);
             this.restart();
         }
+        this.editorId = editorId;
         this.animation.enqueue(frame.commands);
         this.hasDrawing = true;
         this.requestFrame();
@@ -68,6 +69,16 @@ export default class Screen {
         if (this.editorId) {
             this.store.stopExecution(this.editorId);
         }
+    }
+
+    /** Removes the drawing, as if no code had drawn yet. */
+    @action
+    clear() {
+        this.dispose();
+        this.scene.apply({ type: 'reset' });
+        this.editorId = undefined;
+        this.hasDrawing = false;
+        this.isWindowOpen = false;
     }
 
     /** Stops the animation, once no component shows the screen anymore. */
@@ -100,6 +111,13 @@ export default class Screen {
 
     private get fileName(): string {
         return (this.scene.title || 'turtle').replace(/[^\w-]+/g, '_');
+    }
+
+    /** Editors of the same document root share this screen, e.g. the files of a directory: the newest code gets it. */
+    private stopPreviousEditor(editorId: string) {
+        if (this.editorId && this.editorId !== editorId) {
+            this.store.stopExecution(this.editorId);
+        }
     }
 
     private restart() {

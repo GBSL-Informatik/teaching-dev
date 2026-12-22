@@ -154,7 +154,7 @@ export default class PyodideStore {
         }
     }
 
-    /** Stops by id like PyodideCode.stopExecution(), without its remote action: followers navigate too. */
+    /** Stops by id, without the remote action of PyodideCode.stopExecution(): only this browser's view changed. */
     @action
     stopAllExecutions() {
         for (const id of [...this.executions.keys()]) {
@@ -177,7 +177,9 @@ export default class PyodideStore {
         this.cancellations.delete(executionId);
         this.executions.delete(id);
         this.runtimes.get(id)?.terminate();
-        this.runtimes.set(id, new PyodideRuntime());
+        this.runtimes.delete(id);
+        // One warm replacement for all editors: a stopped editor may never run again.
+        this.idleRuntime ??= new PyodideRuntime();
         this.retainedRuntimes.delete(id);
     }
 
