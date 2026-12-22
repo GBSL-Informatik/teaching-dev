@@ -1,6 +1,7 @@
 import { action, observable } from 'mobx';
 import { v4 as uuidv4 } from 'uuid';
 import type { TurtleCommand, TurtleFrame } from '../../protocol';
+import { dropErased, erasesDrawings } from './dropErased';
 import type { StreamMessage } from './messages';
 
 /** About 30 frames per second, e.g. with tracer(0) and update(). The API must allow 40 messages a second. */
@@ -48,9 +49,6 @@ const toFrame = (commands: TurtleCommand[]): Frame => {
     const rounded = roundNumbers(commands);
     return { commands: rounded, size: sizeOf(rounded) };
 };
-
-const lastResetIndex = (commands: TurtleCommand[]): number =>
-    commands.map((command) => command.type).lastIndexOf('reset');
 
 /**
  * Publishes what a program draws, one message at a time. A run is sent without a gap from its start, or not
@@ -111,20 +109,22 @@ export default class StreamSender {
         return this.pending.reduce((count, item) => count + (isFrame(item) ? item.commands.length : 0), 0);
     }
 
-    /**
-     * A reset, e.g. clearscreen() before each update(), wipes the drawing on the screens: what was drawn
-     * before is not sent, so the screens show the latest frame instead of falling behind.
-     */
+    /** Frames that erase drawings are merged with the waiting ones, so the screens do not fall behind. */
     private enqueue(commands: TurtleCommand[]) {
-        const resetIndex = lastResetIndex(commands);
-        if (resetIndex < 0) {
+        if (!erasesDrawings(commands)) {
             this.pending.push(toFrame(commands));
             return;
         }
-        // Screens draw a split frame only once its rest arrives.
-        const rest = this.isSplitting ? this.pending.slice(0, 1) : [];
-        const clears = this.pending.filter((item) => item === 'clear');
-        this.pending = [...rest, ...clears, toFrame(commands.slice(resetIndex))];
+        const start = this.firstMergeable;
+        const waiting = this.pending.slice(start).filter(isFrame);
+        const merged = waiting.flatMap((frame) => frame.commands).concat(commands);
+        this.pending = [...this.pending.slice(0, start), toFrame(dropErased(merged))];
+    }
+
+    /** The rest of a split frame is sent as it is, and a clear message must not move. */
+    private get firstMergeable(): number {
+        const afterLastClear = this.pending.lastIndexOf('clear') + 1;
+        return Math.max(afterLastClear, this.isSplitting ? 1 : 0);
     }
 
     private async sendPending() {
