@@ -20,14 +20,6 @@ const RunCode = observer(<T extends CodeType>(props: Props<T>) => {
     const isPreparing = code.isExecuting && (props.isPreparing ?? false);
     const executionIcon = isPreparing ? mdiDownloadNetwork : mdiLoading;
 
-    const handleClick = () => {
-        if (!props.onExecute) {
-            return;
-        }
-        code.triggerRemoteAction({ action: 'runCode' });
-        props.onExecute();
-    };
-
     return (
         <Button
             icon={code.isExecuting ? executionIcon : Play}
@@ -35,7 +27,7 @@ const RunCode = observer(<T extends CodeType>(props: Props<T>) => {
             color={isPreparing ? Color.Link : Color.Success}
             className={clsx(styles.runCode, code.meta.slim && styles.slim, isPreparing && styles.preparing)}
             iconSize={code.meta.slim ? '1.15em' : '1.6em'}
-            onClick={handleClick}
+            onClick={() => props.onExecute?.()}
             title={isPreparing ? `${code.title}: Python vorbereiten` : `${code.title} ausführen`}
         />
     );

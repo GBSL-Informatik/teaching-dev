@@ -8,7 +8,7 @@ describe('Pyodide documentation configuration', () => {
     it('ignores unrelated Docusaurus shorthand plugins', () => {
         expect(pyodideDocsOptions({ plugins: ['content-pages'] })).toEqual({
             websiteDir: path.resolve('website'),
-            extensions: undefined
+            pluginOptions: undefined
         });
     });
 
@@ -19,13 +19,14 @@ describe('Pyodide documentation configuration', () => {
                 websiteDir: 'custom/website',
                 plugins: [['@tdev/pyodide-code/plugin', { extensions }]]
             })
-        ).toEqual({ websiteDir: path.resolve('custom/website'), extensions });
+        ).toEqual({ websiteDir: path.resolve('custom/website'), pluginOptions: { extensions } });
     });
 
     it('recognizes a directly imported Pyodide plugin', () => {
         const extensions = ['./website/pyodide/clock'];
         expect(
-            pyodideDocsOptions({ plugins: [[pyodidePlugin as PluginModule, { extensions }]] }).extensions
+            pyodideDocsOptions({ plugins: [[pyodidePlugin as PluginModule, { extensions }]] }).pluginOptions
+                ?.extensions
         ).toBe(extensions);
     });
 
@@ -34,7 +35,7 @@ describe('Pyodide documentation configuration', () => {
         expect(
             pyodideDocsOptions({
                 plugins: ['content-pages', ['./packages/tdev/pyodide-code/plugin', { extensions }]]
-            }).extensions
+            }).pluginOptions?.extensions
         ).toBe(extensions);
     });
 });

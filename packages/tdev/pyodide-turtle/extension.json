@@ -1,0 +1,6 @@
+{
+    "name": "turtle",
+    "worker": "./worker.ts",
+    "client": "./client.ts",
+    "showcase": "./showcase"
+}

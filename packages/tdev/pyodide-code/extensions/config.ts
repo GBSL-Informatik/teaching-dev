@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export interface ExtensionConfig {
     name: string;
@@ -14,7 +15,41 @@ export interface ExtensionDescriptor extends ExtensionConfig {
 
 export interface PluginOptions {
     extensions?: (ExtensionConfig | string)[];
+    /** Adds the extensions that ship with Teaching Dev, such as turtle. Default: `true`. */
+    defaultExtensions?: boolean;
 }
+
+/** Extension folders next to this package; `updateTdev` copies all of packages/tdev to each site. */
+const DEFAULT_EXTENSION_DIRECTORIES = [
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../pyodide-turtle')
+];
+
+/**
+ * The site's extensions, preceded by the default extensions it does not configure itself.
+ * A configured extension with the same name replaces a default one.
+ */
+export const withDefaultExtensions = (
+    siteDir: string,
+    options: PluginOptions
+): NonNullable<PluginOptions['extensions']> => {
+    const extensions = options.extensions ?? [];
+    if (options.defaultExtensions === false || !Array.isArray(extensions)) {
+        return extensions;
+    }
+    const configuredNames = new Set(
+        extensions.map((extension) =>
+            typeof extension === 'string'
+                ? readExtensionDescriptor(path.resolve(siteDir, extension)).name
+                : extension?.name
+        )
+    );
+    const defaults = DEFAULT_EXTENSION_DIRECTORIES.filter(
+        (directory) =>
+            existsSync(path.join(directory, 'extension.json')) &&
+            !configuredNames.has(readExtensionDescriptor(directory).name)
+    );
+    return [...defaults, ...extensions];
+};
 
 export const resolveExtensions = (siteDir: string, options: PluginOptions): ExtensionConfig[] => {
     const extensions = options.extensions ?? [];

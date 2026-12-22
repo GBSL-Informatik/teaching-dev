@@ -1,7 +1,12 @@
 import type { SiteConfig } from '@tdev/siteConfig/siteConfig';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { readExtensionDescriptor, resolveExtensions, type PluginOptions } from '../extensions/config';
+import {
+    readExtensionDescriptor,
+    resolveExtensions,
+    withDefaultExtensions,
+    type PluginOptions
+} from '../extensions/config';
 import { pyodideDocsOptions } from './configuration';
 
 export interface PyodideDocsOptions {
@@ -16,10 +21,18 @@ export const getExtensionRoots = (websiteDir: string): string[] => [
 ];
 
 export const createDocsSync = (siteConfig: SiteConfig) => {
-    const options = pyodideDocsOptions(siteConfig);
+    const { websiteDir, pluginOptions } = pyodideDocsOptions(siteConfig);
+    // Docusaurus runs in the site directory, which the plugin receives as context.siteDir.
+    const siteDir = process.cwd();
+    // The same extension list as the plugin builds, see plugin.ts.
+    const options: PyodideDocsOptions = {
+        websiteDir,
+        siteDir,
+        extensions: pluginOptions && withDefaultExtensions(siteDir, pluginOptions)
+    };
     const configuredDirectories = (options.extensions ?? [])
         .filter((extension): extension is string => typeof extension === 'string')
-        .map((directory) => path.resolve(directory));
+        .map((directory) => path.resolve(siteDir, directory));
     return {
         watchPaths: [...getExtensionRoots(options.websiteDir), ...configuredDirectories],
         sync: (destination: string) => syncPyodideDocs(destination, options)
@@ -92,9 +105,9 @@ page_id: 93dc0300-374a-4fe9-95b7-8311ef95423c
 
 # Pyodide-Erweiterungen
 
-Hier stehen die Anleitungen der verfügbaren Erweiterungen. Live-Beispiele erscheinen für konfigurierte Erweiterungen.
+Hier stehen die Anleitungen der verfügbaren Erweiterungen. Live-Beispiele erscheinen für aktivierte Erweiterungen: die konfigurierten und die mitgelieferten (\`defaultExtensions\`).
 
-Die Erweiterungen werden aus ${sourceRoots} sowie ausdrücklich konfigurierten Erweiterungsordnern übernommen. Die Live-Beispiele stammen aus dem Ordner, den die jeweilige \`extension.json\` im Feld \`showcase\` angibt. Alle Quellpfade sind relativ zum Website-Projektverzeichnis angegeben.
+Die Erweiterungen werden aus ${sourceRoots} sowie aus den konfigurierten und mitgelieferten Erweiterungsordnern übernommen. Die Live-Beispiele stammen aus dem Ordner, den die jeweilige \`extension.json\` im Feld \`showcase\` angibt. Alle Quellpfade sind relativ zum Website-Projektverzeichnis angegeben.
 
 ${links.length ? links.join('\n') : 'Für diese Website sind keine Erweiterungsdokumentationen verfügbar.'}
 `;

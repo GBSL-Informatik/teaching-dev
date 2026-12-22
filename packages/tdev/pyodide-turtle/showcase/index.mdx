@@ -1,0 +1,224 @@
+---
+page_id: 66d0819e-ce7b-47c9-b010-01934c830b08
+---
+
+import CodeShowcase from '@tdev-components/CodeShowcase';
+import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';
+
+# Turtle
+
+Die Erweiterung `turtle` stellt das Python-Modul [`turtle`](https://docs.python.org/3/library/turtle.html) im Browser bereit. Die meisten Programme, die mit CPython laufen, funktionieren unverändert; die [Unterschiede](#unterschiede-zu-cpython) stehen am Ende der Seite. Sobald ein Programm zeichnet, öffnet sich neben dem Editor ein verschiebbares Fenster. In der Titelleiste lässt sich die Zeichnung als SVG oder PNG herunterladen.
+
+```py live_pyo id=89cb653e-d692-4169-a782-4ca7898707e2 title=Quadrat
+from turtle import *
+
+for i in range(4):
+    forward(100)
+    left(90)
+```
+
+## Füllen und Punkte
+
+Eine Füllung umfasst alle Bewegungen zwischen `begin_fill()` und `end_fill()`, auch Kreise. Überschneidet sich der Umriss, bleiben die doppelt umschlossenen Flächen frei, wie beim Weihnachtsstern.
+
+```py live_pyo id=507d0901-7078-436d-bf41-c72c8cca0203 title=Weihnachtsstern
+from turtle import *
+
+fillcolor('red')
+begin_fill()
+for i in range(6):
+    forward(50)
+    left(140)
+    forward(50)
+    right(80)
+end_fill()
+hideturtle()
+```
+
+```py live_pyo id=91ba9b05-2640-4d14-88b7-7eb5021475f4 title=Perlenkette
+from turtle import *
+
+pencolor('teal')
+for i in range(18):
+    forward(40)
+    dot(15)
+    left(360 / 18)
+hideturtle()
+```
+
+## Eigene Befehle
+
+```py live_pyo id=e9a55992-fc41-4c5a-a9e9-c6b11cfe61d3 title=Blume
+from turtle import *
+
+def blatt(farbe):
+    fillcolor(farbe)
+    begin_fill()
+    circle(60, 90)
+    left(90)
+    circle(60, 90)
+    left(90)
+    end_fill()
+
+speed(0)
+bgcolor('lightyellow')
+for i in range(12):
+    blatt('orchid' if i % 2 == 0 else 'gold')
+    left(30)
+hideturtle()
+```
+
+## Mehrere Turtles
+
+Jede `Turtle()` zeichnet mit eigener Farbe, Form und Geschwindigkeit. Wie in CPython bewegen sich die Turtles nacheinander. Damit sie sich gleichzeitig bewegen, schaltet `tracer(0)` die Animation aus: Jede Runde macht jede Turtle einen kleinen Schritt, `update()` zeigt das neue Bild an und `time.sleep()` bestimmt das Tempo. Das Programm läuft so auch in CPython.
+
+```py live_pyo id=7eb10204-c819-44fc-8cec-87fd4f3ce39b title=Wettrennen
+from turtle import *
+from random import randint
+import time
+
+screensize(400, 300)
+tracer(0)
+farben = ['red', 'blue', 'green', 'orange']
+turtles = []
+for i, farbe in enumerate(farben):
+    t = Turtle(shape='turtle')
+    t.color(farbe)
+    t.teleport(-180, 100 - i * 60)
+    turtles.append(t)
+
+for runde in range(30):
+    for t in turtles:
+        t.forward(randint(1, 12))
+    update()
+    time.sleep(0.1)
+```
+
+## Icons als Form
+
+Neben den Formen von CPython kann eine Turtle jedes Icon aus der [Material-Design-Icon-Bibliothek](https://pictogrammers.com/library/mdi/) tragen. Der Name steht wie bei `:mdi[turtle]` im Markdown mit Bindestrichen (`'mdi-rocket-launch'`) oder wie in `@mdi/js` (`'mdiRocketLaunch'`). Eindeutig ist nur die Schreibweise mit Bindestrichen: `@mdi/js` lässt den Bindestrich vor Ziffern weg, `'mdiDiceD20'` könnte also `dice-d-20` oder `dice-d20` heissen. Beide Varianten werden versucht. Das Icon wird beim ersten Gebrauch geladen und mit der Füllfarbe gefüllt.
+
+```py live_pyo id=70e5e8fb-c87f-4be6-8e05-0041009c1d7b title=Icons
+from turtle import *
+
+shape('mdi-turtle')
+fillcolor('seagreen')
+shapesize(2)
+penup()
+for i in range(6):
+    forward(120)
+    stamp()
+    backward(120)
+    left(60)
+
+rakete = Turtle()
+rakete.shape('mdiRocketLaunch', rotate=45)
+rakete.fillcolor('crimson')
+rakete.left(30)
+rakete.forward(200)
+```
+
+Das Icon dreht sich mit der Turtle. `rotate` gibt an, in welche Richtung das Icon gezeichnet ist, in Grad wie bei `setheading()`: `0` nach rechts, `90` nach oben. Die meisten Icons zeigen nach oben, deshalb ist das der Standard (`90`, nach `radians()` entsprechend `π/2`). Die Rakete von `mdiRocketLaunch` fliegt schräg nach rechts oben, also `rotate=45`. `rotate` gilt auch für die übrigen Formen, die wie in CPython nach oben zeigen: Mit `shape('turtle', rotate=0)` läuft die Turtle seitwärts.
+
+## Rekursion
+
+Mit `tracer(0)` entfällt die Animation. `update()` zeigt dann alles auf einmal an.
+
+```py live_pyo id=e7e0c161-c096-4fc4-8d3c-36afe82d5d08 title=Baum
+from turtle import *
+
+def baum(laenge, tiefe):
+    if tiefe == 0:
+        return
+    pensize(tiefe)
+    forward(laenge)
+    left(30)
+    baum(laenge * 0.7, tiefe - 1)
+    right(60)
+    baum(laenge * 0.7, tiefe - 1)
+    left(30)
+    penup()
+    back(laenge)
+    pendown()
+
+tracer(0)
+pencolor('saddlebrown')
+penup()
+goto(0, -200)
+pendown()
+left(90)
+baum(120, 9)
+update()
+```
+
+## Tastatur und Timer
+
+Ereignis-Handler wie `onkey()`, `onclick()` und `ontimer()` bleiben nach dem Ende des Skripts aktiv, bis **Abbrechen** gedrückt oder `bye()` aufgerufen wird. Tastatureingaben erhält die Zeichenfläche, nachdem sie angeklickt wurde oder das Programm `listen()` aufgerufen hat. Tasten heissen wie in Tk, etwa `'Up'`, `'Left'`, `'space'` oder `'a'`.
+
+```py live_pyo id=158caaf9-2cd1-4d73-9e37-7fbfdaa6cbae title=Steuern
+from turtle import *
+
+shape('turtle')
+speed(0)
+
+def links():
+    left(15)
+
+def rechts():
+    right(15)
+
+def schritt():
+    forward(3)
+    ontimer(schritt, 30)
+
+onkeypress(links, 'Left')
+onkeypress(rechts, 'Right')
+onscreenclick(goto)
+listen()
+schritt()
+done()
+```
+
+## Zeichenfläche auf der Seite platzieren
+
+`<TurtleScreen id="…" />` zeigt die Zeichenfläche eines Editors fest auf der Seite an. `id` ist die `id` des Code-Blocks. Der Editor öffnet dann kein eigenes Fenster, ausser im Vollbildmodus, in dem die Seite verborgen ist. Mit `floating` erscheint die Zeichenfläche stattdessen als verschiebbares Fenster an der Stelle der Komponente.
+
+<CodeShowcase lang="md" imports={[`import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';`]}>
+<TurtleScreen id="0563348b-90c8-4fc3-a780-247e50384b52" />
+
+```py live_pyo id=0563348b-90c8-4fc3-a780-247e50384b52 title=Spirale
+from turtle import *
+
+screensize(400, 400)
+speed(0)
+colors = ['red', 'orange', 'gold', 'green', 'blue', 'purple']
+for i in range(120):
+    pencolor(colors[i % 6])
+    forward(i * 1.2)
+    left(59)
+```
+</CodeShowcase>
+
+## Unterschiede zu CPython
+
+`screensize(width, height)`
+: Legt die Grösse der Zeichenfläche in Pixeln fest. Der Nullpunkt liegt in der Mitte, die y-Achse zeigt nach oben. `setup(width, height)` hat dieselbe Wirkung, Anteile wie `setup(0.5, 0.75)` werden ignoriert.
+: Standard: `500 × 500`.
+`bgcolor(color)`
+: Ohne `bgcolor()` ist die Zeichenfläche transparent: Die Seite scheint wie bei Brython durch das Turtle-Fenster durch, und exportierte Bilder haben keinen Hintergrund. `bgcolor()` liefert dann `'transparent'`.
+`set_defaults(canvwidth, canvheight)`
+: Kompatibilität mit Brython: entspricht `screensize()`.
+Farben
+: Neben Tk-Namen wie `'light blue'`, Hex-Werten und Tupeln gemäss `colormode()` sind auch CSS-Farben wie `'rgb(255, 217, 0)'` erlaubt. Tk-Namen mit Ziffern wie `'gray50'` kennt der Browser nicht.
+`speed(speed)`
+: Werte zwischen `0` und `1` verlangsamen die Turtle weiter: `speed(0.5)` braucht doppelt so lange wie `speed(1)`. In CPython zeichnet `speed(0.5)` ohne Animation wie `speed(0)`.
+`shape(name, rotate=90)`
+: Nimmt zusätzlich Material-Design-Icons wie `'mdi-turtle'` oder `'mdiTurtle'` an, siehe [Icons als Form](#icons-als-form). `rotate` dreht jede Form, auch die von CPython. Icons haben keinen Umriss. Ohne Internetverbindung zu `cdn.jsdelivr.net` lassen sie sich nicht laden.
+`done()`, `mainloop()`
+: Zeigen alles an, was mit `tracer(0)` noch nicht angezeigt wurde. Ereignis-Handler bleiben auch ohne diese Aufrufe aktiv.
+Ereignisse
+: `onkey()`, `onclick()` und `ontimer()` starten den Ereignisempfang von `webio` nach dem Skript selbst. Ruft das Programm selbst `await webio.run()` auf, etwa für Ereignisse einer anderen Erweiterung, empfängt dieser Aufruf auch die Turtle-Ereignisse. `onkey()`, `onclick()` und `ontimer()` müssen dann vor `await webio.run()` aufgerufen werden.
+Ablauf
+: Nach **Abbrechen** bleibt die Zeichnung stehen. Beim nächsten Start wird sie gelöscht.
+Nicht unterstützt
+: `undo()`, `ondrag()`, `onrelease()`, Bildformen (`register_shape` mit GIF), `bgpic()`, `begin_poly()`, `tilt()` sowie die Modi `logo` und `world`.

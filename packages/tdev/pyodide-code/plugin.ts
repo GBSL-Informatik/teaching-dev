@@ -1,7 +1,12 @@
 import type { LoadContext, Plugin } from '@docusaurus/types';
 import type { Chunk, Configuration } from 'webpack';
 import { PYODIDE_VERSION } from './config';
-import { createRegistrySource, resolveExtensions, type PluginOptions } from './extensions/config';
+import {
+    createRegistrySource,
+    resolveExtensions,
+    withDefaultExtensions,
+    type PluginOptions
+} from './extensions/config';
 
 export type { ExtensionConfig, ExtensionDescriptor, PluginOptions } from './extensions/config';
 
@@ -36,7 +41,9 @@ const pyodidePlugin = (context: LoadContext, options: PluginOptions = {}): Plugi
         );
     }
 
-    const extensions = resolveExtensions(context.siteDir, options);
+    const extensions = resolveExtensions(context.siteDir, {
+        extensions: withDefaultExtensions(context.siteDir, options)
+    });
     let registryAliases: Record<string, string> = {};
 
     return {

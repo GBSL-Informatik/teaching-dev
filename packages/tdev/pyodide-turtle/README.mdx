@@ -1,0 +1,34 @@
+---
+page_id: 9a8021de-400e-4bbc-8ab5-f07dc695dddd
+tags:
+  - '@tdev/'
+  - python
+  - turtle
+---
+
+# pyodide-turtle
+
+Stellt das Python-Modul `turtle` für [pyodide-code](../pyodide-code/README.mdx) bereit. Beispiele und Unterschiede zu CPython stehen im Showcase unter den [Pyodide-Erweiterungen](../pyodide-code/extensions/index.md).
+
+## Einrichten
+
+Das Pyodide-Plugin aktiviert die Turtle-Erweiterung automatisch, es braucht keine Einrichtung. Jeder Code-Block mit `live_pyo`, der `turtle` importiert, zeichnet in ein Fenster neben dem Editor. Ein Programm ohne `import turtle` führt den Turtle-Code nicht aus.
+
+Eine Seite zeigt jeweils nur ein Turtle-Fenster. Startet ein weiteres Programm mit Fenster, schliesst sich das bisherige Fenster und sein Programm wird beendet. Wird das bisherige Programm gerade präsentiert, endet es nur im eigenen Browser; das Schliessen des Fensters von Hand beendet es für die ganze Gruppe. Zeichenflächen, die mit `<TurtleScreen>` fest auf der Seite platziert sind, zählen nicht dazu und zeichnen gleichzeitig weiter.
+
+Mit `defaultExtensions: false` in den [Plugin-Optionen](../pyodide-code/README.mdx#plugin-optionen) lässt sich die Erweiterung abschalten. Seiten mit `<TurtleScreen>` lassen sich dann nicht mehr anzeigen: Die Komponente meldet, dass die Erweiterung nicht konfiguriert ist.
+
+## Im Unterrichtsmaterial verwenden
+
+```mdx
+import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';
+
+<TurtleScreen id="<id des Code-Blocks>" />
+```
+
+`id`
+: `id` des Pyodide-Code-Blocks, dessen Turtle hier zeichnet. Der Editor öffnet dann kein eigenes Fenster.
+: Jeder Code-Block hat pro Seite eine Zeichenfläche. Zeigt eine Seite mehrere Dokumente desselben Code-Blocks, etwa die Lösungen verschiedener Schüler:innen, teilen sie sich diese Fläche: Startet ein weiteres Programm, ersetzt es die Zeichnung und beendet das vorherige.
+`floating`
+: Zeigt die Zeichenfläche als verschiebbares Fenster statt als festes Seitenelement.
+: Standard: `false`.

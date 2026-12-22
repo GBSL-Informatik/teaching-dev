@@ -1,0 +1,17 @@
+.canvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    cursor: default;
+    /* A light tint behind the transparent scene, so the page shows through dimmed, as in Brython. */
+    background-color: rgb(240 239 239 / 0.8);
+
+    [data-theme='dark'] & {
+        background-color: rgb(179 179 179 / 0.67);
+    }
+
+    &:focus-visible {
+        outline: 3px solid var(--ifm-color-primary);
+        outline-offset: 2px;
+    }
+}

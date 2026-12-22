@@ -4,6 +4,7 @@ import { LiveCode } from '@tdev-stores/ComponentStore';
 import { rootStore } from '@tdev-stores/rootStore';
 import ViewStore from '@tdev-stores/ViewStores';
 import DocumentView from './components/DocumentView';
+import ExtensionOutputs from './components/ExtensionOutputs';
 import Footer from './components/Footer';
 import Header from './components/Header';
 import { ModelMeta } from './models/ModelMeta';
@@ -21,6 +22,7 @@ const register = () => {
     rootStore.componentStore.registerEditorComponent('pyodide_code', {
         Header: Header,
         Footer: Footer,
+        Meta: ExtensionOutputs,
         createModelMeta: createModelMeta,
         codeBlockMetastringMatcher: (metaLiveCode: LiveCode) => {
             if (metaLiveCode === 'live_pyo') {
@@ -36,7 +38,7 @@ const register = () => {
         fileExtensions: [
             {
                 name: 'Python (Pyodide)',
-                description: 'Standard Python, ohne Turtle-Grafik',
+                description: 'Standard Python (Pyodide)',
                 extension: '.pyo',
                 priority: 5.5,
                 icon: mdiLanguagePython,

@@ -1,8 +1,5 @@
 """Execution-owned browser events for Teaching Dev."""
 
-# installWebio.ts injects _bridge into this module's globals before execution.
-# Its type declaration below informs Pylance without overwriting the injected value.
-
 import inspect
 import json
 import math
@@ -10,6 +7,9 @@ from collections.abc import Awaitable
 from time import perf_counter
 from types import SimpleNamespace
 from typing import Any, Protocol
+
+# installWebio.ts registers this bridge (PY_WEBIO_BRIDGE in config.ts) to the execution's event session.
+import _webio_bridge
 
 
 class _EventBridge(Protocol):
@@ -20,12 +20,13 @@ class _EventBridge(Protocol):
     def close(self) -> Awaitable[None]: ...
 
 
-_bridge: _EventBridge
+_bridge: _EventBridge = _webio_bridge
 
 _handlers = []
 _started = False
 _stopping = False
 _game_loop = None
+_after_script = None
 
 
 def on_event(event_type=None, *, source):
@@ -96,6 +97,31 @@ def gameloop(*, fps=30, sources):
         return handler
 
     return register
+
+
+def run_after_script(main):
+    """Run the coroutine function main() once the script's top-level code has finished.
+
+    Lets synchronous code like turtle's ontimer() keep receiving events without await run().
+    """
+    global _after_script
+    if not callable(main):
+        raise TypeError('run_after_script() needs a coroutine function.')
+    if _after_script is not None and _after_script is not main:
+        raise RuntimeError('Only one function can run after the script.')
+    _after_script = main
+
+
+async def _run_after_script():
+    global _after_script
+    main, _after_script = _after_script, None
+    if main is not None:
+        await main()
+
+
+def has_run():
+    """Whether run() was called in this execution; only one call is allowed."""
+    return _started
 
 
 def stop():

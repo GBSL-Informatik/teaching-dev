@@ -1,32 +1,31 @@
 import type { PyodideAPI } from 'pyodide';
+import { PY_WEBIO_BRIDGE } from '../config';
 import type { ExecutionEventSource } from '../events';
 import type { Context } from '../messages';
-import { createMessageDelivery } from '../workers/messageDelivery';
+import { finalizeExecution } from '../workers/finalizeExecution';
 import { registerJsModule } from '../workers/registerJsModule';
 import { registerPythonModule } from '../workers/registerPythonModule';
-import type { RegisteredExtension, WorkerExtension } from './index';
+import type { ExtensionMessage, RegisteredExtension, WorkerExtension } from './index';
 
 export const createWorkerExtensions = (
     context: Context & { id: string },
     extensions: readonly RegisteredExtension<WorkerExtension>[],
     createEventSource: (extension: string, targetId: string) => ExecutionEventSource
 ) => {
-    const delivery = createMessageDelivery((message) => context.sendMessage(message));
+    const finishCallbacks: (() => void)[] = [];
     let isActive = true;
 
     const register = (pyodide: PyodideAPI) => {
-        const moduleNames = new Set(['browser_input', 'webio']);
-        const pythonModules: [string, string][] = [];
+        const moduleNames = new Set(['browser_input', 'webio', PY_WEBIO_BRIDGE]);
         for (const { name, extension } of extensions) {
-            const send = (targetId: string, payload: unknown) =>
-                delivery.send({
-                    type: 'extension',
-                    extension: name,
-                    id: context.id,
-                    targetId,
-                    timeStamp: context.getTime(),
-                    payload
-                });
+            const toMessage = (targetId: string, payload: unknown): ExtensionMessage => ({
+                type: 'extension',
+                extension: name,
+                id: context.id,
+                targetId,
+                timeStamp: context.getTime(),
+                payload
+            });
             const modules = extension.createModules({
                 editorId: context.id,
                 events: { source: (targetId) => createEventSource(name, targetId) },
@@ -34,13 +33,16 @@ export const createWorkerExtensions = (
                     if (!isActive) {
                         return;
                     }
-                    void send(targetId, payload);
+                    context.post(toMessage(targetId, payload));
                 },
                 sendAndWait: (targetId, payload) => {
                     if (!isActive) {
                         return Promise.reject(new Error('This Python extension execution has ended.'));
                     }
-                    return send(targetId, payload);
+                    return context.sendAndWait(toMessage(targetId, payload));
+                },
+                onFinish: (callback) => {
+                    finishCallbacks.push(callback);
                 }
             });
             for (const [moduleName, module] of Object.entries(modules)) {
@@ -55,18 +57,18 @@ export const createWorkerExtensions = (
                     throw new Error(`Duplicate or reserved Pyodide module: ${moduleName}`);
                 }
                 moduleNames.add(moduleName);
-                pythonModules.push([moduleName, source]);
+                registerPythonModule(pyodide, moduleName, source);
             }
-        }
-        for (const [name, source] of pythonModules) {
-            registerPythonModule(pyodide, name, source);
         }
     };
 
-    const finish = async () => {
-        isActive = false;
-        await delivery.finish();
-    };
+    const finish = () =>
+        finalizeExecution([
+            ...finishCallbacks,
+            () => {
+                isActive = false;
+            }
+        ]);
 
     return { register, finish };
 };

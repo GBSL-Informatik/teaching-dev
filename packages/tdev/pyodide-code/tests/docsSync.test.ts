@@ -68,7 +68,8 @@ describe('Pyodide extension documentation', () => {
         const clock = await createExtension(site.websiteDir, 'clock');
         const adapter = createDocsSync({
             websiteDir: site.websiteDir,
-            plugins: [['@tdev/pyodide-code/plugin', { extensions: [clock] }]]
+            // Without the default extensions, so that the repository's turtle package is not copied.
+            plugins: [['@tdev/pyodide-code/plugin', { extensions: [clock], defaultExtensions: false }]]
         });
         expect(adapter.watchPaths).toContain(clock);
         expect(adapter.watchPaths).toContain(path.join(site.websiteDir, 'packages/pyodide'));

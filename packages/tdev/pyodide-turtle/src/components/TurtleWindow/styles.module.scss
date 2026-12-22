@@ -1,0 +1,43 @@
+.window {
+    position: absolute;
+    /* Opens left of its position, see openingPoint(); react-draggable moves it with transform. */
+    translate: -100% 0;
+    z-index: calc(var(--ifm-z-index-fixed) + 1);
+    /*
+     * An absolutely positioned box only gets the space right of its anchor, which would shrink
+     * the canvas: size the window to the canvas instead, up to the page width.
+     */
+    width: max-content;
+    /* Leaves the margin of viewportCorrection() on both sides. */
+    max-width: calc(100% - 1rem);
+    overflow: hidden;
+    border: 2px solid var(--ifm-color-primary);
+    border-radius: var(--ifm-global-radius);
+    box-shadow: var(--ifm-global-shadow-tl);
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding-inline-start: 0.5rem;
+    background-color: var(--ifm-color-emphasis-200);
+    cursor: move;
+    touch-action: none;
+}
+
+.title {
+    /* The title is cut off rather than widening the window beyond the canvas. */
+    width: 0;
+    flex-grow: 1;
+    overflow: hidden;
+    color: var(--ifm-color-primary);
+    font-family: var(--ifm-font-family-monospace);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.header .button {
+    margin: 0;
+    border: 0;
+}
