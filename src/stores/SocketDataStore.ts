@@ -19,12 +19,17 @@ import {
     NewRecord,
     ServerToClientEvents,
     StreamedDynamicDocument,
+    TopicMessage,
+    TopicPublication,
+    TopicSubscription,
     TypeRecordMap
 } from '../api/IoEventTypes';
 import { registerCoreRecordHandlers } from './assets/coreRecordHandlers';
 const { OFFLINE_API, BACKEND_URL } = customFields;
 type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 const SOCKET_ID_HEADER = 'x-metadata-sid';
+/** An event is lost without an answer when the connection breaks. */
+const ACK_TIMEOUT_MS = 5000;
 
 /**
  * Handles the socket events of a record type, see `assets/coreRecordHandlers.ts` for the types of the core.
@@ -65,6 +70,7 @@ export class SocketDataStore extends iStore<'ping'> {
     connectedClients = observable.map<string, number>();
 
     private recordHandlers = new Map<AnyRecordType, RecordHandler<any>>();
+    private topicListeners = new Map<string, (message: TopicMessage) => void>();
 
     constructor(root: RootStore) {
         super();
@@ -210,6 +216,43 @@ export class SocketDataStore extends iStore<'ping'> {
         });
     }
 
+    /**
+     * Receives what members of the groups publish to a topic, which teachers may do for groups they administrate.
+     * The subscription ends with the connection: subscribe again when `socketId` changes.
+     */
+    subscribeTopic(
+        subscription: TopicSubscription,
+        onMessage: (message: TopicMessage) => void
+    ): Promise<boolean> {
+        this.topicListeners.set(subscription.topic, onMessage);
+        if (!this.connectedSocket) {
+            return Promise.resolve(false);
+        }
+        return this.connectedSocket
+            .timeout(ACK_TIMEOUT_MS)
+            .emitWithAck(IoClientEvent.SUBSCRIBE_TOPIC, subscription)
+            .catch(() => false);
+    }
+
+    unsubscribeTopic(topic: string) {
+        this.topicListeners.delete(topic);
+        this.connectedSocket?.emit(IoClientEvent.UNSUBSCRIBE_TOPIC, topic);
+    }
+
+    /**
+     * Sends data to the subscribers of a topic without storing it.
+     * Returns the number of receivers, 0 if the user's groups may not present or the connection is lost.
+     */
+    publish(publication: TopicPublication): Promise<number> {
+        if (!this.connectedSocket) {
+            return Promise.resolve(0);
+        }
+        return this.connectedSocket
+            .timeout(ACK_TIMEOUT_MS)
+            .emitWithAck(IoClientEvent.PUBLISH, publication)
+            .catch(() => 0);
+    }
+
     @action
     requestNavigation(roomIds: string[], userIds: string[], action: Action['action']) {
         if (!this.root.userStore.current?.hasElevatedAccess) {
@@ -264,6 +307,7 @@ export class SocketDataStore extends iStore<'ping'> {
         socket.on(IoEvent.CHANGED_DOCUMENT, this.updateDocument.bind(this));
         socket.on(IoEvent.CHANGED_RECORD, this.updateRecord.bind(this));
         socket.on(IoEvent.DELETED_RECORD, this.deleteRecord.bind(this));
+        socket.on(IoEvent.TOPIC_MESSAGE, (message) => this.topicListeners.get(message.topic)?.(message));
         socket.on(IoEvent.CONNECTED_CLIENTS, this.updateConnectedClients.bind(this));
         socket.on(
             IoEvent.ACTION,
