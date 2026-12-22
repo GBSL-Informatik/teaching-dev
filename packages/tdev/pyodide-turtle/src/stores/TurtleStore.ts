@@ -49,9 +49,9 @@ export default class TurtleStore {
         };
     }
 
-    stopExecution(editorId: string) {
+    stopExecution(editorId: string, skipRemoteTrigger: boolean) {
         const editor = [...this.editors.keys()].find((code) => code.id === editorId);
-        editor?.stopExecution();
+        editor?.stopExecution(skipRemoteTrigger);
     }
 
     /**
@@ -100,13 +100,13 @@ export default class TurtleStore {
 
     /**
      * A page shows one turtle window at a time: closes the other open windows, which stops their code.
-     * Screens placed as part of the page keep drawing.
+     * Screens placed as part of the page keep drawing, and so do presented programs in other browsers.
      */
     @action
     closeOtherWindows(screen: Screen) {
         this.screens.forEach((other) => {
             if (other !== screen && other.isWindowOpen && this.showsWindow(other.id)) {
-                other.close();
+                other.close(true);
             }
         });
     }

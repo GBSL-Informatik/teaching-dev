@@ -64,10 +64,10 @@ export default class Screen {
 
     /** Closes the window and stops the editor's code, as closing a Tk window ends the program. */
     @action
-    close() {
+    close(skipRemoteTrigger: boolean = false) {
         this.isWindowOpen = false;
         if (this.editorId) {
-            this.store.stopExecution(this.editorId);
+            this.store.stopExecution(this.editorId, skipRemoteTrigger);
         }
     }
 
@@ -116,7 +116,8 @@ export default class Screen {
     /** Editors of the same document root share this screen, e.g. the files of a directory: the newest code gets it. */
     private stopPreviousEditor(editorId: string) {
         if (this.editorId && this.editorId !== editorId) {
-            this.store.stopExecution(this.editorId);
+            // Only this browser runs the new code: a presentation of the previous code goes on for the others.
+            this.store.stopExecution(this.editorId, true);
         }
     }
 
