@@ -118,7 +118,7 @@ rakete.left(30)
 rakete.forward(200)
 ```
 
-Das Icon dreht sich mit der Turtle. `rotate` gibt an, in welche Richtung das Icon gezeichnet ist, in Grad wie bei `setheading()`: `0` nach rechts, `90` nach oben. Die meisten Icons zeigen nach oben, deshalb ist das der Standard (`90`, nach `radians()` entsprechend `π/2`). Die Rakete von `mdiRocketLaunch` fliegt schräg nach rechts oben, also `rotate=45`.
+Das Icon dreht sich mit der Turtle. `rotate` gibt an, in welche Richtung das Icon gezeichnet ist, in Grad wie bei `setheading()`: `0` nach rechts, `90` nach oben. Die meisten Icons zeigen nach oben, deshalb ist das der Standard (`90`, nach `radians()` entsprechend `π/2`). Die Rakete von `mdiRocketLaunch` fliegt schräg nach rechts oben, also `rotate=45`. `rotate` gilt auch für die übrigen Formen, die wie in CPython nach oben zeigen: Mit `shape('turtle', rotate=0)` läuft die Turtle seitwärts.
 
 ## Rekursion
 
@@ -213,7 +213,7 @@ Farben
 `speed(speed)`
 : Werte zwischen `0` und `1` verlangsamen die Turtle weiter: `speed(0.5)` braucht doppelt so lange wie `speed(1)`. In CPython zeichnet `speed(0.5)` ohne Animation wie `speed(0)`.
 `shape(name, rotate=90)`
-: Nimmt zusätzlich Material-Design-Icons wie `'mdi-turtle'` oder `'mdiTurtle'` an, siehe [Icons als Form](#icons-als-form). Icons haben keinen Umriss. Ohne Internetverbindung zu `cdn.jsdelivr.net` lassen sie sich nicht laden.
+: Nimmt zusätzlich Material-Design-Icons wie `'mdi-turtle'` oder `'mdiTurtle'` an, siehe [Icons als Form](#icons-als-form). `rotate` dreht jede Form, auch die von CPython. Icons haben keinen Umriss. Ohne Internetverbindung zu `cdn.jsdelivr.net` lassen sie sich nicht laden.
 `done()`, `mainloop()`
 : Zeigen alles an, was mit `tracer(0)` noch nicht angezeigt wurde. Ereignis-Handler bleiben auch ohne diese Aufrufe aktiv.
 Ereignisse

@@ -80,8 +80,9 @@ _SHAPES = {
 # MDI icon shapes, named like 'mdi-rocket-launch' or like the @mdi/js export 'mdiRocketLaunch'.
 _MDI_DASHED = re.compile(r'mdi-([a-z0-9]+(?:-[a-z0-9]+)*)')
 _MDI_CAMEL = re.compile(r'mdi[A-Z0-9][A-Za-z0-9]*')
-# The direction an icon points as drawn unless shape() says otherwise, in degrees: most icons point up.
-_ICON_ROTATE = 90
+# The direction a shape points as drawn unless shape() says otherwise, in degrees: the polygons point
+# forward along y, as in CPython, and most icons point up.
+_SHAPE_ROTATE = 90
 # Icons are drawn in a 24 × 24 box; clicks within this radius hit the turtle.
 _ICON_RADIUS = 12
 
@@ -822,7 +823,7 @@ class Turtle:
         return self._visible
 
     def shape(self, name=None, rotate=None):
-        """Sets a registered shape or an MDI icon; rotate is the direction an icon points as drawn (default up)."""
+        """Sets a registered shape or an MDI icon; rotate is the direction it points as drawn (default up)."""
         if name is None:
             return self._shape
         self._set_shape(name, rotate)
@@ -851,7 +852,7 @@ class Turtle:
     def clone(self):
         twin = Turtle(shape=self._shape, visible=False)
         for name in ('_pendown', '_pensize', '_pencolor', '_fillcolor', '_speed', '_stretch', '_outline',
-                     '_resized', '_fullcircle', '_icon'):
+                     '_resized', '_fullcircle', '_icon', '_shape_rotate'):
             setattr(twin, name, getattr(self, name))
         twin._x, twin._y, twin._heading = self._x, self._y, self._heading
         twin._visible = self._visible
@@ -939,22 +940,28 @@ class Turtle:
         self.screen._send(command)
 
     def _set_shape(self, name, rotate=None):
-        """rotate only applies to icons; it is an angle like those of setheading(), None for up."""
+        """rotate is an angle like those of setheading(); None keeps the shape pointing up."""
         if name in self.screen._shapes:
-            self._shape, self._icon = name, None
-            return
-        file_names = _icon_file_names(name)
-        if not file_names:
-            raise TurtleGraphicsError(f'There is no shape named {name!r}.')
-        self._icon = {'path': _icon_path(name, file_names), 'rotate': _ICON_ROTATE if rotate is None else rotate * 360 / self._fullcircle}
-        self._shape = name
+            icon = None
+        else:
+            file_names = _icon_file_names(name)
+            if not file_names:
+                raise TurtleGraphicsError(f'There is no shape named {name!r}.')
+            icon = {'path': _icon_path(name, file_names)}
+        self._shape, self._icon = name, icon
+        self._shape_rotate = _SHAPE_ROTATE if rotate is None else rotate * 360 / self._fullcircle
 
     def _icon_shape(self):
         stretch = list(self._stretch) if self._resized else [1, 1]
-        return {**self._icon, 'stretch': stretch}
+        return {**self._icon, 'rotate': self._shape_rotate, 'stretch': stretch}
 
     def _shape_polygon(self):
+        """The polygon turned so that its rotate direction points forward, then stretched by shapesize()."""
         polygon = self.screen._shapes[self._shape]
+        if self._shape_rotate != _SHAPE_ROTATE:
+            angle = math.radians(_SHAPE_ROTATE - self._shape_rotate)
+            cos, sin = math.cos(angle), math.sin(angle)
+            polygon = tuple((x * cos - y * sin, x * sin + y * cos) for x, y in polygon)
         if not self._resized:
             return polygon
         wid, length = self._stretch
