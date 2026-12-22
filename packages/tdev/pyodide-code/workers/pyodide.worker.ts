@@ -144,7 +144,6 @@ export class PyWorker {
                     () => channel.drain(),
                     () => restoreShell?.(),
                     () => restoreInput?.(),
-                    () => webio?.remove(),
                     () => globals?.destroy(),
                     () => {
                         if (result instanceof pyodide.ffi.PyProxy) {

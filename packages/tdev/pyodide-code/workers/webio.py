@@ -1,8 +1,5 @@
 """Execution-owned browser events for Teaching Dev."""
 
-# installWebio.ts injects _bridge into this module's globals before execution.
-# Its type declaration below informs Pylance without overwriting the injected value.
-
 import inspect
 import json
 import math
@@ -10,6 +7,9 @@ from collections.abc import Awaitable
 from time import perf_counter
 from types import SimpleNamespace
 from typing import Any, Protocol
+
+# installWebio.ts registers this bridge (PY_WEBIO_BRIDGE in config.ts) to the execution's event session.
+import _webio_bridge
 
 
 class _EventBridge(Protocol):
@@ -20,7 +20,7 @@ class _EventBridge(Protocol):
     def close(self) -> Awaitable[None]: ...
 
 
-_bridge: _EventBridge
+_bridge: _EventBridge = _webio_bridge
 
 _handlers = []
 _started = False

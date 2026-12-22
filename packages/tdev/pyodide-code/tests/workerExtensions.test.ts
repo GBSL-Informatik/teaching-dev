@@ -134,7 +134,7 @@ describe('Pyodide worker extensions', () => {
         expect(modules[0]).not.toBe(modules[1]);
     });
 
-    it.each(['browser_input', 'webio'])('rejects the reserved %s module', async (name) => {
+    it.each(['browser_input', 'webio', '_webio_bridge'])('rejects the reserved %s module', async (name) => {
         const session = createWorkerExtensions(createContext(), [
             { name: 'example', extension: defineWorkerExtension(() => ({ [name]: {} })) }
         ]);

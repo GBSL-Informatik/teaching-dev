@@ -1,4 +1,5 @@
 import type { PyodideAPI } from 'pyodide';
+import { PY_WEBIO_BRIDGE } from '../config';
 import type { ExecutionEventSource } from '../events';
 import type { Context } from '../messages';
 import { finalizeExecution } from '../workers/finalizeExecution';
@@ -15,7 +16,7 @@ export const createWorkerExtensions = (
     let isActive = true;
 
     const register = (pyodide: PyodideAPI) => {
-        const moduleNames = new Set(['browser_input', 'webio']);
+        const moduleNames = new Set(['browser_input', 'webio', PY_WEBIO_BRIDGE]);
         for (const { name, extension } of extensions) {
             const toMessage = (targetId: string, payload: unknown): ExtensionMessage => ({
                 type: 'extension',

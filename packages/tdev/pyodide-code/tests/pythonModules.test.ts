@@ -93,6 +93,7 @@ raise ValueError('original failure after removal')
 describe('webio event payloads', () => {
     beforeAll(() => {
         const source = readFileSync(new URL('../workers/webio.py', import.meta.url), 'utf8');
+        pyodide.registerJsModule('_webio_bridge', {});
         registerPythonModule(pyodide, '_test_webio', source);
         pyodide.runPython(`
 from _test_webio import _decode_event

@@ -200,7 +200,7 @@ Das Plugin erzeugt getrennte Registries für Worker und Browser. `worker.ts` dar
 
 ### Python-Module im Worker
 
-`defineWorkerExtension<Payload>()` erhält eine Factory. Diese liefert ein Objekt, dessen Schlüssel die Python-Modulnamen sind. Eine Erweiterung kann mehrere Module bereitstellen; Modulnamen und Nachrichtentypen sind unabhängig voneinander. Doppelte Modulnamen und die reservierten Namen `browser_input` und `webio` werden mit einer Fehlermeldung abgelehnt.
+`defineWorkerExtension<Payload>()` erhält eine Factory. Diese liefert ein Objekt, dessen Schlüssel die Python-Modulnamen sind. Eine Erweiterung kann mehrere Module bereitstellen; Modulnamen und Nachrichtentypen sind unabhängig voneinander. Doppelte Modulnamen und die reservierten Namen `browser_input`, `webio` und `_webio_bridge` werden mit einer Fehlermeldung abgelehnt.
 
 Worker und Browser-Handler verwenden denselben Payload-Typ aus einer gemeinsamen __protocol.ts__. Die Typen prüfen den selbst geschriebenen Worker und Handler; es gibt keine automatische Laufzeitvalidierung des Payloads. Vollständige Umsetzungen stehen in der [Erweiterungsdokumentation](./extensions/index.md).
 
