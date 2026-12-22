@@ -21,13 +21,11 @@ export const getExtensionRoots = (websiteDir: string): string[] => [
 ];
 
 export const createDocsSync = (siteConfig: SiteConfig) => {
-    const { defaultExtensions, ...configured } = pyodideDocsOptions(siteConfig);
+    const { websiteDir, pluginOptions } = pyodideDocsOptions(siteConfig);
+    // The same extension list as the plugin builds, see plugin.ts.
     const options: PyodideDocsOptions = {
-        ...configured,
-        extensions: withDefaultExtensions(process.cwd(), {
-            extensions: configured.extensions,
-            defaultExtensions
-        })
+        websiteDir,
+        extensions: pluginOptions && withDefaultExtensions(process.cwd(), pluginOptions)
     };
     const configuredDirectories = (options.extensions ?? [])
         .filter((extension): extension is string => typeof extension === 'string')
@@ -104,9 +102,9 @@ page_id: 93dc0300-374a-4fe9-95b7-8311ef95423c
 
 # Pyodide-Erweiterungen
 
-Hier stehen die Anleitungen der verfügbaren Erweiterungen. Live-Beispiele erscheinen für konfigurierte Erweiterungen.
+Hier stehen die Anleitungen der verfügbaren Erweiterungen. Live-Beispiele erscheinen für aktivierte Erweiterungen: die konfigurierten und die mitgelieferten (\`defaultExtensions\`).
 
-Die Erweiterungen werden aus ${sourceRoots} sowie ausdrücklich konfigurierten Erweiterungsordnern übernommen. Die Live-Beispiele stammen aus dem Ordner, den die jeweilige \`extension.json\` im Feld \`showcase\` angibt. Alle Quellpfade sind relativ zum Website-Projektverzeichnis angegeben.
+Die Erweiterungen werden aus ${sourceRoots} sowie aus den konfigurierten und mitgelieferten Erweiterungsordnern übernommen. Die Live-Beispiele stammen aus dem Ordner, den die jeweilige \`extension.json\` im Feld \`showcase\` angibt. Alle Quellpfade sind relativ zum Website-Projektverzeichnis angegeben.
 
 ${links.length ? links.join('\n') : 'Für diese Website sind keine Erweiterungsdokumentationen verfügbar.'}
 `;

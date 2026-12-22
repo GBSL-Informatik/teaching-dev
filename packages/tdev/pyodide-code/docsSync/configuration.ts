@@ -1,28 +1,27 @@
 import type { SiteConfig } from '@tdev/siteConfig/siteConfig';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import type { PyodideDocsOptions } from '.';
 import pyodidePlugin, { type PluginOptions } from '../plugin';
 
-/** `defaultExtensions` is false when the site does not use the Pyodide plugin. */
-export const pyodideDocsOptions = (
-    siteConfig: SiteConfig
-): PyodideDocsOptions & { defaultExtensions: boolean } => {
+export interface PyodideSiteOptions {
+    websiteDir: string;
+    /** The Pyodide plugin's options; undefined when the site does not use the plugin. */
+    pluginOptions?: PluginOptions;
+}
+
+export const pyodideDocsOptions = (siteConfig: SiteConfig): PyodideSiteOptions => {
     const resolve = createRequire(import.meta.url).resolve;
     const pluginPath = resolve('../plugin.ts');
-    let extensions: PluginOptions['extensions'];
-    let defaultExtensions = false;
+    let pluginOptions: PluginOptions | undefined;
     for (const configuration of siteConfig.plugins ?? []) {
         const [plugin, options] = Array.isArray(configuration) ? configuration : [configuration, {}];
         if (isPyodidePlugin(plugin, pluginPath)) {
-            extensions = (options as PluginOptions).extensions;
-            defaultExtensions = (options as PluginOptions).defaultExtensions ?? true;
+            pluginOptions = (options ?? {}) as PluginOptions;
         }
     }
     return {
         websiteDir: path.resolve(siteConfig.websiteDir ?? 'website'),
-        extensions,
-        defaultExtensions
+        pluginOptions
     };
 };
 
