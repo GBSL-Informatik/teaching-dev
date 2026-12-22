@@ -13,7 +13,14 @@ const NewWorkspace = observer(() => {
     const history = useHistory();
     const basePath = useBaseUrl(TURTLE_PATH);
 
-    if (!userStore.current?.hasElevatedAccess) {
+    if (!userStore.current) {
+        return (
+            <div className="alert alert--info" role="alert">
+                Melde dich an, um eine Turtle-Seite zu erstellen, oder öffne den Link der Lehrperson.
+            </div>
+        );
+    }
+    if (!userStore.current.hasElevatedAccess) {
         return (
             <div className="alert alert--warning" role="alert">
                 Diese Turtle-Seite gibt es nicht. Öffne den Link, den du von der Lehrperson erhalten hast.
