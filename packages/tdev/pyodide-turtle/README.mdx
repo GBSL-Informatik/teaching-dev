@@ -85,4 +85,5 @@ Eine Gruppe kann nur zeichnen, solange für sie __Präsentieren__ erlaubt ist. B
 - Nichts wird gespeichert. Lädt die Lehrperson die Seite neu, ist die Leinwand leer und muss wieder freigegeben werden.
 - Eine Zeichnung wird von Anfang an oder gar nicht übertragen. Wird die Leinwand erst während eines Programms freigegeben oder bricht die Verbindung ab, erscheint die Zeichnung ab dem nächsten Programmstart.
 - Zeichnet ein Programm viel schneller, als übertragen werden kann, etwa in einer Endlosschleife mit `speed(0)`, endet die Übertragung mit einem Hinweis.
+- Bilder werden höchstens 40 Mal pro Sekunde übertragen, Koordinaten auf zwei Nachkommastellen gerundet. Animationen mit `tracer(0)`, die vor jedem `update()` mit `clearscreen()` neu zeichnen, überspringen deshalb auf den anderen Leinwänden Bilder.
 - Mehrere Lehrpersonen können ihre Leinwand gleichzeitig freigeben. Die Zeichnungen erscheinen dann auf allen.

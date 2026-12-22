@@ -15,5 +15,7 @@ export type StreamMessage =
           /** Counts the messages of a run from 0, so receivers notice a gap. */
           index: number;
           commands: TurtleCommand[];
+          /** False for the first parts of a split frame: screens draw it once its last part arrives. */
+          complete: boolean;
       }
     | { type: 'clear' };

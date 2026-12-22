@@ -1,3 +1,4 @@
+import type { TurtleCommand } from '../../protocol';
 import type { StreamMessage } from '../streaming/messages';
 import Drawing from './Drawing';
 
@@ -5,6 +6,8 @@ import Drawing from './Drawing';
 export default class RemoteDrawing extends Drawing {
     readonly userId: string;
     private nextIndex = 0;
+    /** The parts of a split frame received so far. */
+    private partialFrame: TurtleCommand[] = [];
 
     constructor(userId: string) {
         super();
@@ -16,7 +19,7 @@ export default class RemoteDrawing extends Drawing {
             this.wipe();
             return;
         }
-        const { runId, index, commands } = message;
+        const { runId, index, commands, complete } = message;
         if (index === 0) {
             this.start(runId);
             this.nextIndex = 0;
@@ -29,6 +32,15 @@ export default class RemoteDrawing extends Drawing {
             return;
         }
         this.nextIndex += 1;
-        this.draw(runId, commands);
+        this.partialFrame = this.partialFrame.concat(commands);
+        if (complete) {
+            this.draw(runId, this.partialFrame);
+            this.partialFrame = [];
+        }
+    }
+
+    interrupt() {
+        super.interrupt();
+        this.partialFrame = [];
     }
 }

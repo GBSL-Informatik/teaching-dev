@@ -77,7 +77,8 @@ const isCommandMessage = hasFields({
     type: isOneOf('commands'),
     runId: isString,
     index: isNumber,
-    commands: (value) => Array.isArray(value) && value.every(isCommand)
+    commands: (value) => Array.isArray(value) && value.every(isCommand),
+    complete: isBoolean
 });
 
 /**

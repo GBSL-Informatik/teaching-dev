@@ -3,17 +3,54 @@ import { v4 as uuidv4 } from 'uuid';
 import type { TurtleCommand, TurtleFrame } from '../../protocol';
 import type { StreamMessage } from './messages';
 
-const MIN_INTERVAL_MS = 100;
-/** A message contains commands up to this size (approximately, in bytes), but at least one. */
-const MAX_MESSAGE_SIZE = 48_000;
-/** The API rejects larger messages, e.g. a filled polygon with thousands of points. */
-const MAX_COMMAND_SIZE = 200_000;
+/** About 30 frames per second, e.g. with tracer(0) and update(). The API must allow 40 messages a second. */
+const MIN_INTERVAL_MS = 25;
+/** Positions to a hundredth of a pixel make the messages much smaller. */
+const PRECISION = 100;
+/**
+ * A message contains whole frames up to this size (approximately, in bytes), so screens draw a frame in one
+ * go; a larger frame is split. The API rejects messages over 256 KiB.
+ */
+const MAX_MESSAGE_SIZE = 200_000;
 /** Programs that draw much faster than the messages are sent, e.g. an endless loop with speed(0). */
 const MAX_PENDING = 50_000;
 
 export type StreamProblem = 'not-received' | 'too-fast';
 
+/** The commands of a TurtleFrame, rounded, and their size in a message. */
+interface Frame {
+    commands: TurtleCommand[];
+    size: number;
+}
+
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const isFrame = (item: Frame | 'clear' | undefined): item is Frame => typeof item === 'object';
+
+const roundNumbers = <T>(value: T): T => {
+    if (typeof value === 'number') {
+        return (Math.round(value * PRECISION) / PRECISION) as T;
+    }
+    if (Array.isArray(value)) {
+        return value.map(roundNumbers) as T;
+    }
+    if (typeof value === 'object' && value !== null) {
+        return Object.fromEntries(
+            Object.entries(value).map(([key, field]) => [key, roundNumbers(field)])
+        ) as T;
+    }
+    return value;
+};
+
+const sizeOf = (commands: TurtleCommand[]): number => JSON.stringify(commands).length;
+
+const toFrame = (commands: TurtleCommand[]): Frame => {
+    const rounded = roundNumbers(commands);
+    return { commands: rounded, size: sizeOf(rounded) };
+};
+
+const lastResetIndex = (commands: TurtleCommand[]): number =>
+    commands.map((command) => command.type).lastIndexOf('reset');
 
 /**
  * Publishes what a program draws, one message at a time. A run is sent without a gap from its start, or not
@@ -21,7 +58,9 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 export default class StreamSender {
     private readonly publish: (message: StreamMessage) => Promise<number>;
-    private pending: (TurtleCommand | 'clear')[] = [];
+    private pending: (Frame | 'clear')[] = [];
+    /** Whether the first pending frame is the rest of a split frame. */
+    private isSplitting = false;
     private runId?: string;
     private nextIndex = 0;
     private isSending = false;
@@ -43,12 +82,11 @@ export default class StreamSender {
         if (!this.runId) {
             return;
         }
-        if (this.pending.length + frame.commands.length > MAX_PENDING) {
+        this.enqueue(frame.commands);
+        if (this.pendingCommands > MAX_PENDING) {
             this.fail('too-fast');
             return;
         }
-        // Not push(...commands): a frame may have more commands than a call may have arguments.
-        this.pending = this.pending.concat(frame.commands);
         void this.sendPending();
     }
 
@@ -64,8 +102,29 @@ export default class StreamSender {
         this.runId = undefined;
         this.nextIndex = 0;
         this.pending = [];
+        this.isSplitting = false;
         this.receivers = 0;
         this.problem = undefined;
+    }
+
+    private get pendingCommands(): number {
+        return this.pending.reduce((count, item) => count + (isFrame(item) ? item.commands.length : 0), 0);
+    }
+
+    /**
+     * A reset, e.g. clearscreen() before each update(), wipes the drawing on the screens: what was drawn
+     * before is not sent, so the screens show the latest frame instead of falling behind.
+     */
+    private enqueue(commands: TurtleCommand[]) {
+        const resetIndex = lastResetIndex(commands);
+        if (resetIndex < 0) {
+            this.pending.push(toFrame(commands));
+            return;
+        }
+        // Screens draw a split frame only once its rest arrives.
+        const rest = this.isSplitting ? this.pending.slice(0, 1) : [];
+        const clears = this.pending.filter((item) => item === 'clear');
+        this.pending = [...rest, ...clears, toFrame(commands.slice(resetIndex))];
     }
 
     private async sendPending() {
@@ -95,24 +154,44 @@ export default class StreamSender {
             this.pending.shift();
             return { type: 'clear' };
         }
-        const commands: TurtleCommand[] = [];
+        let commands: TurtleCommand[] = [];
         let size = 0;
-        for (const command of this.pending) {
-            if (command === 'clear') {
+        while (isFrame(this.pending[0])) {
+            const frame = this.pending[0];
+            if (size + frame.size > MAX_MESSAGE_SIZE) {
+                // Only a frame that starts a message is split, so that the screens draw the others whole.
+                return commands.length > 0 ? this.commandMessage(commands, true) : this.takeFirstPart(frame);
+            }
+            commands = commands.concat(frame.commands);
+            size += frame.size;
+            this.pending.shift();
+            this.isSplitting = false;
+        }
+        return this.commandMessage(commands, true);
+    }
+
+    /** Takes as many commands of a frame as fit into a message; undefined if the first one does not. */
+    private takeFirstPart(frame: Frame): StreamMessage | undefined {
+        let count = 0;
+        let size = 0;
+        for (const command of frame.commands) {
+            const commandSize = sizeOf([command]);
+            if (size + commandSize > MAX_MESSAGE_SIZE) {
                 break;
             }
-            const commandSize = JSON.stringify(command).length;
-            if (commandSize > MAX_COMMAND_SIZE) {
-                return;
-            }
-            if (commands.length > 0 && size + commandSize > MAX_MESSAGE_SIZE) {
-                break;
-            }
-            commands.push(command);
+            count += 1;
             size += commandSize;
         }
-        this.pending.splice(0, commands.length);
-        return { type: 'commands', runId: this.runId!, index: this.nextIndex++, commands };
+        if (count === 0) {
+            return;
+        }
+        this.pending[0] = { commands: frame.commands.slice(count), size: frame.size - size };
+        this.isSplitting = true;
+        return this.commandMessage(frame.commands.slice(0, count), false);
+    }
+
+    private commandMessage(commands: TurtleCommand[], complete: boolean): StreamMessage {
+        return { type: 'commands', runId: this.runId!, index: this.nextIndex++, commands, complete };
     }
 
     @action
