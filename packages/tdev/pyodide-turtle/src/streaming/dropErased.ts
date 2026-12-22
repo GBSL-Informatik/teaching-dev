@@ -28,6 +28,13 @@ export const dropErased = (commands: TurtleCommand[]): TurtleCommand[] => {
     return dropClearedByTurtles(commands.slice(Math.max(resetIndex, 0)));
 };
 
+/** Drops what a clear message erases after the commands: the drawings of every turtle, not their poses. */
+export const dropAllDrawings = (commands: TurtleCommand[]): TurtleCommand[] => {
+    const turtles = new Set(commands.filter(isTurtleDrawing).map((command) => command.turtle));
+    const clears = [...turtles].map((turtle): TurtleCommand => ({ type: 'clear', turtle }));
+    return dropErased(commands.concat(clears));
+};
+
 /** A turtle keeps its pose across clear(), so its dropped moves and turns are replaced by their result. */
 const dropClearedByTurtles = (commands: TurtleCommand[]): TurtleCommand[] => {
     const lastClearIndex = new Map<number, number>();
