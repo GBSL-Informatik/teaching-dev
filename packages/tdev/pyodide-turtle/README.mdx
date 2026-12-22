@@ -6,6 +6,8 @@ tags:
   - turtle
 ---
 
+import Steps from '@tdev-components/Steps';
+
 # pyodide-turtle
 
 Stellt das Python-Modul `turtle` für [pyodide-code](../pyodide-code/README.mdx) bereit. Beispiele und Unterschiede zu CPython stehen im Showcase unter den [Pyodide-Erweiterungen](../pyodide-code/extensions/index.md).
@@ -32,3 +34,55 @@ import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';
 `floating`
 : Zeigt die Zeichenfläche als verschiebbares Fenster statt als festes Seitenelement.
 : Standard: `false`.
+
+## Turtle-Seite: gemeinsam auf eine Leinwand zeichnen
+
+Die Seite `/pyodide-turtle/:id` besteht aus einer Leinwand, auch im Vollbild, und einem Editor. Schüler:innen können ihre Zeichnung zusätzlich auf die Leinwand der Lehrperson übertragen, zum Beispiel auf den Beamer. Das Programm läuft dabei nur im eigenen Browser: Übertragen werden Bewegungen, Punkte und Texte, nicht der Code.
+
+Im `siteConfig.ts` wird die Seite als dynamische Route hinzugefügt:
+
+```ts
+import { turtleRoute } from './packages/tdev/pyodide-turtle/route';
+
+const getSiteConfig: SiteConfigProvider = () => {
+    return {
+        // highlight-next-line
+        dynamicRoutes: [turtleRoute]
+    };
+};
+```
+
+Das Übertragen braucht eine [`teaching-api`](https://github.com/GBSL-Informatik/teaching-api/issues/71), die Live-Themen unterstützt. Im Offline-Modus zeichnet die Seite nur lokal.
+
+### Im Unterricht
+
+<Steps>
+
+1. Öffne `/pyodide-turtle/` und erstelle mit __Neue Turtle-Seite__ eine Seite. Wer denselben Link öffnet, arbeitet auf derselben Seite, speichert aber ein eigenes Programm.
+2. Schicke die Klasse mit __Navigiere nach__ in der Navigationsleiste auf die Seite oder teile den Link.
+3. Klicke auf __Freigeben__ und wähle die Unterrichtsgruppen, die auf deiner Leinwand zeichnen dürfen.
+4. Die Schüler:innen schalten von __Nur lokal__ auf __Auch remote__ um und starten ihr Programm.
+
+</Steps>
+
+Die Leinwand zeigt die Zeichnungen aller Personen übereinander. Grösse und Hintergrund bestimmt nur das Programm der Lehrperson. Startet jemand das Programm neu oder ruft `clearscreen()` auf, verschwinden nur die eigenen Zeichnungen.
+
+Legende
+: Zeigt alle Personen, deren Zeichnungen auf der Leinwand sind. Ein Klick auf einen Namen hebt die Zeichnung hervor.
+Einfrieren :mdi[snowflake]
+: Hält die Leinwand fest: Es wird nichts mehr gezeichnet oder gelöscht, die Legende bleibt bedienbar. Danach erscheinen Zeichnungen wieder ab dem nächsten Programmstart.
+Alle Zeichnungen löschen :mdi[trash-can-outline]
+: Leert die Leinwand bei allen in den ausgewählten Gruppen, auch die eigenen Leinwände der Schüler:innen. Laufende Programme zeichnen weiter.
+Eigene Zeichnungen löschen :mdi[eraser]
+: Entfernt die eigenen Zeichnungen auf allen Leinwänden. Erscheint, wenn __Auch remote__ eingeschaltet ist.
+
+:::warning[Prüfungen]
+Eine Gruppe kann nur zeichnen, solange für sie __Präsentieren__ erlaubt ist. Beim Freigeben wird diese Berechtigung gesetzt und **bleibt danach bestehen**. Sperre sie vor einer Prüfung mit dem Schloss :mdi[lock-open-variant-outline] neben der Gruppe oder in der Gruppenverwaltung. Sie gilt auch für das Präsentieren von Code.
+:::
+
+### Einschränkungen
+
+- Nichts wird gespeichert. Lädt die Lehrperson die Seite neu, ist die Leinwand leer und muss wieder freigegeben werden.
+- Eine Zeichnung wird von Anfang an oder gar nicht übertragen. Wird die Leinwand erst während eines Programms freigegeben oder bricht die Verbindung ab, erscheint die Zeichnung ab dem nächsten Programmstart.
+- Zeichnet ein Programm viel schneller, als übertragen werden kann, etwa in einer Endlosschleife mit `speed(0)`, endet die Übertragung mit einem Hinweis.
+- Mehrere Lehrpersonen können ihre Leinwand gleichzeitig freigeben. Die Zeichnungen erscheinen dann auf allen.
