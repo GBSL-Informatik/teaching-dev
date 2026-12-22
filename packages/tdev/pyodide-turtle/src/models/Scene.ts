@@ -1,4 +1,4 @@
-import type { LineStyle, Point, TurtleCommand } from '../../protocol';
+import type { IconShape, LineStyle, Point, TurtleCommand } from '../../protocol';
 
 type Command<Type extends TurtleCommand['type']> = Extract<TurtleCommand, { type: Type }>;
 export type AnimatedCommand = Command<'move'> | Command<'turn'>;
@@ -6,6 +6,7 @@ export type AnimatedCommand = Command<'move'> | Command<'turn'>;
 export interface Sprite {
     visible: boolean;
     polygon: Point[];
+    icon?: IconShape;
     fill: string;
     outline: string;
     width: number;
@@ -134,8 +135,8 @@ export default class Scene {
         this.revision += 1;
     }
 
-    private updateSprite({ turtle, visible, polygon, fill, outline, width }: Command<'sprite'>) {
-        Object.assign(this.sprite(turtle), { visible, polygon, fill, outline, width });
+    private updateSprite({ turtle, visible, polygon, icon, fill, outline, width }: Command<'sprite'>) {
+        Object.assign(this.sprite(turtle), { visible, polygon, icon, fill, outline, width });
     }
 
     private move(command: Command<'move'>) {

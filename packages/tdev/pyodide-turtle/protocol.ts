@@ -6,6 +6,21 @@ export interface LineStyle {
     width: number;
 }
 
+/** An MDI icon as turtle shape: an SVG path in a 24 × 24 box, with y pointing down. */
+export interface IconShape {
+    path: string;
+    /** The direction the icon points as drawn, in degrees (0 right, 90 up); it is turned to the heading. */
+    rotate: number;
+    /** shapesize(): across and along the turtle's heading. */
+    stretch: [across: number, along: number];
+}
+
+export interface Pose {
+    x: number;
+    y: number;
+    heading: number;
+}
+
 /** Commands of the Python module, in the order the page animates them. */
 export type TurtleCommand =
     | { type: 'reset' }
@@ -17,6 +32,8 @@ export type TurtleCommand =
           visible: boolean;
           /** Shape polygon with y pointing forward and x to the turtle's right, as in CPython. */
           polygon: Point[];
+          /** Set instead of a polygon for icon shapes. */
+          icon?: IconShape;
           fill: string;
           outline: string;
           width: number;
@@ -41,6 +58,8 @@ export type TurtleCommand =
           turtle: number;
           stamp: number;
           points: Point[];
+          /** Set instead of points for icon shapes. */
+          icon?: IconShape & Pose;
           fill: string;
           outline: string;
           width: number;

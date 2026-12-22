@@ -7,12 +7,13 @@ which animates them. See https://docs.python.org/3/library/turtle.html
 import asyncio
 import json
 import math
+import re
 import sys
 import time
 import traceback
 
 import webio
-from _turtle_bridge import create_channel as _create_channel
+from _turtle_bridge import create_channel as _create_channel, load_icon as _load_icon
 
 # The module-level functions that call the default screen and the default turtle, see the end of this file.
 _SCREEN_FUNCTIONS = (
@@ -74,6 +75,15 @@ _SHAPES = {
     'classic': ((0, 0), (-5, -9), (0, -7), (5, -9)),
     'blank': (),
 }
+
+
+# MDI icon shapes, named like 'mdi-rocket-launch' or like the @mdi/js export 'mdiRocketLaunch'.
+_MDI_DASHED = re.compile(r'mdi-([a-z0-9]+(?:-[a-z0-9]+)*)')
+_MDI_CAMEL = re.compile(r'mdi[A-Z0-9][A-Za-z0-9]*')
+# The direction an icon points as drawn, in degrees: most icons point up.
+_ICON_ROTATE = 90
+# Icons are drawn in a 24 × 24 box; clicks within this radius hit the turtle.
+_ICON_RADIUS = 12
 
 
 class TurtleGraphicsError(Exception):
@@ -140,6 +150,31 @@ def _speed_value(speed):
     if 1 <= speed < 10.5:
         return int(round(speed))
     return 0
+
+
+def _icon_file_name(name):
+    """The file name of an icon shape, e.g. 'rocket-launch' for 'mdiRocketLaunch', or None for other names."""
+    dashed = _MDI_DASHED.fullmatch(name)
+    if dashed:
+        return dashed.group(1)
+    if not _MDI_CAMEL.fullmatch(name):
+        return None
+    # The same rules as remark-mdi uses to turn :mdi[...] names into @mdi/js exports, reversed.
+    words = re.sub(r'([a-z0-9])(?=[A-Z])', r'\1-', name[len('mdi'):])
+    words = re.sub(r'([A-Z])(?=[A-Z])', r'\1-', words)
+    words = re.sub(r'([a-zA-Z])(?=\d)', r'\1-', words)
+    return words.lower()
+
+
+def _icon_path(name, file_name):
+    try:
+        path = _load_icon(file_name)
+    except Exception as error:
+        raise TurtleGraphicsError(str(error).removeprefix('Error: ')) from None
+    # A missing icon arrives as JavaScript's null, which Pyodide does not convert to None.
+    if not isinstance(path, str):
+        raise TurtleGraphicsError(f'There is no icon named {name!r}, see https://pictogrammers.com/library/mdi/.')
+    return path
 
 
 def _font(font):
@@ -521,7 +556,7 @@ class Turtle:
         self._stamps = []
         self._register()
         self._visible = visible
-        self._shape = shape
+        self._set_shape(shape)
         self._initialize_state()
         self._send_sprite()
         self._send_pose(0)
@@ -728,15 +763,18 @@ class Turtle:
 
     def stamp(self):
         stamp_id = self.screen._next_item()
-        self.screen._send({
+        command = {
             'type': 'stamp',
             'turtle': self._id,
             'stamp': stamp_id,
-            'points': _to_world(self._shape_polygon(), self._x, self._y, self._heading),
+            'points': [] if self._icon else _to_world(self._shape_polygon(), self._x, self._y, self._heading),
             'fill': self._css(self._fillcolor),
             'outline': self._css(self._pencolor),
             'width': self._outline,
-        })
+        }
+        if self._icon:
+            command['icon'] = {**self._icon_shape(), 'x': self._x, 'y': self._y, 'heading': self._heading}
+        self.screen._send(command)
         self._stamps.append(stamp_id)
         return stamp_id
 
@@ -779,12 +817,11 @@ class Turtle:
     def isvisible(self):
         return self._visible
 
-    def shape(self, name=None):
+    def shape(self, name=None, rotate=_ICON_ROTATE):
+        """Sets a registered shape or an MDI icon; rotate is the direction an icon points as drawn."""
         if name is None:
             return self._shape
-        if name not in self.screen._shapes:
-            raise TurtleGraphicsError(f'There is no shape named {name!r}.')
-        self._shape = name
+        self._set_shape(name, rotate)
         self._send_sprite()
 
     def shapesize(self, stretch_wid=None, stretch_len=None, outline=None):
@@ -810,7 +847,7 @@ class Turtle:
     def clone(self):
         twin = Turtle(shape=self._shape, visible=False)
         for name in ('_pendown', '_pensize', '_pencolor', '_fillcolor', '_speed', '_stretch', '_outline',
-                     '_resized', '_fullcircle'):
+                     '_resized', '_fullcircle', '_icon'):
             setattr(twin, name, getattr(self, name))
         twin._x, twin._y, twin._heading = self._x, self._y, self._heading
         twin._visible = self._visible
@@ -884,15 +921,32 @@ class Turtle:
 
     def _send_sprite(self):
         self._ensure_on_screen()
-        self.screen._send({
+        command = {
             'type': 'sprite',
             'turtle': self._id,
             'visible': self._visible,
-            'polygon': [list(point) for point in self._shape_polygon()],
+            'polygon': [] if self._icon else [list(point) for point in self._shape_polygon()],
             'fill': self._css(self._fillcolor),
             'outline': self._css(self._pencolor),
             'width': self._outline,
-        })
+        }
+        if self._icon:
+            command['icon'] = self._icon_shape()
+        self.screen._send(command)
+
+    def _set_shape(self, name, rotate=_ICON_ROTATE):
+        if name in self.screen._shapes:
+            self._shape, self._icon = name, None
+            return
+        file_name = _icon_file_name(name)
+        if file_name is None:
+            raise TurtleGraphicsError(f'There is no shape named {name!r}.')
+        self._icon = {'path': _icon_path(name, file_name), 'rotate': rotate}
+        self._shape = name
+
+    def _icon_shape(self):
+        stretch = list(self._stretch) if self._resized else [1, 1]
+        return {**self._icon, 'stretch': stretch}
 
     def _shape_polygon(self):
         polygon = self.screen._shapes[self._shape]
@@ -913,7 +967,8 @@ class Turtle:
         handlers = self._click_handlers.get(button)
         if not handlers or not self._visible:
             return False
-        radius = 10 * max(self._stretch) if self._resized else 10
+        size = _ICON_RADIUS if self._icon else 10
+        radius = size * max(self._stretch) if self._resized else size
         if math.hypot(x - self._x, y - self._y) > radius:
             return False
         for fun in handlers:

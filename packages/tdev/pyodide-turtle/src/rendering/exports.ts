@@ -1,8 +1,8 @@
-import type { Point } from '../../protocol';
+import type { IconShape, Point, Pose } from '../../protocol';
 import type Scene from '../models/Scene';
 import type { SceneItem } from '../models/Scene';
 import { drawScene } from './drawing';
-import { spritePolygon, toScreen } from './geometry';
+import { iconTransform, spritePolygon, toScreen } from './geometry';
 
 const PNG_SCALE = 2;
 const TEXT_ANCHORS = { left: 'start', center: 'middle', right: 'end' } as const;
@@ -35,6 +35,12 @@ export const toSvg = (scene: Scene): string => {
     const shape = (values: readonly Point[], style: { fill: string; outline: string; width: number }) =>
         `<polygon points="${points(values)}" fill="${escape(style.fill)}" fill-rule="evenodd" ` +
         `stroke="${escape(style.outline)}" stroke-width="${style.width}" stroke-linejoin="round"/>`;
+    const icon = (shape: IconShape, pose: Pose, style: { fill: string }) => {
+        const transform = iconTransform(scene.width, scene.height, shape, pose)
+            .map(([operation, ...values]) => `${operation}(${values.map(round).join(' ')})`)
+            .join(' ');
+        return `<path d="${escape(shape.path)}" fill="${escape(style.fill)}" transform="${transform}"/>`;
+    };
 
     const element = (item: SceneItem): string => {
         switch (item.kind) {
@@ -61,13 +67,15 @@ export const toSvg = (scene: Scene): string => {
                 );
             }
             case 'stamp':
-                return shape(item.points, item);
+                return item.icon ? icon(item.icon, item.icon, item) : shape(item.points, item);
         }
     };
 
     const turtles = [...scene.sprites.values()]
-        .filter((sprite) => sprite.visible && sprite.polygon.length > 0)
-        .map((sprite) => shape(spritePolygon(sprite), sprite));
+        .filter((sprite) => sprite.visible && (sprite.icon || sprite.polygon.length > 0))
+        .map((sprite) =>
+            sprite.icon ? icon(sprite.icon, sprite, sprite) : shape(spritePolygon(sprite), sprite)
+        );
     return [
         `<svg xmlns="http://www.w3.org/2000/svg" width="${scene.width}" height="${scene.height}" ` +
             `viewBox="0 0 ${scene.width} ${scene.height}">`,
