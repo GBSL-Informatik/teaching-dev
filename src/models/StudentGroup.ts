@@ -159,7 +159,9 @@ class StudentGroup {
 
     @action
     setCanPresent(canPresent: boolean, skipSave: boolean = false) {
-        if (this._canPresent === canPresent || !this.isGroupAdmin) {
+        // Without saving, it is an update from the api, which students receive too.
+        const isAllowed = skipSave || this.isGroupAdmin;
+        if (this._canPresent === canPresent || !isAllowed) {
             return Promise.resolve(this);
         }
         this._canPresent = canPresent;
