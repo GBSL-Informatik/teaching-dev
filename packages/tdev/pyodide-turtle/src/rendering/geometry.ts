@@ -1,5 +1,4 @@
-import type { IconShape, Point, Pose } from '../../protocol';
-import type { Sprite } from '../models/Scene';
+import type { Point, Pose, Shape } from '../../protocol';
 
 /** Converts turtle coordinates (origin in the center, y up) to screen pixels (origin top left, y down). */
 export const toScreen = (width: number, height: number, [x, y]: Point): Point => [
@@ -7,32 +6,15 @@ export const toScreen = (width: number, height: number, [x, y]: Point): Point =>
     height / 2 - y
 ];
 
-/** Places a sprite's shape polygon (y forward, x to the right) at its position and heading. */
-export const spritePolygon = (sprite: Pick<Sprite, 'polygon' | 'x' | 'y' | 'heading'>): Point[] => {
-    const radians = (sprite.heading * Math.PI) / 180;
-    const cos = Math.cos(radians);
-    const sin = Math.sin(radians);
-    return sprite.polygon.map(([px, py]) => [sprite.x + py * cos + px * sin, sprite.y + py * sin - px * cos]);
-};
-
-const ICON_SIZE = 24;
-
-export type TransformStep = ['translate', number, number] | ['rotate', number] | ['scale', number, number];
-
 /**
- * Places an icon (24 × 24, y down) centered at a pose, so that its `rotate` direction points along the
+ * Places a shape's path (y down) on the screen at a pose, so that its `rotate` direction points along the
  * heading. Screen rotations turn clockwise, while turtle headings turn counterclockwise.
  */
-export const iconTransform = (
-    width: number,
-    height: number,
-    icon: IconShape,
-    pose: Pose
-): TransformStep[] => [
-    ['translate', ...toScreen(width, height, [pose.x, pose.y])],
-    ['rotate', 90 - pose.heading],
-    ['scale', ...icon.stretch],
-    // Turns the icon's own direction up, where the turtle's forward points after the rotation above.
-    ['rotate', icon.rotate - 90],
-    ['translate', -ICON_SIZE / 2, -ICON_SIZE / 2]
-];
+export const shapeMatrix = (width: number, height: number, shape: Shape, pose: Pose): DOMMatrix =>
+    new DOMMatrix()
+        .translate(...toScreen(width, height, [pose.x, pose.y]))
+        .rotate(90 - pose.heading)
+        .scale(...shape.stretch)
+        // Turns the shape's own direction up, where the turtle's forward points after the rotation above.
+        .rotate(shape.rotate - 90)
+        .translate(-shape.center[0], -shape.center[1]);

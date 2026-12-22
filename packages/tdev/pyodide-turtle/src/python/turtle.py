@@ -85,6 +85,7 @@ _MDI_CAMEL = re.compile(r'mdi[A-Z0-9][A-Za-z0-9]*')
 _SHAPE_ROTATE = 90
 # Icons are drawn in a 24 × 24 box; clicks within this radius hit the turtle.
 _ICON_RADIUS = 12
+_ICON_CENTER = [12, 12]
 
 
 class TurtleGraphicsError(Exception):
@@ -134,10 +135,11 @@ class Vec2D(tuple):
         return '(%.2f,%.2f)' % self
 
 
-def _to_world(polygon, x, y, heading):
-    """Places a shape polygon (y forward, x right) at a position and heading in degrees."""
-    cos, sin = math.cos(math.radians(heading)), math.sin(math.radians(heading))
-    return [[x + py * cos + px * sin, y + py * sin - px * cos] for px, py in polygon]
+def _polygon_path(polygon):
+    """SVG path data of a shape polygon (y forward); SVG's y points down, so forward is up."""
+    if not polygon:
+        return ''
+    return 'M ' + ' L '.join(f'{x:g} {-y:g}' for x, y in polygon) + ' Z'
 
 
 def _speed_value(speed):
@@ -768,18 +770,16 @@ class Turtle:
 
     def stamp(self):
         stamp_id = self.screen._next_item()
-        command = {
+        self.screen._send({
             'type': 'stamp',
             'turtle': self._id,
             'stamp': stamp_id,
-            'points': [] if self._icon else _to_world(self._shape_polygon(), self._x, self._y, self._heading),
-            'fill': self._css(self._fillcolor),
-            'outline': self._css(self._pencolor),
-            'width': self._outline,
-        }
-        if self._icon:
-            command['icon'] = {**self._icon_shape(), 'x': self._x, 'y': self._y, 'heading': self._heading}
-        self.screen._send(command)
+            'shape': self._shape_command(),
+            'x': self._x,
+            'y': self._y,
+            'heading': self._heading,
+            **self._shape_style(),
+        })
         self._stamps.append(stamp_id)
         return stamp_id
 
@@ -926,18 +926,13 @@ class Turtle:
 
     def _send_sprite(self):
         self._ensure_on_screen()
-        command = {
+        self.screen._send({
             'type': 'sprite',
             'turtle': self._id,
             'visible': self._visible,
-            'polygon': [] if self._icon else [list(point) for point in self._shape_polygon()],
-            'fill': self._css(self._fillcolor),
-            'outline': self._css(self._pencolor),
-            'width': self._outline,
-        }
-        if self._icon:
-            command['icon'] = self._icon_shape()
-        self.screen._send(command)
+            'shape': self._shape_command(),
+            **self._shape_style(),
+        })
 
     def _set_shape(self, name, rotate=None):
         """rotate is an angle like those of setheading(); None keeps the shape pointing up."""
@@ -947,25 +942,28 @@ class Turtle:
             file_names = _icon_file_names(name)
             if not file_names:
                 raise TurtleGraphicsError(f'There is no shape named {name!r}.')
-            icon = {'path': _icon_path(name, file_names)}
+            icon = _icon_path(name, file_names)
         self._shape, self._icon = name, icon
         self._shape_rotate = _SHAPE_ROTATE if rotate is None else rotate * 360 / self._fullcircle
 
-    def _icon_shape(self):
-        stretch = list(self._stretch) if self._resized else [1, 1]
-        return {**self._icon, 'rotate': self._shape_rotate, 'stretch': stretch}
-
-    def _shape_polygon(self):
-        """The polygon turned so that its rotate direction points forward, then stretched by shapesize()."""
+    def _shape_command(self):
+        """The shape as the page draws it: an icon or a registered polygon, both as SVG path data."""
+        shape = {
+            'rotate': self._shape_rotate,
+            'stretch': list(self._stretch) if self._resized else [1, 1],
+        }
+        if self._icon:
+            return {**shape, 'path': self._icon, 'center': _ICON_CENTER, 'fillRule': 'nonzero'}
         polygon = self.screen._shapes[self._shape]
-        if self._shape_rotate != _SHAPE_ROTATE:
-            angle = math.radians(_SHAPE_ROTATE - self._shape_rotate)
-            cos, sin = math.cos(angle), math.sin(angle)
-            polygon = tuple((x * cos - y * sin, x * sin + y * cos) for x, y in polygon)
-        if not self._resized:
-            return polygon
-        wid, length = self._stretch
-        return tuple((x * wid, y * length) for x, y in polygon)
+        return {**shape, 'path': _polygon_path(polygon), 'center': [0, 0], 'fillRule': 'evenodd'}
+
+    def _shape_style(self):
+        return {
+            'fill': self._css(self._fillcolor),
+            'outline': self._css(self._pencolor),
+            # Icons have no outline, which would blur their details.
+            'width': 0 if self._icon else self._outline,
+        }
 
     def _ensure_on_screen(self):
         """Adds the turtle again after clearscreen() removed all turtles."""

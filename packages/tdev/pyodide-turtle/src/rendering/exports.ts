@@ -1,8 +1,8 @@
-import type { IconShape, Point, Pose } from '../../protocol';
+import type { Point, Pose, Shape, ShapeStyle } from '../../protocol';
 import type Scene from '../models/Scene';
 import type { SceneItem } from '../models/Scene';
 import { drawScene } from './drawing';
-import { iconTransform, spritePolygon, toScreen } from './geometry';
+import { shapeMatrix, toScreen } from './geometry';
 
 const PNG_SCALE = 2;
 const TEXT_ANCHORS = { left: 'start', center: 'middle', right: 'end' } as const;
@@ -32,14 +32,22 @@ export const toPng = (scene: Scene): Promise<Blob> => {
 export const toSvg = (scene: Scene): string => {
     const points = (values: readonly Point[]) =>
         values.map((point) => toScreen(scene.width, scene.height, point).map(round).join(',')).join(' ');
-    const shape = (values: readonly Point[], style: { fill: string; outline: string; width: number }) =>
-        `<polygon points="${points(values)}" fill="${escape(style.fill)}" fill-rule="evenodd" ` +
-        `stroke="${escape(style.outline)}" stroke-width="${style.width}" stroke-linejoin="round"/>`;
-    const icon = (shape: IconShape, pose: Pose, style: { fill: string }) => {
-        const transform = iconTransform(scene.width, scene.height, shape, pose)
-            .map(([operation, ...values]) => `${operation}(${values.map(round).join(' ')})`)
-            .join(' ');
-        return `<path d="${escape(shape.path)}" fill="${escape(style.fill)}" transform="${transform}"/>`;
+    const shape = (value: Shape, pose: Pose, style: ShapeStyle) => {
+        if (!value.path) {
+            return '';
+        }
+        const { a, b, c, d, e, f } = shapeMatrix(scene.width, scene.height, value, pose);
+        const matrix = [a, b, c, d, e, f].map((entry) => Math.round(entry * 1000) / 1000).join(' ');
+        const stroke =
+            style.width > 0
+                ? `stroke="${escape(style.outline)}" stroke-width="${style.width}" stroke-linejoin="round" ` +
+                  // As on the canvas, the outline width does not grow with shapesize().
+                  'vector-effect="non-scaling-stroke"'
+                : 'stroke="none"';
+        return (
+            `<path d="${escape(value.path)}" transform="matrix(${matrix})" fill="${escape(style.fill)}" ` +
+            `fill-rule="${value.fillRule}" ${stroke}/>`
+        );
     };
 
     const element = (item: SceneItem): string => {
@@ -67,15 +75,13 @@ export const toSvg = (scene: Scene): string => {
                 );
             }
             case 'stamp':
-                return item.icon ? icon(item.icon, item.icon, item) : shape(item.points, item);
+                return shape(item.shape, item, item);
         }
     };
 
-    const turtles = [...scene.sprites.values()]
-        .filter((sprite) => sprite.visible && (sprite.icon || sprite.polygon.length > 0))
-        .map((sprite) =>
-            sprite.icon ? icon(sprite.icon, sprite, sprite) : shape(spritePolygon(sprite), sprite)
-        );
+    const turtles = [...scene.sprites.values()].map((sprite) =>
+        sprite.visible && sprite.shape ? shape(sprite.shape, sprite, sprite) : ''
+    );
     return [
         `<svg xmlns="http://www.w3.org/2000/svg" width="${scene.width}" height="${scene.height}" ` +
             `viewBox="0 0 ${scene.width} ${scene.height}">`,

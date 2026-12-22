@@ -6,13 +6,24 @@ export interface LineStyle {
     width: number;
 }
 
-/** An MDI icon as turtle shape: an SVG path in a 24 × 24 box, with y pointing down. */
-export interface IconShape {
+/** A turtle shape, a registered polygon or an MDI icon, as SVG path data (y pointing down). */
+export interface Shape {
+    /** Empty for the shape 'blank'. */
     path: string;
-    /** The direction the icon points as drawn, in degrees (0 right, 90 up); it is turned to the heading. */
+    /** The point of the path placed at the turtle's position, e.g. the middle of a 24 × 24 icon. */
+    center: [x: number, y: number];
+    fillRule: CanvasFillRule;
+    /** The direction the shape points as drawn, in degrees (0 right, 90 up); it is turned to the heading. */
     rotate: number;
     /** shapesize(): across and along the turtle's heading. */
     stretch: [across: number, along: number];
+}
+
+export interface ShapeStyle {
+    fill: string;
+    outline: string;
+    /** Outline width in pixels, independent of shapesize(). */
+    width: number;
 }
 
 export interface Pose {
@@ -26,18 +37,7 @@ export type TurtleCommand =
     | { type: 'reset' }
     | { type: 'screen'; width: number; height: number; background: string; title: string }
     | { type: 'focus' }
-    | {
-          type: 'sprite';
-          turtle: number;
-          visible: boolean;
-          /** Shape polygon with y pointing forward and x to the turtle's right, as in CPython. */
-          polygon: Point[];
-          /** Set instead of a polygon for icon shapes. */
-          icon?: IconShape;
-          fill: string;
-          outline: string;
-          width: number;
-      }
+    | ({ type: 'sprite'; turtle: number; visible: boolean; shape: Shape } & ShapeStyle)
     | { type: 'move'; turtle: number; x: number; y: number; duration: number; line?: LineStyle }
     | { type: 'turn'; turtle: number; heading: number; delta: number; duration: number }
     | { type: 'beginFill'; turtle: number; fill: number }
@@ -53,17 +53,7 @@ export type TurtleCommand =
           font: string;
           color: string;
       }
-    | {
-          type: 'stamp';
-          turtle: number;
-          stamp: number;
-          points: Point[];
-          /** Set instead of points for icon shapes. */
-          icon?: IconShape & Pose;
-          fill: string;
-          outline: string;
-          width: number;
-      }
+    | ({ type: 'stamp'; turtle: number; stamp: number; shape: Shape } & Pose & ShapeStyle)
     | { type: 'clearStamp'; stamp: number }
     | { type: 'clear'; turtle: number };
 

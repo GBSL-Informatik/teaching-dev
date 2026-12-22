@@ -1,7 +1,7 @@
-import type { IconShape, LineStyle, Point, Pose } from '../../protocol';
+import type { LineStyle, Point, Pose, Shape, ShapeStyle } from '../../protocol';
 import type Scene from '../models/Scene';
 import type { SceneItem, Sprite } from '../models/Scene';
-import { iconTransform, spritePolygon, toScreen, type TransformStep } from './geometry';
+import { shapeMatrix, toScreen } from './geometry';
 
 type Context = CanvasRenderingContext2D;
 
@@ -51,11 +51,7 @@ export const drawItem = (context: Context, scene: Scene, item: SceneItem) => {
             context.fillText(item.text, ...toScreen(scene.width, scene.height, [item.x, item.y]));
             break;
         case 'stamp':
-            if (item.icon) {
-                drawIcon(context, scene, item.icon, item.icon, item);
-            } else {
-                drawShape(context, scene, item.points, item);
-            }
+            drawShape(context, scene, item.shape, item, item);
             break;
     }
 };
@@ -93,57 +89,25 @@ export const drawPath = (context: Context, scene: Scene, points: readonly Point[
 };
 
 const drawSprite = (context: Context, scene: Scene, sprite: Sprite) => {
-    if (!sprite.visible) {
+    if (sprite.visible && sprite.shape) {
+        drawShape(context, scene, sprite.shape, sprite, sprite);
+    }
+};
+
+const drawShape = (context: Context, scene: Scene, shape: Shape, pose: Pose, style: ShapeStyle) => {
+    if (!shape.path) {
         return;
     }
-    if (sprite.icon) {
-        drawIcon(context, scene, sprite.icon, sprite, sprite);
-        return;
-    }
-    if (sprite.polygon.length > 0) {
-        drawShape(context, scene, spritePolygon(sprite), sprite);
-    }
-};
-
-/** Fills an icon with the fill color; unlike polygons, icons have no outline, which would blur them. */
-const drawIcon = (context: Context, scene: Scene, icon: IconShape, pose: Pose, style: { fill: string }) => {
-    context.save();
-    for (const step of iconTransform(scene.width, scene.height, icon, pose)) {
-        applyTransformStep(context, step);
-    }
+    // Placing the path instead of transforming the context keeps the outline width independent of shapesize().
+    const path = new Path2D();
+    path.addPath(new Path2D(shape.path), shapeMatrix(scene.width, scene.height, shape, pose));
     context.fillStyle = style.fill;
-    context.fill(new Path2D(icon.path));
-    context.restore();
-};
-
-const applyTransformStep = (context: Context, step: TransformStep) => {
-    switch (step[0]) {
-        case 'translate':
-            context.translate(step[1], step[2]);
-            break;
-        case 'rotate':
-            context.rotate((step[1] * Math.PI) / 180);
-            break;
-        case 'scale':
-            context.scale(step[1], step[2]);
-            break;
-    }
-};
-
-const drawShape = (
-    context: Context,
-    scene: Scene,
-    points: readonly Point[],
-    style: { fill: string; outline: string; width: number }
-) => {
-    tracePolygon(context, scene, points);
-    context.fillStyle = style.fill;
-    context.fill('evenodd');
+    context.fill(path, shape.fillRule);
     if (style.width > 0) {
         context.strokeStyle = style.outline;
         context.lineWidth = style.width;
         context.lineJoin = 'round';
-        context.stroke();
+        context.stroke(path);
     }
 };
 
