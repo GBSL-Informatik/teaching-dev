@@ -14,7 +14,7 @@ export default class TurtleStore {
     private readonly placedScreens = observable.map<string, number>();
     /** Number of mounted components that show each screen, see retain(). */
     private readonly viewers = new Map<string, number>();
-    /** The editor of each screen, to stop its code when the window is closed. */
+    /** The mounted editors by their id, to stop the code that drew on a screen when its window is closed. */
     private readonly editors = new Map<string, PyodideCode>();
 
     constructor(context: ClientContext) {
@@ -34,19 +34,18 @@ export default class TurtleStore {
 
     /** Keeps the screen of an editor while the editor is shown, see retain(). */
     showEditor(code: PyodideCode): () => void {
-        const id = code.documentRootId;
-        this.editors.set(id, code);
-        const release = this.retain(id);
+        this.editors.set(code.id, code);
+        const release = this.retain(code.documentRootId);
         return () => {
-            if (this.editors.get(id) === code) {
-                this.editors.delete(id);
+            if (this.editors.get(code.id) === code) {
+                this.editors.delete(code.id);
             }
             release();
         };
     }
 
-    stopExecution(id: string) {
-        this.editors.get(id)?.stopExecution();
+    stopExecution(editorId: string) {
+        this.editors.get(editorId)?.stopExecution();
     }
 
     /**

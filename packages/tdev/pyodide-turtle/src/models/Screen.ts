@@ -65,7 +65,9 @@ export default class Screen {
     @action
     close() {
         this.isWindowOpen = false;
-        this.store.stopExecution(this.id);
+        if (this.editorId) {
+            this.store.stopExecution(this.editorId);
+        }
     }
 
     /** Stops the animation, once no component shows the screen anymore. */

@@ -8,6 +8,7 @@ import TurtleWindow from '../TurtleWindow';
 
 /**
  * Opens a window next to the editor once its code draws, unless the page places the screen.
+ * Editors of the same document root share a screen: only the editor that drew last opens the window.
  * In fullscreen mode the placed screen is hidden, so the window opens anyway.
  */
 const EditorOutput = observer(({ code, store }: EditorOutputProps<TurtleStore>) => {
@@ -17,7 +18,7 @@ const EditorOutput = observer(({ code, store }: EditorOutputProps<TurtleStore>) 
 
     useEffect(() => store.showEditor(code), [store, code]);
 
-    if (!screen?.isWindowOpen) {
+    if (!screen?.isWindowOpen || screen.editorId !== code.id) {
         return null;
     }
     // Only editors with a placed screen observe the fullscreen state, so toggling it re-renders no others.

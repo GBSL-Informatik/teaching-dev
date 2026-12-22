@@ -38,7 +38,7 @@ const register = () => {
         fileExtensions: [
             {
                 name: 'Python (Pyodide)',
-                description: 'Standard Python, ohne Turtle-Grafik',
+                description: 'Standard Python (Pyodide)',
                 extension: '.pyo',
                 priority: 5.5,
                 icon: mdiLanguagePython,
