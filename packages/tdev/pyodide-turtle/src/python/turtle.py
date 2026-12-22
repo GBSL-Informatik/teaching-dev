@@ -43,6 +43,9 @@ _ANIMATION_LEAD = 0.1
 # Time per animation step on top of delay(). CPython's would be about 5 ms, but its animation felt
 # too fast on the page: with 12.5 ms, speed(1) draws forward(100) in about 0.7 s.
 _STEP_MS = 12.5
+# Distance per animation step and speed unit; CPython's is 3. With 1.25, the 18 beads of the showcase's
+# Perlenkette take about 4.4 s at the default speed.
+_MOVE_STEP = 1.25
 _SPEEDS = {'fastest': 0, 'fast': 10, 'normal': 6, 'slow': 3, 'slowest': 1}
 _KEYSYMS = {
     'ArrowUp': 'Up', 'ArrowDown': 'Down', 'ArrowLeft': 'Left', 'ArrowRight': 'Right', ' ': 'space',
@@ -851,7 +854,7 @@ class Turtle:
         distance = math.hypot(x - self._x, y - self._y)
         duration = 0
         if self.screen._is_animated(self._speed):
-            hops = 1 + int(distance / (3 * 1.1 ** self._speed * self._speed))
+            hops = 1 + int(distance / (_MOVE_STEP * 1.1 ** self._speed * self._speed))
             duration = hops * self.screen._hop_ms()
         command = {'type': 'move', 'turtle': self._id, 'x': x, 'y': y, 'duration': duration}
         if self._pendown:
