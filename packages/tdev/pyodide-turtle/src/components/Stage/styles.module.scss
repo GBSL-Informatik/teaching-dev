@@ -12,6 +12,11 @@
     gap: 0.25rem;
 }
 
+.status {
+    color: var(--ifm-color-emphasis-700);
+    font-size: 0.875rem;
+}
+
 .canvas {
     max-width: 100%;
     border: 1px solid var(--ifm-color-emphasis-400);

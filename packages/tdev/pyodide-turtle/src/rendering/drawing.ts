@@ -17,8 +17,7 @@ export const createContext = (canvas: HTMLCanvasElement): Context => {
 /** Draws a whole picture, as for an exported image. */
 export const drawPicture = (context: Context, picture: Picture) => {
     drawBackground(context, picture);
-    for (const { scene, opacity } of picture.layers) {
-        context.globalAlpha = opacity;
+    for (const scene of picture.scenes) {
         for (const item of scene.items) {
             drawItem(context, item);
         }

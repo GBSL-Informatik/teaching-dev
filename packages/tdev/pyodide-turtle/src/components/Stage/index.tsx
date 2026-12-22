@@ -8,6 +8,8 @@ import { useEffect, useId } from 'react';
 import turtleExtension from '../../../client';
 import Actions from '../Actions';
 import TurtleCanvas from '../TurtleCanvas';
+import SharePanel from './SharePanel';
+import StreamSwitch from './StreamSwitch';
 import styles from './styles.module.scss';
 
 interface Props {
@@ -18,24 +20,31 @@ interface Props {
 const Stage = observer(({ id }: Props) => {
     const store = useExtensionStore(turtleExtension);
     const viewStore = useStore('viewStore');
+    const sessionStore = useStore('sessionStore');
     const elementId = useId();
     const isFullscreen = viewStore.isFullscreenTarget(elementId);
-    // Created by place(), so the first render shows no canvas.
-    const screen = store.screens.get(id);
+    // Created by openSession(), so the first render shows no canvas.
+    const session = store.sessions.get(id);
 
-    useEffect(() => store.place(id, false), [store, id]);
+    useEffect(() => store.openSession(id), [store, id]);
+
+    if (!session) {
+        return null;
+    }
+    const { screen } = session;
+    const isOnline = sessionStore.apiMode === 'api';
 
     return (
         <div id={elementId} className={clsx(styles.stage, isFullscreen && styles.fullscreen)}>
             <div className={styles.toolbar}>
-                {screen && <Actions screen={screen} />}
+                <Actions screen={screen} />
                 <RequestFullscreen targetId={elementId} size={SIZE_S} />
+                {isOnline && <StreamSwitch session={session} />}
+                {isOnline && <SharePanel session={session} />}
             </div>
-            {screen && (
-                <div className={styles.canvas}>
-                    <TurtleCanvas screen={screen} fill={isFullscreen} />
-                </div>
-            )}
+            <div className={styles.canvas}>
+                <TurtleCanvas screen={screen} fill={isFullscreen} />
+            </div>
         </div>
     );
 });

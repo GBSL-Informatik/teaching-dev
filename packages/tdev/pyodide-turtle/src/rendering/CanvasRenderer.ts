@@ -23,8 +23,7 @@ export default class CanvasRenderer {
         this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.context.setTransform(transform);
         drawBackground(this.context, picture);
-        for (const { scene, opacity } of picture.layers) {
-            this.context.globalAlpha = opacity;
+        for (const scene of picture.scenes) {
             const sceneCanvas = this.sceneCanvas(scene);
             sceneCanvas.update(scene, this.canvas, transform);
             this.context.resetTransform();
@@ -32,7 +31,6 @@ export default class CanvasRenderer {
             this.context.setTransform(transform);
             drawOverlay(this.context, scene);
         }
-        this.context.globalAlpha = 1;
     }
 
     /** Canvas pixels per turtle unit, more than the display's resolution if the canvas is shown enlarged. */

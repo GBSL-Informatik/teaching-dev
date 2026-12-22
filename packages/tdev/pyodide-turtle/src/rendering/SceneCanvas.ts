@@ -9,6 +9,7 @@ export default class SceneCanvas {
     readonly canvas: HTMLCanvasElement;
     private readonly context: CanvasRenderingContext2D;
     private drawnRevision = -1;
+    private drawnTransform = '';
     private drawnItems = 0;
     /** Points of the last drawn item, since a path grows while the turtle keeps drawing. */
     private drawnPoints = 0;
@@ -21,11 +22,14 @@ export default class SceneCanvas {
     /** Draws what is missing, with the size and transform of the canvas the scene is shown on. */
     update(scene: Scene, { width, height }: HTMLCanvasElement, transform: DOMMatrix) {
         const resized = this.canvas.width !== width || this.canvas.height !== height;
-        if (resized || scene.revision !== this.drawnRevision) {
+        // The scale may change without the size, e.g. in fullscreen when the screen gets more turtle units.
+        const transformed = transform.toString() !== this.drawnTransform;
+        if (resized || transformed || scene.revision !== this.drawnRevision) {
             // Setting the size also clears the canvas.
             this.canvas.width = width;
             this.canvas.height = height;
             this.context.setTransform(transform);
+            this.drawnTransform = transform.toString();
             this.drawnRevision = scene.revision;
             this.drawnItems = 0;
             this.drawnPoints = 0;

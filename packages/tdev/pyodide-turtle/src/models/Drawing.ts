@@ -25,10 +25,14 @@ export default class Drawing {
         this.runId = runId;
     }
 
+    isFollowing(runId: string): boolean {
+        return runId === this.runId;
+    }
+
     /** Animates commands of the followed run; those of other runs are ignored. */
     @action
     draw(runId: string, commands: readonly TurtleCommand[]) {
-        if (runId !== this.runId) {
+        if (!this.isFollowing(runId)) {
             return;
         }
         this.animation.enqueue(commands);
@@ -43,6 +47,14 @@ export default class Drawing {
     interrupt() {
         this.runId = undefined;
         this.animation.clear();
+    }
+
+    /** Removes what is drawn. A running program goes on from where its turtles are, which stay hidden until then. */
+    @action
+    wipe() {
+        this.animation.finish();
+        this.scene.clearItems();
+        this.isEmpty = true;
     }
 
     @action

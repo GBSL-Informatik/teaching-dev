@@ -1,0 +1,12 @@
+.groups {
+    display: flex;
+    flex-wrap: wrap;
+    /* On a line of its own below the toolbar's buttons. */
+    flex-basis: 100%;
+    gap: 0.25rem;
+}
+
+.warning {
+    color: var(--ifm-color-danger);
+    font-size: 0.875rem;
+}

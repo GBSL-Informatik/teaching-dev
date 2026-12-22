@@ -1,8 +1,9 @@
 import type { Point, Pose, Shape, ShapeStyle } from '../../protocol';
+import type Scene from '../models/Scene';
 import type { SceneItem } from '../models/Scene';
 import { drawPicture } from './drawing';
 import { shapeMatrix, toScreen } from './geometry';
-import type { Layer, Picture } from './Picture';
+import type { Picture } from './Picture';
 
 const PNG_SCALE = 2;
 const TEXT_ANCHORS = { left: 'start', center: 'middle', right: 'end' } as const;
@@ -30,7 +31,7 @@ export const toPng = (picture: Picture): Promise<Blob> => {
 };
 
 /** Renders the picture, including the visible turtles, as a static SVG document. */
-export const toSvg = ({ width, height, background, layers }: Picture): string => {
+export const toSvg = ({ width, height, background, scenes }: Picture): string => {
     const points = (values: readonly Point[]) =>
         values.map((point) => toScreen(point).map(round).join(',')).join(' ');
     const shape = (value: Shape, pose: Pose, style: ShapeStyle) => {
@@ -80,13 +81,11 @@ export const toSvg = ({ width, height, background, layers }: Picture): string =>
         }
     };
 
-    const layer = ({ scene, opacity }: Layer): string => {
+    const sceneElements = (scene: Scene): string[] => {
         const turtles = [...scene.sprites.values()].map((sprite) =>
             sprite.visible && sprite.shape ? shape(sprite.shape, sprite, sprite) : ''
         );
-        return [`<g opacity="${opacity}">`, ...scene.items.map(element), ...turtles, '</g>']
-            .filter(Boolean)
-            .join('\n');
+        return [...scene.items.map(element), ...turtles];
     };
 
     const [left, top] = [-width / 2, -height / 2];
@@ -96,7 +95,7 @@ export const toSvg = ({ width, height, background, layers }: Picture): string =>
         background === 'transparent'
             ? ''
             : `<rect x="${left}" y="${top}" width="100%" height="100%" fill="${escape(background)}"/>`,
-        ...layers.map(layer),
+        ...scenes.flatMap(sceneElements),
         '</svg>'
     ]
         .filter(Boolean)

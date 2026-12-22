@@ -6,7 +6,9 @@ import type CanvasRenderer from '../rendering/CanvasRenderer';
 import { toPng, toSvg } from '../rendering/exports';
 import type { Picture } from '../rendering/Picture';
 import type TurtleStore from '../stores/TurtleStore';
+import type { StreamMessage } from '../streaming/messages';
 import Drawing from './Drawing';
+import RemoteDrawing from './RemoteDrawing';
 
 /** The turtle screen of one editor: receives the drawing, animates it and passes on events. */
 export default class Screen {
@@ -14,6 +16,8 @@ export default class Screen {
     readonly store: TurtleStore;
     /** What the code of this page draws. */
     private readonly drawing = new Drawing();
+    /** What others stream to this screen while it is shared, by user id. */
+    readonly remoteDrawings = observable.map<string, RemoteDrawing>([], { deep: false });
     private readonly renderers = new Set<CanvasRenderer>();
     private frameRequest?: number;
     @observable accessor editorId: string | undefined = undefined;
@@ -55,6 +59,21 @@ export default class Screen {
         this.requestFrame();
     }
 
+    /** Draws the message of another person. Their screen size, background and focus() do not affect this screen. */
+    @action
+    receiveRemote(userId: string, message: StreamMessage) {
+        const drawing = this.remoteDrawings.get(userId) ?? new RemoteDrawing(userId);
+        this.remoteDrawings.set(userId, drawing);
+        drawing.receive(message);
+        this.requestFrame();
+    }
+
+    @action
+    removeRemoteDrawings() {
+        this.remoteDrawings.clear();
+        this.requestFrame();
+    }
+
     attachRenderer(renderer: CanvasRenderer): () => void {
         this.renderers.add(renderer);
         renderer.draw(this.picture);
@@ -80,10 +99,11 @@ export default class Screen {
     /** Removes the drawing, as if no code had drawn yet. */
     @action
     clear() {
-        this.dispose();
         this.drawing.reset();
+        this.syncScreen();
         this.editorId = undefined;
         this.isWindowOpen = false;
+        this.requestFrame();
     }
 
     /** Stops the animation, once no component shows the screen anymore. */
@@ -115,9 +135,13 @@ export default class Screen {
     }
 
     private get picture(): Picture {
-        const { scene } = this.drawing;
-        const { width, height, background } = scene;
-        return { width, height, background, layers: [{ scene, opacity: 1 }] };
+        const { width, height, background } = this.drawing.scene;
+        const scenes = this.drawings.filter((drawing) => !drawing.isEmpty).map((drawing) => drawing.scene);
+        return { width, height, background, scenes };
+    }
+
+    private get drawings(): Drawing[] {
+        return [this.drawing, ...this.remoteDrawings.values()];
     }
 
     private get fileName(): string {
@@ -149,7 +173,9 @@ export default class Screen {
 
     private readonly renderFrame = () => {
         this.frameRequest = undefined;
-        const applied = this.drawing.advance(performance.now());
+        const now = performance.now();
+        const applied = this.drawing.advance(now);
+        this.remoteDrawings.forEach((drawing) => drawing.advance(now));
         if (applied.some((command) => command.type === 'focus')) {
             this.focus();
         }
@@ -159,7 +185,7 @@ export default class Screen {
         for (const renderer of this.renderers) {
             renderer.draw(this.picture);
         }
-        if (this.drawing.isAnimating) {
+        if (this.drawings.some((drawing) => drawing.isAnimating)) {
             this.requestFrame();
         }
     };
