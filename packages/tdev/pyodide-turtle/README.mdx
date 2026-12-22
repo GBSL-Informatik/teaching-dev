@@ -14,7 +14,7 @@ Stellt das Python-Modul `turtle` für [pyodide-code](../pyodide-code/README.mdx)
 
 Das Pyodide-Plugin aktiviert die Turtle-Erweiterung automatisch, es braucht keine Einrichtung. Jeder Code-Block mit `live_pyo`, der `turtle` importiert, zeichnet in ein Fenster neben dem Editor. Ein Programm ohne `import turtle` führt den Turtle-Code nicht aus.
 
-Mit `defaultExtensions: false` in den [Plugin-Optionen](../pyodide-code/README.mdx#plugin-optionen) lässt sich die Erweiterung abschalten.
+Mit `defaultExtensions: false` in den [Plugin-Optionen](../pyodide-code/README.mdx#plugin-optionen) lässt sich die Erweiterung abschalten. Seiten mit `<TurtleScreen>` lassen sich dann nicht mehr anzeigen: Die Komponente meldet, dass die Erweiterung nicht konfiguriert ist.
 
 ## Im Unterrichtsmaterial verwenden
 
@@ -26,6 +26,7 @@ import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';
 
 `id`
 : `id` des Pyodide-Code-Blocks, dessen Turtle hier zeichnet. Der Editor öffnet dann kein eigenes Fenster.
+: Jeder Code-Block hat pro Seite eine Zeichenfläche. Zeigt eine Seite mehrere Dokumente desselben Code-Blocks, etwa die Lösungen verschiedener Schüler:innen, zeichnen sie in dieselbe Fläche.
 `floating`
 : Zeigt die Zeichenfläche als verschiebbares Fenster statt als festes Seitenelement.
 : Standard: `false`.

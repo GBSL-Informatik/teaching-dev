@@ -13,14 +13,15 @@ import TurtleWindow from '../TurtleWindow';
 const EditorOutput = observer(({ code, store }: EditorOutputProps<TurtleStore>) => {
     const screen = store.screens.get(code.documentRootId);
     const viewStore = useStore('viewStore');
-    const isFullscreen = viewStore.isFullscreenTarget(useFullscreenTargetId());
+    const fullscreenTargetId = useFullscreenTargetId();
 
     useEffect(() => store.showEditor(code), [store, code]);
 
     if (!screen?.isWindowOpen) {
         return null;
     }
-    if (store.isPlaced(screen.id) && !isFullscreen) {
+    // Only editors with a placed screen observe the fullscreen state, so toggling it re-renders no others.
+    if (store.isPlaced(screen.id) && !viewStore.isFullscreenTarget(fullscreenTargetId)) {
         return null;
     }
     return <TurtleWindow screen={screen} />;

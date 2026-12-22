@@ -217,7 +217,7 @@ Farben
 `done()`, `mainloop()`
 : Zeigen alles an, was mit `tracer(0)` noch nicht angezeigt wurde. Ereignis-Handler bleiben auch ohne diese Aufrufe aktiv.
 Ereignisse
-: `onkey()`, `onclick()` und `ontimer()` starten den Ereignisempfang von `webio` nach dem Skript selbst. Ein Programm, das zusätzlich `await webio.run()` aufruft, etwa für Ereignisse einer anderen Erweiterung, kann deshalb keine Turtle-Ereignisse verwenden.
+: `onkey()`, `onclick()` und `ontimer()` starten den Ereignisempfang von `webio` nach dem Skript selbst. Ruft das Programm selbst `await webio.run()` auf, etwa für Ereignisse einer anderen Erweiterung, empfängt dieser Aufruf auch die Turtle-Ereignisse.
 Ablauf
 : Nach **Abbrechen** bleibt die Zeichnung stehen. Beim nächsten Start wird sie gelöscht.
 Nicht unterstützt

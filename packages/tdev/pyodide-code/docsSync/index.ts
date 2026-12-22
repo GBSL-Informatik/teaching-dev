@@ -22,14 +22,17 @@ export const getExtensionRoots = (websiteDir: string): string[] => [
 
 export const createDocsSync = (siteConfig: SiteConfig) => {
     const { websiteDir, pluginOptions } = pyodideDocsOptions(siteConfig);
+    // Docusaurus runs in the site directory, which the plugin receives as context.siteDir.
+    const siteDir = process.cwd();
     // The same extension list as the plugin builds, see plugin.ts.
     const options: PyodideDocsOptions = {
         websiteDir,
-        extensions: pluginOptions && withDefaultExtensions(process.cwd(), pluginOptions)
+        siteDir,
+        extensions: pluginOptions && withDefaultExtensions(siteDir, pluginOptions)
     };
     const configuredDirectories = (options.extensions ?? [])
         .filter((extension): extension is string => typeof extension === 'string')
-        .map((directory) => path.resolve(directory));
+        .map((directory) => path.resolve(siteDir, directory));
     return {
         watchPaths: [...getExtensionRoots(options.websiteDir), ...configuredDirectories],
         sync: (destination: string) => syncPyodideDocs(destination, options)

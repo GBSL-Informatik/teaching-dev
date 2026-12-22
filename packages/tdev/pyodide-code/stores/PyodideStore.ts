@@ -2,7 +2,7 @@ import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import siteConfig from '@generated/docusaurus.config';
 import type ViewStore from '@tdev-stores/ViewStores';
 import * as Comlink from 'comlink';
-import { action, computed, observable, observableRef, runInAction } from 'mobx';
+import { action, computed, observable, observableRef, reaction, runInAction } from 'mobx';
 import { PY_AWAIT_INPUT, PY_CANCEL_ALL, PY_CANCEL_INPUT, PY_INPUT } from '../config';
 import type { EventDeliveryResult, ExecutionEvent } from '../events';
 import type { ExtensionMessage } from '../extensions';
@@ -47,6 +47,11 @@ export default class PyodideStore {
             navigator.serviceWorker.addEventListener('message', this.handleInputMessage);
             window.addEventListener('beforeunload', () => this.cancelAllCodeExecutions());
         }
+        // The output of code on a page the user left is no longer visible, so the code is stopped.
+        reaction(
+            () => viewStore.root.pageStore.currentPath,
+            () => this.stopAllExecutions()
+        );
     }
 
     @action
@@ -145,6 +150,13 @@ export default class PyodideStore {
                     this.releaseRuntime(code.id, runtime);
                 }
             });
+        }
+    }
+
+    @action
+    stopAllExecutions() {
+        for (const id of [...this.executions.keys()]) {
+            this.stopExecution(id);
         }
     }
 

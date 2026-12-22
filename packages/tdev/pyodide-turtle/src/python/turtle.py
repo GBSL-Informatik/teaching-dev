@@ -444,6 +444,8 @@ class _Screen:
         self._timer_error = None
         self._stopped = False
         self._runs_after_script = getattr(self, '_runs_after_script', False)
+        # Whether the turtle started webio.run() itself, rather than the program.
+        self._owns_events = False
         self._channel.set_auto_flush(True)
 
     def _next_item(self):
@@ -483,12 +485,15 @@ class _Screen:
         if self._runs_after_script:
             return
         self._runs_after_script = True
+        # Registered now, so that a program's own await webio.run() receives the turtle's events too.
+        webio.on_event(source=self._channel.events)(self._dispatch)
         webio.run_after_script(self._run_events)
 
     async def _run_events(self):
-        if self._stopped or not self._has_handlers() and not self._timers:
+        # webio allows one run() per execution: if the program called it, the turtle's events were part of it.
+        if webio._started or self._stopped or not self._has_handlers() and not self._timers:
             return
-        webio.on_event(source=self._channel.events)(self._dispatch)
+        self._owns_events = True
         await webio.run()
         if self._timer_error is not None:
             raise self._timer_error
@@ -528,7 +533,8 @@ class _Screen:
             self._timer_error = error
             self.bye()
             return
-        if not self._timers and not self._has_handlers():
+        # Only a run the turtle started ends with its last timer; the program's own run goes on.
+        if self._owns_events and not self._timers and not self._has_handlers():
             self.bye()
 
     def _has_handlers(self):
