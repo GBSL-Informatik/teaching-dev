@@ -80,7 +80,7 @@ _SHAPES = {
 # MDI icon shapes, named like 'mdi-rocket-launch' or like the @mdi/js export 'mdiRocketLaunch'.
 _MDI_DASHED = re.compile(r'mdi-([a-z0-9]+(?:-[a-z0-9]+)*)')
 _MDI_CAMEL = re.compile(r'mdi[A-Z0-9][A-Za-z0-9]*')
-# The direction an icon points as drawn, in degrees: most icons point up.
+# The direction an icon points as drawn unless shape() says otherwise, in degrees: most icons point up.
 _ICON_ROTATE = 90
 # Icons are drawn in a 24 × 24 box; clicks within this radius hit the turtle.
 _ICON_RADIUS = 12
@@ -152,29 +152,32 @@ def _speed_value(speed):
     return 0
 
 
-def _icon_file_name(name):
-    """The file name of an icon shape, e.g. 'rocket-launch' for 'mdiRocketLaunch', or None for other names."""
+def _icon_file_names(name):
+    """The file names an icon shape may have, e.g. ['rocket-launch'] for 'mdiRocketLaunch'; empty for others."""
     dashed = _MDI_DASHED.fullmatch(name)
     if dashed:
-        return dashed.group(1)
+        return [dashed.group(1)]
     if not _MDI_CAMEL.fullmatch(name):
-        return None
-    # The same rules as remark-mdi uses to turn :mdi[...] names into @mdi/js exports, reversed.
+        return []
+    # The rules remark-mdi uses to turn :mdi[...] names into @mdi/js exports, reversed. Exports drop the
+    # dash before a digit, so 'mdiDiceD20' may be 'dice-d-20' or 'dice-d20': both are tried.
     words = re.sub(r'([a-z0-9])(?=[A-Z])', r'\1-', name[len('mdi'):])
     words = re.sub(r'([A-Z])(?=[A-Z])', r'\1-', words)
-    words = re.sub(r'([a-zA-Z])(?=\d)', r'\1-', words)
-    return words.lower()
+    split = re.sub(r'([a-zA-Z])(?=\d)', r'\1-', words).lower()
+    return list(dict.fromkeys([split, words.lower()]))
 
 
-def _icon_path(name, file_name):
-    try:
-        path = _load_icon(file_name)
-    except Exception as error:
-        raise TurtleGraphicsError(str(error).removeprefix('Error: ')) from None
-    # A missing icon arrives as JavaScript's null, which Pyodide does not convert to None.
-    if not isinstance(path, str):
-        raise TurtleGraphicsError(f'There is no icon named {name!r}, see https://pictogrammers.com/library/mdi/.')
-    return path
+def _icon_path(name, file_names):
+    for file_name in file_names:
+        try:
+            path = _load_icon(file_name)
+        except Exception as error:
+            raise TurtleGraphicsError(str(error).removeprefix('Error: ')) from None
+        # A missing icon arrives as JavaScript's null, which Pyodide does not convert to None.
+        if isinstance(path, str):
+            return path
+    hint = '' if name.startswith('mdi-') else " Names with dashes such as 'mdi-dice-d20' are exact."
+    raise TurtleGraphicsError(f'There is no icon named {name!r}, see https://pictogrammers.com/library/mdi/.{hint}')
 
 
 def _font(font):
@@ -554,9 +557,10 @@ class Turtle:
         self._fullcircle = 360.0
         self._click_handlers = {}
         self._stamps = []
+        # Before registering, so that an unknown shape leaves no half-built turtle on the screen.
+        self._set_shape(shape)
         self._register()
         self._visible = visible
-        self._set_shape(shape)
         self._initialize_state()
         self._send_sprite()
         self._send_pose(0)
@@ -817,8 +821,8 @@ class Turtle:
     def isvisible(self):
         return self._visible
 
-    def shape(self, name=None, rotate=_ICON_ROTATE):
-        """Sets a registered shape or an MDI icon; rotate is the direction an icon points as drawn."""
+    def shape(self, name=None, rotate=None):
+        """Sets a registered shape or an MDI icon; rotate is the direction an icon points as drawn (default up)."""
         if name is None:
             return self._shape
         self._set_shape(name, rotate)
@@ -934,14 +938,15 @@ class Turtle:
             command['icon'] = self._icon_shape()
         self.screen._send(command)
 
-    def _set_shape(self, name, rotate=_ICON_ROTATE):
+    def _set_shape(self, name, rotate=None):
+        """rotate only applies to icons; it is an angle like those of setheading(), None for up."""
         if name in self.screen._shapes:
             self._shape, self._icon = name, None
             return
-        file_name = _icon_file_name(name)
-        if file_name is None:
+        file_names = _icon_file_names(name)
+        if not file_names:
             raise TurtleGraphicsError(f'There is no shape named {name!r}.')
-        self._icon = {'path': _icon_path(name, file_name), 'rotate': rotate}
+        self._icon = {'path': _icon_path(name, file_names), 'rotate': _ICON_ROTATE if rotate is None else rotate * 360 / self._fullcircle}
         self._shape = name
 
     def _icon_shape(self):

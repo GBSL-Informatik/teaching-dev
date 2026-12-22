@@ -96,7 +96,7 @@ for runde in range(30):
 
 ## Icons als Form
 
-Neben den Formen von CPython kann eine Turtle jedes Icon aus der [Material-Design-Icon-Bibliothek](https://pictogrammers.com/library/mdi/) tragen. Der Name steht wie bei `:mdi[turtle]` im Markdown mit Bindestrichen (`'mdi-rocket-launch'`) oder wie in `@mdi/js` (`'mdiRocketLaunch'`). Das Icon wird beim ersten Gebrauch geladen und mit der Füllfarbe gefüllt.
+Neben den Formen von CPython kann eine Turtle jedes Icon aus der [Material-Design-Icon-Bibliothek](https://pictogrammers.com/library/mdi/) tragen. Der Name steht wie bei `:mdi[turtle]` im Markdown mit Bindestrichen (`'mdi-rocket-launch'`) oder wie in `@mdi/js` (`'mdiRocketLaunch'`). Eindeutig ist nur die Schreibweise mit Bindestrichen: `@mdi/js` lässt den Bindestrich vor Ziffern weg, `'mdiDiceD20'` könnte also `dice-d-20` oder `dice-d20` heissen. Beide Varianten werden versucht. Das Icon wird beim ersten Gebrauch geladen und mit der Füllfarbe gefüllt.
 
 ```py live_pyo id=70e5e8fb-c87f-4be6-8e05-0041009c1d7b title=Icons
 from turtle import *
@@ -118,7 +118,7 @@ rakete.left(30)
 rakete.forward(200)
 ```
 
-Das Icon dreht sich mit der Turtle. `rotate` gibt an, in welche Richtung das Icon gezeichnet ist, in Grad wie bei `setheading()`: `0` nach rechts, `90` nach oben. Die meisten Icons zeigen nach oben, deshalb ist `90` der Standard. Die Rakete von `mdiRocketLaunch` fliegt schräg nach rechts oben, also `rotate=45`.
+Das Icon dreht sich mit der Turtle. `rotate` gibt an, in welche Richtung das Icon gezeichnet ist, in Grad wie bei `setheading()`: `0` nach rechts, `90` nach oben. Die meisten Icons zeigen nach oben, deshalb ist das der Standard (`90`, nach `radians()` entsprechend `π/2`). Die Rakete von `mdiRocketLaunch` fliegt schräg nach rechts oben, also `rotate=45`.
 
 ## Rekursion
 
