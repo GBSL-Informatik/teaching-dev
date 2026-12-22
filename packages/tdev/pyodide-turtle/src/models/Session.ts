@@ -93,14 +93,15 @@ export default class Session {
     /** Clears the page for everyone in the shared groups, also the screens of the students. */
     clearForAll() {
         this.clearDrawings();
-        void this.root.socketStore.requestAction(
-            this.sharedGroups.map((group) => group.id),
-            [],
-            {
-                type: 'turtle-clear',
-                screenId: this.screen.id
-            }
-        );
+        const groupIds = this.sharedGroups.map((group) => group.id);
+        // Without a recipient, the API would send an admin's action to everybody.
+        if (groupIds.length === 0) {
+            return;
+        }
+        void this.root.socketStore.requestAction(groupIds, [], {
+            type: 'turtle-clear',
+            screenId: this.screen.id
+        });
     }
 
     dispose() {

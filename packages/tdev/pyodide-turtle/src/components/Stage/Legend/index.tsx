@@ -9,12 +9,12 @@ interface Props {
 
 /** The people whose drawings are on a shared screen; selecting one makes their drawing stand out. */
 const Legend = observer(({ screen }: Props) => {
-    if (screen.remoteDrawings.size === 0) {
+    if (screen.visibleRemoteDrawings.length === 0) {
         return null;
     }
     return (
         <ul className={styles.legend} aria-label="Personen auf dieser Leinwand">
-            {[...screen.remoteDrawings.values()].map((drawing) => (
+            {screen.visibleRemoteDrawings.map((drawing) => (
                 <LegendEntry key={drawing.userId} drawing={drawing} screen={screen} />
             ))}
         </ul>

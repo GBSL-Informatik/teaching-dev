@@ -13,7 +13,8 @@ interface Props {
 const ScreenControls = observer(({ session }: Props) => {
     const { screen, sharedGroups } = session;
     const { isFrozen } = screen;
-    if (sharedGroups.length === 0 && screen.remoteDrawings.size === 0 && !isFrozen) {
+    const isShared = sharedGroups.length > 0;
+    if (!isShared && screen.visibleRemoteDrawings.length === 0 && !isFrozen) {
         return null;
     }
     const handleToggleFrozen = () => screen.setFrozen(!isFrozen);
@@ -36,8 +37,12 @@ const ScreenControls = observer(({ session }: Props) => {
                 icon={mdiTrashCanOutline}
                 size={SIZE_S}
                 color="red"
-                title="Alle Zeichnungen löschen, auch bei den Schüler:innen"
-                confirmText="Bei allen löschen?"
+                title={
+                    isShared
+                        ? 'Alle Zeichnungen löschen, auch bei den Schüler:innen'
+                        : 'Alle Zeichnungen auf dieser Leinwand löschen'
+                }
+                confirmText={isShared ? 'Bei allen löschen?' : 'Leinwand leeren?'}
                 disabled={isFrozen}
                 onConfirm={handleClear}
             />

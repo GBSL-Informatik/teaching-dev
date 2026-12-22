@@ -17,9 +17,6 @@ const LegendEntry = observer(({ drawing, screen }: Props) => {
         () => screen.highlightedUserId === drawing.userId,
         [screen, drawing.userId]
     );
-    if (drawing.isEmpty) {
-        return null;
-    }
     const handleClick = () => screen.toggleHighlight(drawing.userId);
     return (
         <li>

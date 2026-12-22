@@ -53,6 +53,12 @@ export default class Screen {
         return !this.drawing.isEmpty;
     }
 
+    /** The people whose drawings are on the screen: after clearing, only those whose programs go on drawing. */
+    @computed
+    get visibleRemoteDrawings(): RemoteDrawing[] {
+        return [...this.remoteDrawings.values()].filter((drawing) => !drawing.isEmpty);
+    }
+
     @action
     receive(editorId: string, frame: TurtleFrame) {
         if (this.isFrozen) {

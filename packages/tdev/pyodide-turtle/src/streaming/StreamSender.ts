@@ -81,7 +81,8 @@ export default class StreamSender {
                 break;
             }
             const [receivers] = await Promise.all([this.publish(message), delay(MIN_INTERVAL_MS)]);
-            if (runId === this.runId) {
+            // The answer to a clear says nothing about whether the run is received.
+            if (message.type === 'commands' && runId === this.runId) {
                 this.handleReceivers(receivers);
             }
         }
