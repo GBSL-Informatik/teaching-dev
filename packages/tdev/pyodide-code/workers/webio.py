@@ -119,6 +119,11 @@ async def _run_after_script():
         await main()
 
 
+def has_run():
+    """Whether run() was called in this execution; only one call is allowed."""
+    return _started
+
+
 def stop():
     """Finish after the active handler, or wake an idle event receiver."""
     global _stopping

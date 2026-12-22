@@ -444,8 +444,8 @@ class _Screen:
         self._timer_error = None
         self._stopped = False
         self._runs_after_script = getattr(self, '_runs_after_script', False)
-        # Whether the turtle started webio.run() itself, rather than the program.
-        self._owns_events = False
+        # Whether the turtle started webio.run() itself, rather than the program; kept by clear().
+        self._owns_events = getattr(self, '_owns_events', False)
         self._channel.set_auto_flush(True)
 
     def _next_item(self):
@@ -484,6 +484,8 @@ class _Screen:
         """Keeps receiving events after the script's top-level code, like Tk's mainloop()."""
         if self._runs_after_script:
             return
+        if webio.has_run():
+            raise TurtleGraphicsError('Register turtle events before calling webio.run().')
         self._runs_after_script = True
         # Registered now, so that a program's own await webio.run() receives the turtle's events too.
         webio.on_event(source=self._channel.events)(self._dispatch)
@@ -491,10 +493,12 @@ class _Screen:
 
     async def _run_events(self):
         # webio allows one run() per execution: if the program called it, the turtle's events were part of it.
-        if webio._started or self._stopped or not self._has_handlers() and not self._timers:
-            return
-        self._owns_events = True
-        await webio.run()
+        if webio.has_run():
+            # Timers still pending when the program's own run() ended must not fire after the execution.
+            self.bye()
+        elif not self._stopped and (self._has_handlers() or self._timers):
+            self._owns_events = True
+            await webio.run()
         if self._timer_error is not None:
             raise self._timer_error
 

@@ -153,6 +153,7 @@ export default class PyodideStore {
         }
     }
 
+    /** Stops by id like PyodideCode.stopExecution(), without its remote action: followers navigate too. */
     @action
     stopAllExecutions() {
         for (const id of [...this.executions.keys()]) {
