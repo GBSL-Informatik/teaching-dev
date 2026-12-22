@@ -14,7 +14,7 @@ Stellt das Python-Modul `turtle` für [pyodide-code](../pyodide-code/README.mdx)
 
 Das Pyodide-Plugin aktiviert die Turtle-Erweiterung automatisch, es braucht keine Einrichtung. Jeder Code-Block mit `live_pyo`, der `turtle` importiert, zeichnet in ein Fenster neben dem Editor. Ein Programm ohne `import turtle` führt den Turtle-Code nicht aus.
 
-Eine Seite zeigt jeweils nur ein Turtle-Fenster. Startet ein weiteres Programm mit Fenster, schliesst sich das bisherige Fenster und sein Programm wird beendet, wie beim Schliessen des Fensters von Hand. Zeichenflächen, die mit `<TurtleScreen>` fest auf der Seite platziert sind, zählen nicht dazu und zeichnen gleichzeitig weiter.
+Eine Seite zeigt jeweils nur ein Turtle-Fenster. Startet ein weiteres Programm mit Fenster, schliesst sich das bisherige Fenster und sein Programm wird beendet. Wird das bisherige Programm gerade präsentiert, endet es nur im eigenen Browser; das Schliessen des Fensters von Hand beendet es für die ganze Gruppe. Zeichenflächen, die mit `<TurtleScreen>` fest auf der Seite platziert sind, zählen nicht dazu und zeichnen gleichzeitig weiter.
 
 Mit `defaultExtensions: false` in den [Plugin-Optionen](../pyodide-code/README.mdx#plugin-optionen) lässt sich die Erweiterung abschalten. Seiten mit `<TurtleScreen>` lassen sich dann nicht mehr anzeigen: Die Komponente meldet, dass die Erweiterung nicht konfiguriert ist.
 
