@@ -62,6 +62,11 @@ export default class Screen {
         };
     }
 
+    /** Draws with the next animation frame, e.g. after a canvas was resized. */
+    requestFrame() {
+        this.frameRequest ??= requestAnimationFrame(this.renderFrame);
+    }
+
     /** Closes the window and stops the editor's code, as closing a Tk window ends the program. */
     @action
     close(skipRemoteTrigger: boolean = false) {
@@ -135,10 +140,6 @@ export default class Screen {
             return;
         }
         void this.store.context.events.emit<TurtleEvent['payload']>(this.eventSource, event);
-    }
-
-    private requestFrame() {
-        this.frameRequest ??= requestAnimationFrame(this.renderFrame);
     }
 
     private readonly renderFrame = () => {

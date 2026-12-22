@@ -31,7 +31,7 @@ export default class CanvasRenderer {
     }
 
     draw(scene: Scene) {
-        const scale = window.devicePixelRatio || 1;
+        const scale = this.pixelScale(scene);
         const resized = this.resize(scene, scale);
         if (resized || scene.revision !== this.drawnRevision) {
             this.redrawLayer(scene, scale);
@@ -42,6 +42,12 @@ export default class CanvasRenderer {
         this.context.clearRect(0, 0, scene.width, scene.height);
         this.context.drawImage(this.layer, 0, 0, scene.width, scene.height);
         drawOverlay(this.context, scene);
+    }
+
+    /** Canvas pixels per turtle unit, more than the display's resolution if the canvas is shown enlarged. */
+    private pixelScale(scene: Scene): number {
+        const enlargement = Math.max(1, this.canvas.clientWidth / scene.width);
+        return (window.devicePixelRatio || 1) * enlargement;
     }
 
     private resize(scene: Scene, scale: number): boolean {

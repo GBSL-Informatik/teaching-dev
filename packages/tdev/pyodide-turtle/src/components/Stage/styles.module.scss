@@ -1,0 +1,33 @@
+.stage {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 100%;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.canvas {
+    max-width: 100%;
+    border: 1px solid var(--ifm-color-emphasis-400);
+}
+
+.fullscreen {
+    padding: 1rem;
+    background-color: var(--ifm-background-color);
+
+    .canvas {
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        container-type: size;
+        border: 0;
+    }
+}

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { themes as prismThemes } from 'prism-react-renderer';
 import type { Pluggable } from 'unified';
 import { githubCmsConfig } from '../packages/hfr/github-cms/plugin';
+import { turtleRoute } from '../packages/tdev/pyodide-turtle/route';
 import enumerateAnswersPlugin from '../src/plugins/remark-enumerate-components/plugin';
 import {
     enumerateAnswersPluginConfig,
@@ -147,7 +148,7 @@ const getSiteConfig: SiteConfigProvider = () => {
             yamlLoaderPluginConfig,
             ...cmsConfig.plugins
         ],
-        dynamicRoutes: cmsConfig.dynamicRoutes,
+        dynamicRoutes: [...cmsConfig.dynamicRoutes, turtleRoute],
         apiDocumentProviders: [
             require.resolve('@tdev/netpbm-graphic/register'),
             require.resolve('@tdev/text-message/register'),

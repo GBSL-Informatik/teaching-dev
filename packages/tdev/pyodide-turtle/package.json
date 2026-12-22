@@ -16,6 +16,7 @@
         "@tdev/pyodide-code": "1.0.0",
         "mobx": "*",
         "mobx-react-lite": "*",
-        "react-draggable": "*"
+        "react-draggable": "*",
+        "uuid": "*"
     }
 }
