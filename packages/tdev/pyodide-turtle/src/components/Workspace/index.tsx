@@ -1,4 +1,8 @@
+import Link from '@docusaurus/Link';
 import Pyodide from '@tdev/pyodide-code/components/Pyodide';
+import { observer } from 'mobx-react-lite';
+import { TURTLE_PATH } from '../../../route';
+import { useRememberPage } from '../../hooks/useRememberPage';
 import Stage from '../Stage';
 import styles from './styles.module.scss';
 
@@ -9,15 +13,19 @@ interface Props {
 
 const INITIAL_CODE = 'from turtle import *\n\n';
 
-const Workspace = ({ id }: Props) => {
+const Workspace = observer(({ id }: Props) => {
+    useRememberPage(id);
     return (
-        <div className={styles.workspace}>
-            <Stage id={id} />
-            <div className={styles.editor}>
-                <Pyodide id={id} title="turtle.py" lang="py" code={INITIAL_CODE} />
+        <>
+            <Link to={TURTLE_PATH}>Meine Turtle-Seiten</Link>
+            <div className={styles.workspace}>
+                <Stage id={id} />
+                <div className={styles.editor}>
+                    <Pyodide id={id} title="turtle.py" lang="py" code={INITIAL_CODE} />
+                </div>
             </div>
-        </div>
+        </>
     );
-};
+});
 
 export default Workspace;

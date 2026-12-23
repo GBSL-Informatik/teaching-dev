@@ -39,7 +39,7 @@ import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';
 
 Die Seite `/pyodide-turtle/:id` besteht aus einer Leinwand, auch im Vollbild, und einem Editor. Schüler:innen können ihre Zeichnung zusätzlich auf die Leinwand der Lehrperson übertragen, zum Beispiel auf den Beamer. Das Programm läuft dabei nur im eigenen Browser: Übertragen werden Bewegungen, Punkte und Texte, nicht der Code.
 
-Im `siteConfig.ts` wird die Seite als dynamische Route hinzugefügt:
+Im `siteConfig.ts` wird die Seite als dynamische Route hinzugefügt und der Dokumenttyp registriert, der die [geöffneten Seiten](#geöffnete-seiten-wiederfinden) speichert:
 
 ```ts
 import { turtleRoute } from './packages/tdev/pyodide-turtle/route';
@@ -47,7 +47,12 @@ import { turtleRoute } from './packages/tdev/pyodide-turtle/route';
 const getSiteConfig: SiteConfigProvider = () => {
     return {
         // highlight-next-line
-        dynamicRoutes: [turtleRoute]
+        dynamicRoutes: [turtleRoute],
+        apiDocumentProviders: [
+            require.resolve('@tdev/pyodide-code/register'),
+            // highlight-next-line
+            require.resolve('@tdev/pyodide-turtle/register')
+        ]
     };
 };
 ```
@@ -80,9 +85,16 @@ Eigene Zeichnungen löschen :mdi[eraser]
 Eine Gruppe kann nur zeichnen, solange für sie __Präsentieren__ erlaubt ist. Beim Freigeben wird diese Berechtigung gesetzt und **bleibt danach bestehen**. Sperre sie vor einer Prüfung mit dem Schloss :mdi[lock-open-variant-outline] neben der Gruppe oder in der Gruppenverwaltung. Sie gilt auch für das Präsentieren von Code.
 :::
 
+### Geöffnete Seiten wiederfinden
+
+Unter [`/pyodide-turtle/`](/pyodide-turtle/) sehen alle angemeldeten Personen die Turtle-Seiten, die sie geöffnet haben, die zuletzt hinzugekommene zuoberst. Beim erneuten Öffnen ist das eigene Programm wieder da. Wechselt die Lehrperson in die Ansicht einer Schülerin oder eines Schülers, erscheint deren Liste.
+
+- Jede Person benennt die Seiten für sich selbst. Andere Schüler:innen sehen den Namen nicht, die Lehrperson in der Ansicht der Person schon.
+- Beim Entfernen verschwindet nur der Eintrag, das Programm bleibt gespeichert. Wird der Link wieder geöffnet, erscheint die Seite erneut, aber ohne den gewählten Namen.
+
 ### Einschränkungen
 
-- Nichts wird gespeichert. Lädt die Lehrperson die Seite neu, ist die Leinwand leer und muss wieder freigegeben werden.
+- Die Zeichnungen auf der Leinwand werden nicht gespeichert, nur die Programme. Lädt die Lehrperson die Seite neu, ist die Leinwand leer und muss wieder freigegeben werden.
 - Eine Zeichnung wird von Anfang an oder gar nicht übertragen. Wird die Leinwand erst während eines Programms freigegeben oder bricht die Verbindung ab, erscheint die Zeichnung ab dem nächsten Programmstart.
 - Zeichnet ein Programm viel schneller, als übertragen werden kann, etwa in einer Endlosschleife mit `speed(0)`, endet die Übertragung mit einem Hinweis.
 - Bilder werden höchstens 40 Mal pro Sekunde übertragen, Koordinaten auf zwei Nachkommastellen gerundet. Animationen mit `tracer(0)`, die vor jedem `update()` mit `clear()` oder `clearscreen()` neu zeichnen, überspringen deshalb auf den anderen Leinwänden Bilder.
