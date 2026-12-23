@@ -10,7 +10,8 @@ export enum IoEvent {
     CHANGED_DOCUMENT = 'CHANGED_DOCUMENT',
     DELETED_RECORD = 'DELETED_RECORD',
     CONNECTED_CLIENTS = 'CONNECTED_CLIENTS',
-    ACTION = 'ACTION'
+    ACTION = 'ACTION',
+    TOPIC_MESSAGE = 'TOPIC_MESSAGE'
 }
 
 export enum RecordType {
@@ -98,22 +99,37 @@ export type Notification =
     | NotificationDeletedRecord
     | NotificationChangedDocument;
 
-interface ActionNavigationReload {
-    type: 'nav-reload';
-}
-interface ActionNavigationTarget {
-    type: 'nav-target';
-    target: string;
+/**
+ * Packages add their actions by augmenting this interface and react to `socketStore.actionRequest`.
+ * The server only delegates an action and never checks its content.
+ */
+export interface ActionMap {
+    ['nav-reload']: { type: 'nav-reload' };
+    ['nav-target']: { type: 'nav-target'; target: string };
 }
 
-// actions can be extended client side - the server only delegates the action, but the
-// content of the action is never checked by the server
-export type Actions = ActionNavigationReload | ActionNavigationTarget;
+export type Actions = ActionMap[keyof ActionMap];
 
 export interface Action<T = Actions> {
     action: T;
     roomIds: string[];
     userIds: string[];
+}
+
+export interface TopicSubscription {
+    topic: string;
+    /** The student groups whose members may publish to the subscriber. */
+    groupIds: string[];
+}
+
+export interface TopicPublication {
+    topic: string;
+    data: unknown;
+}
+
+export interface TopicMessage extends TopicPublication {
+    /** The sender, set by the server. */
+    userId: string;
 }
 
 /**
@@ -124,7 +140,10 @@ export enum IoClientEvent {
     JOIN_ROOM = 'JOIN_ROOM',
     LEAVE_ROOM = 'LEAVE_ROOM',
     STREAM_UPDATE = 'STREAM_UPDATE',
-    ACTION = 'ACTION'
+    ACTION = 'ACTION',
+    SUBSCRIBE_TOPIC = 'SUBSCRIBE_TOPIC',
+    UNSUBSCRIBE_TOPIC = 'UNSUBSCRIBE_TOPIC',
+    PUBLISH = 'PUBLISH'
 }
 
 export type ServerToClientEvents = {
@@ -134,6 +153,7 @@ export type ServerToClientEvents = {
     [IoEvent.CHANGED_DOCUMENT]: (message: ChangedDocument) => void;
     [IoEvent.CONNECTED_CLIENTS]: (message: ConnectedClients) => void;
     [IoEvent.ACTION]: (message: Action['action']) => void;
+    [IoEvent.TOPIC_MESSAGE]: (message: TopicMessage) => void;
 };
 
 export interface ClientToServerEvents {
@@ -141,4 +161,10 @@ export interface ClientToServerEvents {
     [IoClientEvent.LEAVE_ROOM]: (roomId: string, callback: (left: boolean) => void) => void;
     [IoClientEvent.ACTION]: (action: Action, callback: (ok: boolean) => void) => void;
     [IoClientEvent.STREAM_UPDATE]: (payload: StreamedDynamicDocument) => void;
+    [IoClientEvent.SUBSCRIBE_TOPIC]: (
+        subscription: TopicSubscription,
+        callback: (subscribed: boolean) => void
+    ) => void;
+    [IoClientEvent.UNSUBSCRIBE_TOPIC]: (topic: string) => void;
+    [IoClientEvent.PUBLISH]: (publication: TopicPublication, callback: (receivers: number) => void) => void;
 }

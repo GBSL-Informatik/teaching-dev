@@ -2,5 +2,7 @@
     "extends": "../../../tsconfig.package.json",
     "compilerOptions": {
         "lib": ["ESNext", "WebWorker", "dom"]
-    }
+    },
+    // pyodide-code declares its document types and the modules resolved by the bundler globally
+    "include": ["**/*", "../pyodide-code/index.ts", "../pyodide-code/**/*.d.ts"]
 }

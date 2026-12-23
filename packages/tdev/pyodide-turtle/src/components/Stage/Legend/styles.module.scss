@@ -1,0 +1,45 @@
+.legend {
+    position: relative;
+    flex: 0 0 8rem;
+
+    /* The same width as in the Stage. */
+    @media (max-width: 680px) {
+        flex-basis: 2.5rem;
+    }
+}
+
+.hint {
+    color: var(--ifm-color-emphasis-700);
+    font-size: 0.875rem;
+}
+
+.entries {
+    /* Out of the flow: a long list scrolls next to the canvas instead of making the page longer. */
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+
+    @media (max-width: 680px) {
+        flex-direction: row;
+        align-items: center;
+        overflow: auto hidden;
+        white-space: nowrap;
+    }
+}
+
+.entry {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+
+    @media (max-width: 680px) {
+        max-width: 8rem;
+    }
+}

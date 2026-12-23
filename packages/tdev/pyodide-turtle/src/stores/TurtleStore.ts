@@ -1,7 +1,9 @@
 import type { ClientContext } from '@tdev/pyodide-code/extensions';
 import type PyodideCode from '@tdev/pyodide-code/models/PyodideCode';
 import { action, observable, reaction } from 'mobx';
+import type { TurtleFrame } from '../../protocol';
 import Screen from '../models/Screen';
+import Session from '../models/Session';
 
 /** Holds one turtle screen per editor, keyed by the editor's document root id. */
 export default class TurtleStore {
@@ -18,6 +20,9 @@ export default class TurtleStore {
     private readonly viewers = new Map<string, number>();
     /** The mounted editors, to stop the code that drew on a screen. Counted, since a page may show one twice. */
     private readonly editors = new Map<PyodideCode, number>();
+
+    /** The open turtle pages by the id of their screen. */
+    readonly sessions = observable.map<string, Session>([], { deep: false });
 
     constructor(context: ClientContext) {
         this.context = context;
@@ -39,6 +44,24 @@ export default class TurtleStore {
         return screen;
     }
 
+    receive(screenId: string, editorId: string, frame: TurtleFrame) {
+        this.ensureScreen(screenId).receive(editorId, frame);
+        this.sessions.get(screenId)?.send(frame);
+    }
+
+    /** Places the screen of a turtle page and lets it take part in streaming until the page is left. */
+    @action
+    openSession(id: string): () => void {
+        const releaseScreen = this.place(id, false);
+        const session = new Session(this.ensureScreen(id), this.context.root);
+        this.sessions.set(id, session);
+        return action(() => {
+            session.dispose();
+            this.sessions.delete(id);
+            releaseScreen();
+        });
+    }
+
     /** Keeps the screen of an editor while the editor is shown, see retain(). */
     showEditor(code: PyodideCode): () => void {
         const removeEditor = increment(this.editors, code);
@@ -52,6 +75,13 @@ export default class TurtleStore {
     stopExecution(editorId: string, skipRemoteTrigger: boolean) {
         const editor = [...this.editors.keys()].find((code) => code.id === editorId);
         editor?.stopExecution(skipRemoteTrigger);
+    }
+
+    /** Stops the code of a screen, also if it has not drawn yet. Only in this browser. */
+    stopEditorsOf(screenId: string) {
+        [...this.editors.keys()]
+            .filter((code) => code.documentRootId === screenId)
+            .forEach((code) => code.stopExecution(true));
     }
 
     /**

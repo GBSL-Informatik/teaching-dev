@@ -1,0 +1,51 @@
+.stage {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 100%;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.screen {
+    display: flex;
+    gap: 0.5rem;
+
+    /* Too narrow for the legend beside a canvas of the default size: it is a row below, see Legend. */
+    @media (max-width: 680px) {
+        flex-direction: column;
+    }
+}
+
+.canvas {
+    /* The border follows the canvas, also when the legend is below. */
+    align-self: flex-start;
+    min-width: 0;
+    max-width: 100%;
+    border: 1px solid var(--ifm-color-emphasis-400);
+}
+
+.fullscreen {
+    padding: 1rem;
+    background-color: var(--ifm-background-color);
+
+    .screen {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
+    .canvas {
+        display: flex;
+        flex: 1 1 0;
+        align-self: stretch;
+        align-items: center;
+        justify-content: center;
+        container-type: size;
+        border: 0;
+    }
+}

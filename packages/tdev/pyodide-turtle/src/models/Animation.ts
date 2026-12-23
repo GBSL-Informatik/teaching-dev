@@ -35,6 +35,11 @@ export default class Animation {
         this.scene.hidePreview();
     }
 
+    /** Applies all queued commands at once. */
+    finish() {
+        this.advance(Infinity);
+    }
+
     /** Applies all commands due at `now`; returns the commands applied, e.g. to react to focus. */
     advance(now: number): TurtleCommand[] {
         const applied: TurtleCommand[] = [];

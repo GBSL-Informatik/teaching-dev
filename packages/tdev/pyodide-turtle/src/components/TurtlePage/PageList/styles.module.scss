@@ -1,0 +1,19 @@
+.pages {
+    max-width: 40rem;
+    padding: 0;
+    list-style: none;
+}
+
+.page {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.title {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
