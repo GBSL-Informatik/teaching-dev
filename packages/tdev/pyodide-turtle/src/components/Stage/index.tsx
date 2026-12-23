@@ -43,9 +43,11 @@ const Stage = observer(({ id }: Props) => {
                 {isOnline && <StreamSwitch session={session} />}
                 {isOnline && <SharePanel session={session} />}
             </div>
-            <Legend screen={screen} />
-            <div className={styles.canvas}>
-                <TurtleCanvas screen={screen} fill={isFullscreen} />
+            <div className={styles.screen}>
+                <div className={styles.canvas}>
+                    <TurtleCanvas screen={screen} fill={isFullscreen} />
+                </div>
+                <Legend session={session} />
             </div>
         </div>
     );

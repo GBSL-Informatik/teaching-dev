@@ -13,14 +13,20 @@
 }
 
 .status {
+    /* On a line of its own that does not widen the toolbar, or the editor would move with every new text. */
+    flex-basis: 100%;
+    contain: inline-size;
     color: var(--ifm-color-emphasis-700);
     font-size: 0.875rem;
 }
 
+.screen {
+    display: flex;
+    gap: 0.5rem;
+}
+
 .canvas {
-    /* The border follows the canvas, not a wider toolbar. */
-    align-self: flex-start;
-    max-width: 100%;
+    min-width: 0;
     border: 1px solid var(--ifm-color-emphasis-400);
 }
 
@@ -28,13 +34,16 @@
     padding: 1rem;
     background-color: var(--ifm-background-color);
 
+    .screen {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+
     .canvas {
         display: flex;
         flex: 1 1 0;
-        align-self: stretch;
         align-items: center;
         justify-content: center;
-        min-height: 0;
         container-type: size;
         border: 0;
     }

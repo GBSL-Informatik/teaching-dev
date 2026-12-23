@@ -1,23 +1,31 @@
 import { observer } from 'mobx-react-lite';
-import type Screen from '../../../models/Screen';
+import type Session from '../../../models/Session';
 import LegendEntry from './LegendEntry';
 import styles from './styles.module.scss';
 
 interface Props {
-    screen: Screen;
+    session: Session;
 }
 
-/** The people whose drawings are on a shared screen; selecting one makes their drawing stand out. */
-const Legend = observer(({ screen }: Props) => {
-    if (screen.visibleRemoteDrawings.length === 0) {
+/**
+ * The people whose drawings are on a shared screen; selecting one makes their drawing stand out.
+ * Takes its space as soon as the screen is shared, so the canvas does not move when someone starts drawing.
+ */
+const Legend = observer(({ session }: Props) => {
+    const { screen, sharedGroups } = session;
+    const drawings = screen.visibleRemoteDrawings;
+    if (sharedGroups.length === 0 && drawings.length === 0) {
         return null;
     }
     return (
-        <ul className={styles.legend} aria-label="Personen auf dieser Leinwand">
-            {screen.visibleRemoteDrawings.map((drawing) => (
-                <LegendEntry key={drawing.userId} drawing={drawing} screen={screen} />
-            ))}
-        </ul>
+        <div className={styles.legend}>
+            {drawings.length === 0 && <span className={styles.hint}>Noch keine Zeichnungen</span>}
+            <ul className={styles.entries} aria-label="Personen auf dieser Leinwand">
+                {drawings.map((drawing) => (
+                    <LegendEntry key={drawing.userId} drawing={drawing} screen={screen} />
+                ))}
+            </ul>
+        </div>
     );
 });
 

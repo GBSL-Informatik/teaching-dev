@@ -1,12 +1,29 @@
 .legend {
+    position: relative;
+    flex: 0 0 8rem;
+}
+
+.hint {
+    color: var(--ifm-color-emphasis-700);
+    font-size: 0.875rem;
+}
+
+.entries {
+    /* Out of the flow: a long list scrolls next to the canvas instead of making the page longer. */
+    position: absolute;
+    inset: 0;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 0.25rem;
     margin: 0;
     padding: 0;
+    overflow-y: auto;
     list-style: none;
 }
 
 .entry {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
 }
