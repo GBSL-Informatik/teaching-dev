@@ -37,11 +37,6 @@ const SharePanel = observer(({ session }: Props) => {
                 onClick={handleToggle}
             />
             <ScreenControls session={session} />
-            {session.subscription === 'failed' && (
-                <span className={styles.warning} role="status">
-                    Keine Verbindung: Zeichnungen kommen nicht an
-                </span>
-            )}
             {isOpen && (
                 <div className={styles.groups}>
                     {groups.map((group) => (

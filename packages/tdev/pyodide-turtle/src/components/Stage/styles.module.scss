@@ -12,14 +12,6 @@
     gap: 0.25rem;
 }
 
-.status {
-    /* On a line of its own that does not widen the toolbar, or the editor would move with every new text. */
-    flex-basis: 100%;
-    contain: inline-size;
-    color: var(--ifm-color-emphasis-700);
-    font-size: 0.875rem;
-}
-
 .screen {
     display: flex;
     gap: 0.5rem;

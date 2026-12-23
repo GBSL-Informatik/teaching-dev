@@ -9,6 +9,7 @@ import turtleExtension from '../../../client';
 import Actions from '../Actions';
 import TurtleCanvas from '../TurtleCanvas';
 import Legend from './Legend';
+import Messages from './Messages';
 import SharePanel from './SharePanel';
 import StreamSwitch from './StreamSwitch';
 import styles from './styles.module.scss';
@@ -49,6 +50,7 @@ const Stage = observer(({ id }: Props) => {
                 </div>
                 <Legend session={session} />
             </div>
+            <Messages session={session} />
         </div>
     );
 });
