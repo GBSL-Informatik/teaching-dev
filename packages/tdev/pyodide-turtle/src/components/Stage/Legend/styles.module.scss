@@ -1,6 +1,11 @@
 .legend {
     position: relative;
     flex: 0 0 8rem;
+
+    /* The same width as in the Stage. */
+    @media (max-width: 680px) {
+        flex-basis: 2.5rem;
+    }
 }
 
 .hint {
@@ -19,6 +24,13 @@
     padding: 0;
     overflow-y: auto;
     list-style: none;
+
+    @media (max-width: 680px) {
+        flex-direction: row;
+        align-items: center;
+        overflow: auto hidden;
+        white-space: nowrap;
+    }
 }
 
 .entry {
@@ -26,4 +38,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
     cursor: pointer;
+
+    @media (max-width: 680px) {
+        max-width: 8rem;
+    }
 }
