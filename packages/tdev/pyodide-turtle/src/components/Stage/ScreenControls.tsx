@@ -17,7 +17,7 @@ const ScreenControls = observer(({ session }: Props) => {
     if (!isShared && screen.visibleRemoteDrawings.length === 0 && !isFrozen) {
         return null;
     }
-    const handleToggleFrozen = () => screen.setFrozen(!isFrozen);
+    const handleToggleFrozen = () => (isFrozen ? session.unfreeze() : session.freeze());
     const handleClear = () => session.clearForAll();
     return (
         <>
@@ -29,7 +29,9 @@ const ScreenControls = observer(({ session }: Props) => {
                 title={
                     isFrozen
                         ? 'Leinwand wieder freigeben: Zeichnungen erscheinen ab dem nächsten Programmstart'
-                        : 'Leinwand einfrieren: Es wird nichts mehr gezeichnet oder gelöscht'
+                        : isShared
+                          ? 'Leinwand einfrieren und alle Programme stoppen, auch bei den Schüler:innen'
+                          : 'Leinwand einfrieren und das eigene Programm stoppen'
                 }
                 onClick={handleToggleFrozen}
             />

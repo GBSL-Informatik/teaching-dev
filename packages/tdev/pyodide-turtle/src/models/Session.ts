@@ -1,4 +1,4 @@
-import type { TopicMessage } from '@tdev-api/IoEventTypes';
+import type { Actions, TopicMessage } from '@tdev-api/IoEventTypes';
 import type StudentGroup from '@tdev-models/StudentGroup';
 import type { RootStore } from '@tdev-stores/rootStore';
 import { action, compareStructural, computed, observable, reaction, runInAction } from 'mobx';
@@ -39,11 +39,7 @@ export default class Session {
             ),
             reaction(
                 () => root.socketStore.actionRequest,
-                (request) => {
-                    if (request?.type === 'turtle-clear' && request.screenId === screen.id) {
-                        this.clearDrawings();
-                    }
-                }
+                (request) => request && this.handleAction(request)
             )
         ];
     }
@@ -93,16 +89,21 @@ export default class Session {
     /** Clears the page for everyone in the shared groups, also the screens of the students. */
     clearForAll() {
         this.clearDrawings();
-        const groupIds = this.sharedGroups.map((group) => group.id);
-        // Without a recipient, the API would send an admin's action to everybody.
-        if (groupIds.length === 0) {
-            return;
+        if (this.sharedGroups.length > 0) {
+            this.screen.awaitRemoteClears();
+            this.requestFromGroups({ type: 'turtle-clear', screenId: this.screen.id });
         }
-        this.screen.awaitRemoteClears();
-        void this.root.socketStore.requestAction(groupIds, [], {
-            type: 'turtle-clear',
-            screenId: this.screen.id
-        });
+    }
+
+    /** Freezes this screen and stops the programs of everyone in the shared groups. */
+    freeze() {
+        this.screen.setFrozen(true);
+        this.stopPrograms();
+        this.requestFromGroups({ type: 'turtle-stop', screenId: this.screen.id });
+    }
+
+    unfreeze() {
+        this.screen.setFrozen(false);
     }
 
     dispose() {
@@ -110,6 +111,27 @@ export default class Session {
         this.sender.stop();
         this.root.socketStore.unsubscribeTopic(this.screen.id);
         this.screen.removeRemoteDrawings();
+    }
+
+    private handleAction(request: Actions) {
+        if (request.type === 'turtle-clear' && request.screenId === this.screen.id) {
+            this.clearDrawings();
+        }
+        if (request.type === 'turtle-stop' && request.screenId === this.screen.id) {
+            this.stopPrograms();
+        }
+    }
+
+    private requestFromGroups(request: Actions) {
+        const groupIds = this.sharedGroups.map((group) => group.id);
+        // Without a recipient, the API would send an admin's action to everybody.
+        if (groupIds.length > 0) {
+            void this.root.socketStore.requestAction(groupIds, [], request);
+        }
+    }
+
+    private stopPrograms() {
+        this.screen.store.stopEditorsOf(this.screen.id);
     }
 
     private clearDrawings() {

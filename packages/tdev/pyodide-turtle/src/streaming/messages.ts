@@ -4,6 +4,8 @@ declare module '@tdev-api/IoEventTypes' {
     export interface ActionMap {
         /** A teacher clears the turtle page with this id for everyone in the addressed groups. */
         ['turtle-clear']: { type: 'turtle-clear'; screenId: string };
+        /** A teacher stops the programs of the turtle page with this id for everyone in the addressed groups. */
+        ['turtle-stop']: { type: 'turtle-stop'; screenId: string };
     }
 }
 

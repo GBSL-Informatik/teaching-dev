@@ -77,6 +77,13 @@ export default class TurtleStore {
         editor?.stopExecution(skipRemoteTrigger);
     }
 
+    /** Stops the code of a screen, also if it has not drawn yet. Only in this browser. */
+    stopEditorsOf(screenId: string) {
+        [...this.editors.keys()]
+            .filter((code) => code.documentRootId === screenId)
+            .forEach((code) => code.stopExecution(true));
+    }
+
     /**
      * Keeps a screen while a component shows it. Once the last one unmounts, e.g. when leaving
      * the page, the screen and its drawing are released.
