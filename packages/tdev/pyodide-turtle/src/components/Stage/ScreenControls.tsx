@@ -1,4 +1,4 @@
-import { mdiSnowflake, mdiSnowflakeOff, mdiTrashCanOutline } from '@mdi/js';
+import { mdiLoading, mdiSnowflake, mdiSnowflakeOff, mdiTrashCanOutline } from '@mdi/js';
 import Button from '@tdev-components/shared/Button';
 import { Confirm } from '@tdev-components/shared/Button/Confirm';
 import { SIZE_S } from '@tdev-components/shared/iconSizes';
@@ -12,7 +12,7 @@ interface Props {
 /** Freezes or clears a shared screen. */
 const ScreenControls = observer(({ session }: Props) => {
     const { screen, sharedGroups } = session;
-    const { isFrozen } = screen;
+    const { isFrozen, isAwaitingClears } = screen;
     const isShared = sharedGroups.length > 0;
     if (!isShared && screen.visibleRemoteDrawings.length === 0 && !isFrozen) {
         return null;
@@ -34,7 +34,7 @@ const ScreenControls = observer(({ session }: Props) => {
                 onClick={handleToggleFrozen}
             />
             <Confirm
-                icon={mdiTrashCanOutline}
+                icon={isAwaitingClears ? mdiLoading : mdiTrashCanOutline}
                 size={SIZE_S}
                 color="red"
                 title={
@@ -43,7 +43,8 @@ const ScreenControls = observer(({ session }: Props) => {
                         : 'Alle Zeichnungen auf dieser Leinwand löschen'
                 }
                 confirmText={isShared ? 'Bei allen löschen?' : 'Leinwand leeren?'}
-                disabled={isFrozen}
+                disabled={isFrozen || isAwaitingClears}
+                spin={isAwaitingClears}
                 onConfirm={handleClear}
             />
         </>

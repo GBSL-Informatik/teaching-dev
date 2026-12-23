@@ -98,6 +98,7 @@ export default class Session {
         if (groupIds.length === 0) {
             return;
         }
+        this.screen.awaitRemoteClears();
         void this.root.socketStore.requestAction(groupIds, [], {
             type: 'turtle-clear',
             screenId: this.screen.id

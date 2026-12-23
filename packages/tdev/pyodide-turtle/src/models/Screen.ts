@@ -11,6 +11,9 @@ import Drawing from './Drawing';
 import RemoteDrawing from './RemoteDrawing';
 import type Scene from './Scene';
 
+/** How long remote drawings stay hidden after clearing everything if their clear message does not arrive. */
+const CLEAR_TIMEOUT_MS = 1000;
+
 /** The turtle screen of one editor: receives the drawing, animates it and passes on events. */
 export default class Screen {
     readonly id: string;
@@ -21,6 +24,7 @@ export default class Screen {
     readonly remoteDrawings = observable.map<string, RemoteDrawing>([], { deep: false });
     private readonly renderers = new Set<CanvasRenderer>();
     private frameRequest?: number;
+    private awaitClearsTimer?: ReturnType<typeof setTimeout>;
     @observable accessor editorId: string | undefined = undefined;
     @observable accessor isWindowOpen = false;
     /** Keeps the drawings as they are: nothing is drawn or cleared. */
@@ -56,7 +60,13 @@ export default class Screen {
     /** The people whose drawings are on the screen: after clearing, only those whose programs go on drawing. */
     @computed
     get visibleRemoteDrawings(): RemoteDrawing[] {
-        return [...this.remoteDrawings.values()].filter((drawing) => !drawing.isEmpty);
+        return [...this.remoteDrawings.values()].filter((drawing) => drawing.isVisible);
+    }
+
+    /** Whether remote drawings are hidden until the clear messages of their people arrive. */
+    @computed
+    get isAwaitingClears(): boolean {
+        return [...this.remoteDrawings.values()].some((drawing) => drawing.awaitsClear);
     }
 
     @action
@@ -104,12 +114,27 @@ export default class Screen {
         this.wipeDrawings(this.drawings);
     }
 
+    /**
+     * Hides the remote drawings after a clear for everyone, until the people confirm it. A person whose first
+     * message is still on its way is not hidden: rare, only right after their program started.
+     */
+    @action
+    awaitRemoteClears() {
+        if (this.isFrozen) {
+            return;
+        }
+        this.remoteDrawings.forEach((drawing) => drawing.awaitClear());
+        clearTimeout(this.awaitClearsTimer);
+        this.awaitClearsTimer = setTimeout(() => this.stopAwaitingClears(), CLEAR_TIMEOUT_MS);
+    }
+
     wipeOwn() {
         this.wipeDrawings([this.drawing]);
     }
 
     @action
     removeRemoteDrawings() {
+        clearTimeout(this.awaitClearsTimer);
         this.remoteDrawings.clear();
         this.requestFrame();
     }
@@ -148,6 +173,7 @@ export default class Screen {
 
     /** Stops the animation, once no component shows the screen anymore. */
     dispose() {
+        clearTimeout(this.awaitClearsTimer);
         if (this.frameRequest !== undefined) {
             cancelAnimationFrame(this.frameRequest);
             this.frameRequest = undefined;
@@ -176,7 +202,7 @@ export default class Screen {
 
     private get picture(): Picture {
         const { width, height, background } = this.drawing.scene;
-        const scenes = this.drawings.filter((drawing) => !drawing.isEmpty).map((drawing) => drawing.scene);
+        const scenes = this.drawings.filter((drawing) => drawing.isVisible).map((drawing) => drawing.scene);
         return { width, height, background, scenes };
     }
 
@@ -186,7 +212,7 @@ export default class Screen {
 
     private get highlightedScene(): Scene | undefined {
         const drawing = this.highlightedUserId && this.remoteDrawings.get(this.highlightedUserId);
-        return drawing && !drawing.isEmpty ? drawing.scene : undefined;
+        return drawing && drawing.isVisible ? drawing.scene : undefined;
     }
 
     private get fileName(): string {
@@ -207,6 +233,20 @@ export default class Screen {
         if (this.store.showsWindow(this.id)) {
             this.store.closeOtherWindows(this);
         }
+    }
+
+    /**
+     * Wipes what the people who did not confirm the clear sent since, e.g. after losing the connection.
+     * Also on a frozen screen: the hidden drawings are not on it.
+     */
+    @action
+    private stopAwaitingClears() {
+        this.remoteDrawings.forEach((drawing) => {
+            if (drawing.awaitsClear) {
+                drawing.confirmClear();
+            }
+        });
+        this.requestFrame();
     }
 
     @action

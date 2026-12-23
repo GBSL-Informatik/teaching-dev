@@ -14,6 +14,10 @@ export default class Drawing {
     private runId?: string;
     @observable accessor isEmpty = true;
 
+    get isVisible(): boolean {
+        return !this.isEmpty;
+    }
+
     get isAnimating(): boolean {
         return !this.animation.isIdle;
     }
