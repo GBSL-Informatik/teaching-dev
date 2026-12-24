@@ -2,7 +2,7 @@ import type { Document, DocumentType } from '@tdev-api/document';
 import type { User } from '@tdev-api/user';
 import { migrateLegacyDocuments } from '../documents';
 
-export const IMPORT_STORES = ['documents', 'studentGroups', 'permissions', 'users'] as const;
+export const IMPORT_STORES = ['documents', 'studentGroups', 'permissions', 'users', 'rooms'] as const;
 export type ImportStores = (typeof IMPORT_STORES)[number];
 export type ImportedStores = Record<ImportStores, { id: string }[]>;
 
