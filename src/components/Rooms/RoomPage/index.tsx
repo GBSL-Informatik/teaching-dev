@@ -17,7 +17,7 @@ const RoomPage = observer((props: Props) => {
 
     // after a reconnect, join again and load what was missed (R16 of #419)
     React.useEffect(() => {
-        if (!sessionStore.isLoggedIn) {
+        if (!sessionStore.isLoggedIn || !socketStore.isLive) {
             return;
         }
         roomStore.load(roomId);

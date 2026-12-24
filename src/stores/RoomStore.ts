@@ -83,7 +83,15 @@ export class RoomStore extends iStore<`list-${string}`> {
             this.handleRecord(data).loadContent();
         }).catch(
             action((error) => {
-                this.handleUnavailable(id, isNotFound(error) ? 'notFound' : 'failed');
+                if (isNotFound(error)) {
+                    this.handleUnavailable(id, 'notFound');
+                    return;
+                }
+                // keep a loaded room, e.g. while the api restarts
+                console.warn('Error loading room', id, error);
+                if (!this.rooms.has(id)) {
+                    this.unavailable.set(id, 'failed');
+                }
             })
         );
     }
@@ -111,7 +119,7 @@ export class RoomStore extends iStore<`list-${string}`> {
             if (data) {
                 this.handleRecord(data);
             }
-        }).catch((error) => console.warn('Error renaming room', room.id, error));
+        });
     }
 
     @action

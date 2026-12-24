@@ -11,7 +11,7 @@ const MESSAGES: Record<Exclude<State, 'loading' | 'unknownType'>, string> = {
     loggedOut: 'Melde dich an, um Räume zu sehen.',
     notFound: 'Diesen Raum gibt es nicht, oder du hast keinen Zugriff darauf.',
     deleted: 'Dieser Raum wurde gelöscht, oder du hast keinen Zugriff mehr darauf.',
-    failed: 'Der Raum konnte nicht geladen werden.'
+    failed: 'Laden fehlgeschlagen. Versuche es später noch einmal.'
 };
 
 interface Props {

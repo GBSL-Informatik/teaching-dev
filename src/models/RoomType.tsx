@@ -34,6 +34,8 @@ export const createRoomType = <M extends Room>(config: RoomTypeConfig<M>): RoomT
     const { model: Model, component: Component, ...meta } = config;
     const Content = ({ room }: RoomContentProps) => {
         if (!(room instanceof Model)) {
+            // e.g. created before the type was registered again with `override` and another model
+            console.warn(`Room ${room.id} is no instance of the model of its type ${room.type}`);
             return null;
         }
         return <Component room={room} />;
