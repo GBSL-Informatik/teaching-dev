@@ -1,6 +1,7 @@
 import { Document, DocumentType } from '../api/document';
 import { DocumentRootUpdate } from '../api/documentRoot';
 import { GroupPermission, UserPermission } from '../api/permission';
+import { Room } from '../api/room';
 import { User } from '../api/user';
 import { StudentGroup } from './studentGroup';
 
@@ -20,7 +21,8 @@ export enum RecordType {
     UserPermission = 'UserPermission',
     GroupPermission = 'GroupPermission',
     DocumentRoot = 'DocumentRoot',
-    StudentGroup = 'StudentGroup'
+    StudentGroup = 'StudentGroup',
+    Room = 'Room'
 }
 
 /**
@@ -34,6 +36,7 @@ export interface TypeRecordMap {
     [RecordType.GroupPermission]: GroupPermission;
     [RecordType.DocumentRoot]: DocumentRootUpdate;
     [RecordType.StudentGroup]: StudentGroup;
+    [RecordType.Room]: Room;
 }
 
 export type AnyRecordType = keyof TypeRecordMap;
