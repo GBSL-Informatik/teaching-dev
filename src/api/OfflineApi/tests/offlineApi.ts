@@ -27,13 +27,14 @@ const createDb = (mode: DbMode): DbAdapter => {
     return new IndexedDbAdapter(`offline-api-test-${indexedDbCount}`);
 };
 
-export const createOfflineApi = (mode: DbMode, user: User = DEFAULT_OFFLINE_USER) => {
-    const db = createDb(mode);
+/** Pass the `db` of another offline api to make requests as a second user on the same data. */
+export const createOfflineApi = (mode: DbMode, user: User = DEFAULT_OFFLINE_USER, db = createDb(mode)) => {
     const api = axios.create({ adapter: createOfflineAdapter(offlineRoutes, db, () => user) });
     return { api, db };
 };
 
 export const STUDENT: User = { ...DEFAULT_OFFLINE_USER, id: 'student-id', role: Role.STUDENT };
+export const TEACHER: User = { ...DEFAULT_OFFLINE_USER, id: 'teacher-id', role: Role.TEACHER };
 
 export const expectRejection = async (request: AxiosPromise<unknown>, status: number) => {
     const error = await request.then(
