@@ -3,7 +3,7 @@ import DocumentStore from '@tdev-stores/DocumentStore';
 import { action, computed, observable } from 'mobx';
 import DynamicDocumentRoots from './documents/DynamicDocumentRoots';
 import { ContainerMeta } from './documents/DynamicDocumentRoots/ContainerMeta';
-import { NoneAccess, RWAccess, sharedAccess } from './helpers/accessPolicy';
+import { accessToOthers, NoneAccess, RWAccess } from './helpers/accessPolicy';
 import iDocument from './iDocument';
 
 interface DocumentContainerData {
@@ -50,7 +50,10 @@ abstract class iDocumentContainer<Type extends ContainerType> extends iDocument<
         if (this.store.root.userStore.isUserSwitched) {
             return Access.RO_DocumentRoot;
         }
-        return sharedAccess(this.root.permission, this.root.sharedAccess, this.authorId === userId);
+        if (this.authorId === userId) {
+            return this.root.permission;
+        }
+        return accessToOthers(this.root.permission, this.root.sharedAccess);
     }
 
     @computed

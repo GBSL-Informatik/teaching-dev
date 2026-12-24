@@ -5,7 +5,14 @@ import { DocumentRootStore } from '@tdev-stores/DocumentRootStore';
 import { orderBy } from 'es-toolkit/array';
 import { Hashery } from 'hashery';
 import { action, computed, observable } from 'mobx';
-import { highestAccess, leveledAccess, NoneAccess, ROAccess, RWAccess } from './helpers/accessPolicy';
+import {
+    accessToOthers,
+    highestAccess,
+    leveledAccess,
+    NoneAccess,
+    ROAccess,
+    RWAccess
+} from './helpers/accessPolicy';
 
 /**
  * removes react specific props from the object:
@@ -183,14 +190,7 @@ class DocumentRoot<T extends DocumentType> {
      */
     @computed
     get sharedPermission() {
-        if (NoneAccess.has(this.permission) || NoneAccess.has(this.sharedAccess)) {
-            return leveledAccess(Access.None_DocumentRoot, this.permission);
-        }
-
-        if (ROAccess.has(this.permission) || ROAccess.has(this.sharedAccess)) {
-            return leveledAccess(Access.RO_DocumentRoot, this.permission);
-        }
-        return leveledAccess(this.sharedAccess, this.permission);
+        return leveledAccess(accessToOthers(this.permission, this.sharedAccess), this.permission);
     }
 
     permissionsForUser(userId: string) {
