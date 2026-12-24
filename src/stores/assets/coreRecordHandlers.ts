@@ -37,13 +37,20 @@ export const registerCoreRecordHandlers = (socketStore: SocketDataStore) => {
     socketStore.registerRecordHandler(RecordType.DocumentRoot, {
         // NEW_RECORD sends the full document root, CHANGED_RECORD only the changed access
         onNew: (docRoot) => handleNewDocumentRoot(socketStore, docRoot as DocumentRoot),
-        onChanged: (update) => root.documentRootStore.handleUpdate(update)
+        onChanged: (update) => root.documentRootStore.handleUpdate(update),
+        onDeleted: (id) => root.documentRootStore.removeFromStore(id)
     });
 
     socketStore.registerRecordHandler(RecordType.StudentGroup, {
         onNew: (group) => handleNewStudentGroup(socketStore, group),
         onChanged: (group) => root.studentGroupStore.handleUpdate(group),
         onDeleted: (id) => handleDeletedStudentGroup(socketStore, id)
+    });
+
+    socketStore.registerRecordHandler(RecordType.Room, {
+        onNew: (room) => root.roomStore.handleRecord(room),
+        onChanged: (room) => root.roomStore.handleRecord(room),
+        onDeleted: (id) => root.roomStore.handleDeleted(id)
     });
 };
 

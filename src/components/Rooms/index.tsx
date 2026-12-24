@@ -7,7 +7,6 @@ import siteConfig from '@generated/docusaurus.config';
 import { mdiEmoticonSad } from '@mdi/js';
 import Icon from '@mdi/react';
 import { ContainerType } from '@tdev-api/document';
-import { default as DynamicDocumentRootsComponent } from '@tdev-components/documents/DynamicDocumentRoots';
 import Loader from '@tdev-components/Loader';
 import PermissionsPanel from '@tdev-components/PermissionsPanel';
 import NoAccess from '@tdev-components/shared/NoAccess';
@@ -18,6 +17,7 @@ import { ModelMeta } from '@tdev-models/documents/DynamicDocumentRoots';
 import { NoneAccess } from '@tdev-models/helpers/accessPolicy';
 import { observer } from 'mobx-react-lite';
 import React from 'react';
+import RoomPage from './RoomPage';
 import styles from './styles.module.scss';
 
 const NoRoom = () => {
@@ -105,7 +105,7 @@ const RoomComponent = observer((props: Props): React.ReactNode => {
 
 interface WithModelProps {
     rootId: string;
-    docContainerId?: string;
+    docContainerId: string;
 }
 
 const WithDocumentRoot = observer((props: WithModelProps): React.ReactNode => {
@@ -120,9 +120,6 @@ const WithDocumentRoot = observer((props: WithModelProps): React.ReactNode => {
     if (dynDoc.isDummy) {
         return <NotCreated />;
     }
-    if (!docContainerId) {
-        return <DynamicDocumentRootsComponent id={rootId} type={dynDoc.containerType} />;
-    }
     return <RoomComponent dynamicRoot={dynDoc} docContainerId={docContainerId} />;
 });
 
@@ -135,7 +132,17 @@ const WithRouteParams = observer((props: WithParentRootProps) => {
     if (!rootId) {
         return <NoRoom />;
     }
-    return <WithDocumentRoot rootId={rootId} docContainerId={docContainerId} />;
+    // Two segments: a room of the old dynamic document roots, removed in phase 3 of #419
+    if (docContainerId) {
+        return <WithDocumentRoot rootId={rootId} docContainerId={docContainerId} />;
+    }
+    return (
+        <div className={clsx(styles.wrapper)}>
+            <div className={clsx(styles.rooms)}>
+                <RoomPage roomId={rootId} />
+            </div>
+        </div>
+    );
 });
 
 const Rooms = observer(() => {
