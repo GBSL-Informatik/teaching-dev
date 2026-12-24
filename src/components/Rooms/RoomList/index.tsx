@@ -1,4 +1,5 @@
 import { useStore } from '@tdev-hooks/useStore';
+import { ApiState } from '@tdev-stores/iStore';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import React from 'react';
@@ -24,7 +25,7 @@ const RoomList = observer((props: Props) => {
     const canCreate = !!userStore.current?.hasElevatedAccess && !userStore.isUserSwitched;
 
     React.useEffect(() => {
-        if (!sessionStore.isLoggedIn) {
+        if (!sessionStore.isLoggedIn || !socketStore.isLive) {
             return;
         }
         roomStore.loadList(id);
@@ -37,6 +38,13 @@ const RoomList = observer((props: Props) => {
         return <RoomState state="loggedOut" />;
     }
     const rooms = roomStore.roomsOfList(id);
+    const listState = roomStore.apiStateFor(`list-${id}`);
+    if (rooms.length === 0 && listState === ApiState.SYNCING) {
+        return <RoomState state="loading" />;
+    }
+    if (rooms.length === 0 && listState === ApiState.ERROR) {
+        return <RoomState state="failed" />;
+    }
     return (
         <div className={clsx('card', styles.roomList)}>
             <div className={clsx('card__header', styles.header)}>

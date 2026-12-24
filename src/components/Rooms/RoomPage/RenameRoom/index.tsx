@@ -33,7 +33,9 @@ const RenameRoom = observer((props: Props) => {
         if (!canSave) {
             return;
         }
-        room.rename(trimmedName).then(() => setDraft(null));
+        room.rename(trimmedName)
+            .then(() => setDraft(null))
+            .catch((error) => console.warn('Error renaming room', room.id, error));
     };
 
     return (
