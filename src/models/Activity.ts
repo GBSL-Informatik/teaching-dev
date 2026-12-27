@@ -4,7 +4,7 @@ import { RWAccess } from '@tdev-models/helpers/accessPolicy';
 import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import { action, computed, observable } from 'mobx';
 
-/** The content components load the root again with the meta of their document type. */
+/** The meta until a content component loads the root again with the meta of its document type, if it needs one. */
 const ROOT_META = new UnknownMeta();
 
 /**
