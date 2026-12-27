@@ -47,10 +47,10 @@ export const registerCoreRecordHandlers = (socketStore: SocketDataStore) => {
         onDeleted: (id) => handleDeletedStudentGroup(socketStore, id)
     });
 
-    socketStore.registerRecordHandler(RecordType.Room, {
-        onNew: (room) => root.roomStore.handleRecord(room),
-        onChanged: (room) => root.roomStore.handleRecord(room),
-        onDeleted: (id) => root.roomStore.handleDeleted(id)
+    socketStore.registerRecordHandler(RecordType.Activity, {
+        onNew: (activity) => root.activityStore.handleRecord(activity),
+        onChanged: (activity) => root.activityStore.handleRecord(activity),
+        onDeleted: (id) => root.activityStore.handleDeleted(id)
     });
 };
 

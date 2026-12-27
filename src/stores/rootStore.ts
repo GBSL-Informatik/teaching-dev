@@ -1,10 +1,10 @@
 /// <reference types="@rspack/core/module" />
+import { ActivityStore } from '@tdev-stores/ActivityStore';
 import { AdminStore } from '@tdev-stores/AdminStore';
 import { DocumentRootStore } from '@tdev-stores/DocumentRootStore';
 import DocumentStore from '@tdev-stores/DocumentStore';
 import { PageStore } from '@tdev-stores/PageStore';
 import PermissionStore from '@tdev-stores/PermissionStore';
-import { RoomStore } from '@tdev-stores/RoomStore';
 import { SessionStore } from '@tdev-stores/SessionStore';
 import SiteStore from '@tdev-stores/SiteStore';
 import { SocketDataStore } from '@tdev-stores/SocketDataStore';
@@ -30,7 +30,7 @@ export class RootStore {
     viewStore: ViewStore;
     authStore: AuthStore;
     componentStore: ComponentStore;
-    roomStore: RoomStore;
+    activityStore: ActivityStore;
 
     // @observable accessor initialized = false;
     constructor() {
@@ -47,7 +47,7 @@ export class RootStore {
         this.siteStore = new SiteStore(this);
         this.authStore = new AuthStore(this);
         this.componentStore = new ComponentStore(this);
-        this.roomStore = new RoomStore(this);
+        this.activityStore = new ActivityStore(this);
     }
 
     @action

@@ -1,17 +1,17 @@
-import { Room as RoomProps } from '@tdev-api/room';
+import { Activity as ActivityProps } from '@tdev-api/activity';
 import { UnknownMeta } from '@tdev-models/documents/Unknown';
-import type { RoomStore } from '@tdev-stores/RoomStore';
+import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import { action, computed, observable } from 'mobx';
 
 /** The content components load the root again with the meta of their document type. */
 const ROOT_META = new UnknownMeta();
 
 /**
- * A room of a list, e.g. a chat. Its content is the document root with the same id.
- * Room types with content of their own extend it, see `RoomTypeConfig.model`.
+ * An activity of a list, e.g. a chat. Its content is the document root with the same id.
+ * Activity types with content of their own extend it, see `ActivityTypeConfig.model`.
  */
-class Room {
-    readonly store: RoomStore;
+class Activity {
+    readonly store: ActivityStore;
     readonly id: string;
     readonly listId: string;
     readonly type: string;
@@ -22,7 +22,7 @@ class Room {
     @observable accessor updatedAt: Date;
     @observable accessor _canManage: boolean;
 
-    constructor(props: RoomProps, store: RoomStore) {
+    constructor(props: ActivityProps, store: ActivityStore) {
         this.store = store;
         this.id = props.id;
         this.listId = props.listId;
@@ -35,22 +35,22 @@ class Room {
     }
 
     @action
-    updateFromApi(props: RoomProps) {
+    updateFromApi(props: ActivityProps) {
         this.name = props.name;
         this.ownerId = props.ownerId;
         this.updatedAt = new Date(props.updatedAt);
         this._canManage = props.canManage;
     }
 
-    /** Whether the current user may rename and delete the room and set its permissions, as the api decides. */
+    /** Whether the current user may rename and delete the activity and set its permissions, as the api decides. */
     @computed
     get canManage() {
         return this._canManage && !this.store.root.userStore.isUserSwitched;
     }
 
     @computed
-    get roomType() {
-        return this.store.roomType(this.type);
+    get activityType() {
+        return this.store.activityType(this.type);
     }
 
     @computed
@@ -60,7 +60,7 @@ class Room {
 
     @computed
     get href() {
-        return `/rooms/${this.id}`;
+        return `/activities/${this.id}`;
     }
 
     /** Loads the document root with its permissions and documents, again after a reconnect. */
@@ -83,4 +83,4 @@ class Room {
     }
 }
 
-export default Room;
+export default Activity;

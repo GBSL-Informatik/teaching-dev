@@ -1,0 +1,11 @@
+.wrapper {
+    display: flex;
+    justify-content: center;
+    margin: 0 1em;
+
+    .activities {
+        flex-grow: 1;
+        margin: 1em 0;
+        max-width: 60em;
+    }
+}

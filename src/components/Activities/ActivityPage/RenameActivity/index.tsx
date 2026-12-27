@@ -1,18 +1,18 @@
 import { mdiCircleEditOutline, mdiCloseCircle, mdiContentSaveOutline } from '@mdi/js';
 import Button from '@tdev-components/shared/Button';
 import TextInput from '@tdev-components/shared/TextInput';
-import type Room from '@tdev-models/Room';
+import type Activity from '@tdev-models/Activity';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import React from 'react';
 import styles from './styles.module.scss';
 
 interface Props {
-    room: Room;
+    activity: Activity;
 }
 
-const RenameRoom = observer((props: Props) => {
-    const { room } = props;
+const RenameActivity = observer((props: Props) => {
+    const { activity } = props;
     const [draft, setDraft] = React.useState<string | null>(null);
 
     if (draft === null) {
@@ -21,21 +21,22 @@ const RenameRoom = observer((props: Props) => {
                 icon={mdiCircleEditOutline}
                 color="orange"
                 title="Umbenennen"
-                onClick={() => setDraft(room.name)}
+                onClick={() => setDraft(activity.name)}
             />
         );
     }
 
     const trimmedName = draft.trim();
-    const canSave = !!trimmedName && trimmedName !== room.name;
+    const canSave = !!trimmedName && trimmedName !== activity.name;
     const handleCancel = () => setDraft(null);
     const handleSave = () => {
         if (!canSave) {
             return;
         }
-        room.rename(trimmedName)
+        activity
+            .rename(trimmedName)
             .then(() => setDraft(null))
-            .catch((error) => console.warn('Error renaming room', room.id, error));
+            .catch((error) => console.warn('Error renaming activity', activity.id, error));
     };
 
     return (
@@ -53,4 +54,4 @@ const RenameRoom = observer((props: Props) => {
     );
 });
 
-export default RenameRoom;
+export default RenameActivity;

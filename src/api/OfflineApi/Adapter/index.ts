@@ -1,6 +1,6 @@
+import type { Activity } from '@tdev-api/activity';
 import { Document, DocumentType } from '@tdev-api/document';
 import { GroupPermission, UserPermission } from '@tdev-api/permission';
-import type { Room } from '@tdev-api/room';
 import { StudentGroup } from '@tdev-api/studentGroup';
 
 export interface DBSchema {
@@ -24,10 +24,10 @@ export interface DBSchema {
         key: string;
         value: UserPermission | GroupPermission;
     };
-    rooms: {
+    activities: {
         key: string;
         /** `canManage` depends on the user, it is added in the response. */
-        value: Omit<Room, 'canManage'>;
+        value: Omit<Activity, 'canManage'>;
     };
 }
 

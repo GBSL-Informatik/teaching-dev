@@ -4,7 +4,7 @@ import linkQuizAnswers from './005-link-quiz-answers';
 import constrainSingletonRoots from './006-constrain-singleton-roots';
 import constrainQuizAnswers from './007-constrain-quiz-answers';
 import addUniqueDocumentIndexes from './008-add-unique-document-indexes';
-import addRooms from './009-add-rooms';
+import addActivities from './009-add-activities';
 import type { Migration } from './types';
 
 // Versions 1–3 predate the migration registry. Keep released migrations immutable.
@@ -15,7 +15,7 @@ export const migrations: readonly Migration[] = orderBy(
         constrainSingletonRoots,
         constrainQuizAnswers,
         addUniqueDocumentIndexes,
-        addRooms
+        addActivities
     ],
     ['version'],
     ['asc']

@@ -12,9 +12,9 @@ interface Props {
     type: string;
 }
 
-const CreateRoom = observer((props: Props) => {
+const CreateActivity = observer((props: Props) => {
     const { listId, type } = props;
-    const roomStore = useStore('roomStore');
+    const activityStore = useStore('activityStore');
     const [name, setName] = React.useState('');
     const [isCreating, setIsCreating] = React.useState(false);
     const trimmedName = name.trim();
@@ -24,20 +24,20 @@ const CreateRoom = observer((props: Props) => {
             return;
         }
         setIsCreating(true);
-        roomStore
+        activityStore
             .create(listId, type, trimmedName)
             .then(() => setName(''))
-            .catch((error) => console.warn('Error creating room', error))
+            .catch((error) => console.warn('Error creating activity', error))
             .finally(() => setIsCreating(false));
     };
 
     return (
-        <div className={clsx(styles.createRoom)}>
+        <div className={clsx(styles.createActivity)}>
             <TextInput
                 value={name}
                 onChange={setName}
                 onEnter={handleCreate}
-                placeholder="Name des neuen Raums"
+                placeholder="Name der neuen Aktivität"
                 noAutoFocus
             />
             <Button
@@ -53,4 +53,4 @@ const CreateRoom = observer((props: Props) => {
     );
 });
 
-export default CreateRoom;
+export default CreateActivity;

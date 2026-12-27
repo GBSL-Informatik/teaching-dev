@@ -1,0 +1,37 @@
+import { mdiLocationEnter } from '@mdi/js';
+import Button from '@tdev-components/shared/Button';
+import { Delete } from '@tdev-components/shared/Button/Delete';
+import type Activity from '@tdev-models/Activity';
+import clsx from 'clsx';
+import { observer } from 'mobx-react-lite';
+import { DELETE_ACTIVITY_MESSAGE } from '../../ActivityPage/ActivityHeader';
+import styles from './styles.module.scss';
+
+interface Props {
+    activity: Activity;
+}
+
+const ActivityListItem = observer((props: Props) => {
+    const { activity } = props;
+    return (
+        <div className={clsx(styles.activity)}>
+            <span className={clsx(styles.name)}>{activity.name}</span>
+            <Button
+                text="Beitreten"
+                color="blue"
+                href={activity.href}
+                icon={mdiLocationEnter}
+                iconSide="left"
+            />
+            {activity.canManage && (
+                <Delete
+                    onDelete={() => activity.destroy()}
+                    text={null}
+                    confirmMessage={DELETE_ACTIVITY_MESSAGE}
+                />
+            )}
+        </div>
+    );
+});
+
+export default ActivityListItem;

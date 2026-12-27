@@ -10,7 +10,7 @@ const withFallback = <T>(fn: () => Promise<T>, fallback: T = undefined as T) => 
     return fn().catch(() => fallback);
 };
 
-type InitStores = 'fsHandles' | 'documents' | 'studentGroups' | 'permissions' | 'users' | 'rooms';
+type InitStores = 'fsHandles' | 'documents' | 'studentGroups' | 'permissions' | 'users' | 'activities';
 
 class MigrationError extends Error {
     constructor(cause: unknown) {
@@ -175,7 +175,7 @@ class IndexedDbAdapter implements DbAdapter {
     async exportDb(): Promise<{ [storeName: string]: any }> {
         const db = await this.dbPromise;
         const transaction = db.transaction(
-            ['documents', 'studentGroups', 'permissions', 'rooms'],
+            ['documents', 'studentGroups', 'permissions', 'activities'],
             'readonly'
         );
         const data: { [storeName: string]: any } = { user: OfflineUser.getUser() };
