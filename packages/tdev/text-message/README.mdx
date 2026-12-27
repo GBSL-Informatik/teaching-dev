@@ -6,98 +6,61 @@ tags:
 ---
 
 import CodeShowcase from '@tdev-components/CodeShowcase';
-import DynamicDocumentRoots from '@tdev-components/documents/DynamicDocumentRoots';
+import ActivityList from '@tdev-components/Activities/ActivityList';
 import SimpleChat from '@tdev/text-message/components/SimpleChat';
 
 # text-message
 
-Textnachrichten ermöglichen einen simplen Chat - dies ist eher ein PoC und die Basis für weitere, unterrichtsrelevante Interaktionsmöglichkeiten.
+Textnachrichten ermöglichen einen einfachen Chat: in einer Seite, oder als Aktivität, die Lehrpersonen während des Unterrichts erstellen und wieder löschen.
+
+## Chat in einer Seite
 
 <CodeShowcase imports={[`import SimpleChat from '@tdev/text-message/components/SimpleChat';`]}>
     <SimpleChat id="271bb4b0-bcf5-4b01-9f4b-3d5732106886" name="Allgemeiner Chat" maxHeight='300px' />
 </CodeShowcase>
 
+`id`
+: Die `DocumentRoot` des Chats. Sie wird beim ersten Besuch erstellt: Alle lesen alle Nachrichten und schreiben ihre eigenen (`sharedAccess` __RO__). Die Berechtigungen setzt eine Lehrperson über das Schloss.
+`name`
+: Der angezeigte Name.
+`maxHeight`
+: Maximale Höhe der Nachrichten, danach wird gescrollt. Standard: `70vh`.
 
-<CodeShowcase imports={[`import DynamicDocumentRoots from '@tdev-components/documents/DynamicDocumentRoots';`]}>
-    <DynamicDocumentRoots id="622874d1-cf9b-4b4e-a3c5-6d7309f7eb92" type='simple_chat' />
+Nachrichten können nur ihre Autor:innen löschen. Ein Chat, den Lehrpersonen leeren oder löschen können, ist eine Aktivität.
+
+## Chats als Aktivität
+
+<CodeShowcase imports={[`import ActivityList from '@tdev-components/Activities/ActivityList';`]}>
+    <ActivityList id="f8de0143-ec8e-4132-b074-b8138e1063cd" type="simple_chat" />
 </CodeShowcase>
 
+Lehrpersonen erstellen Chats mit einem Namen und öffnen sie unter `/activities/<id>`. Ein neuer Chat ist nur für seine Ersteller:in sichtbar: Klassen und Personen erhalten über das Schloss Zugriff, mit Lese- oder Schreibrechten. Wer Zugriff hat, findet den Chat in der Liste wieder.
 
-## Technischer Hintergrundnaa
+- Mitglieder lesen alle Nachrichten und schreiben ihre eigenen, wenn sie Schreibrechte haben.
+- Die Ersteller:in und Admins benennen den Chat um, leeren ihn und löschen ihn mit allen Nachrichten.
+- Wer den Zugriff verliert, sieht den Chat sofort nicht mehr.
 
-Die `DocumentRoot` wird verwendet, um in MDX-Dokumenten bspw. Antworten User-Basiert abzuspeichern - es ist das Elternelement für alle Antworten und jede User:in kann dann ein eigenes `Document` hinzufügen. Über die `DocumentRoot` werden auch die Berechtigungen festgelegt.
+`id`
+: Die Liste, zu der die Chats gehören: Chats derselben `id` werden zusammen angezeigt.
+`type`
+: `simple_chat`, der Typ der Aktivität.
 
-Für interaktive Anwendung (wie einen (Gruppen)-Chat), die nicht ganze Klassen betreffen, braucht es dynamisch generierte `DocumentRoots`. Um diese dynamischen `DocumentRoots` wiederzufinden, wird ein Dokument `DynamicDocumentRoots` erzeugt und in diesem die `DocumentRoots` abgespeichert. Das mentale Modell dazu: Es werden Räume erzeugt, die von einer `DocumentRoot` verwaltet werden, die Raum-Logik entspricht dann jedoch direkt der `DocumentRoot`-Logik. Dadurch funktionieren sowohl "Live-Änderungen" wie auch die Berechtigungen.
+## Technischer Hintergrund
 
-Jeder Raum hat einen Namen.
+Die Nachrichten sind `text_message`-Dokumente direkt auf der `DocumentRoot` des Chats: in einer Seite auf der Root mit der `id`, bei einer Aktivität auf der Root mit der `id` der Aktivität. Beide verwenden dasselbe Modell `Chat`.
 
-Ein mögliches Beispiel für die Struktur der Daten des `DynamicDocumentRoots`:
+Eine Aktivität ist ein eigener Datensatz der API (Name, Typ, Liste, Besitzer:in), ihre Inhalte liegen auf ihrer `DocumentRoot`. Das Paket registriert den Typ in `register.ts`:
 
-:::cards
-Ersert Request - `dynamic_document_roots` abfragen
-
-```json
-// DocumentRoot
-{
-  "id": "f8f07b4b-68c8-4d76-bd3e-e9f7910d1999",
-  // ...
-  "documents": [
-    {
-      "authorId": "...",
-      "id": "59fddb0b-7f3c-46f8-b39c-6b1678146496",
-      "type": "dynamic_document_roots",
-      "data": {
-        "containerType": "simple_chat",
-        "documentRootIds": [
-          // highlight-start
-          "0aa6c230-db15-413d-b737-7903fe7fa923",
-          "533a6e4e-9b6e-4713-b4ba-323275d3c5c5"
-          // highlight-end
-        ]
-      }
-    }
-  ]
-}
+```ts
+rootStore.activityStore.registerActivityType({
+    type: 'simple_chat',
+    name: 'Chats',
+    description: 'Ein simpler Chat zum Senden und Empfangen von Textnachrichten.',
+    sharedAccess: Access.RO_DocumentRoot,
+    model: ChatActivityModel,
+    component: ChatActivity
+});
 ```
-::br
-Zweiter Request - die `DocumentRoots` für die IDs aus dem vorherigen Request abfragen
-```json
-// requested DocumentRoots for the above dynamic_document_roots
-[
-  {
-    // highlight-next-line
-    "id": "0aa6c230-db15-413d-b737-7903fe7fa923",
-    "documents": [
-      {
-          "id": "bd57c23e-0b72-4b77-b90f-5f6df91ed00f",
-          "type": "simple_chat",
-          "data": {
-            "name": "FooBar"
-          }
-      }
-    ]
-  },
-  {
-    // highlight-next-line
-    "id": "533a6e4e-9b6e-4713-b4ba-323275d3c5c5",
-    "documents": [
-      {
-        "id": "da129a23-a6be-4a1d-acfd-28b246fdb669",
-        "type": "simple_chat",
-        "data": {
-          "name": "🧁🍰🎂"
-        }
-      }
-    ]
-  }
-]
-```
-:::
-
-:::note[Berechtigungen]
-Bei der Erstellung eines `dynamic_document_roots` werden die Berechtigungen auf `access=RO_DocumentRoot` und `sharedAccess=RW_DocumentRoot` gesetzt - was vernünftige Standards sind. Zudem wird automatisch eine __RW__ Berechtigung für die erstellende Admin-User:in gesetzt.
-:::
-
 
 ## Installation
 

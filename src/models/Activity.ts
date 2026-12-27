@@ -1,5 +1,6 @@
 import { Activity as ActivityProps } from '@tdev-api/activity';
 import { UnknownMeta } from '@tdev-models/documents/Unknown';
+import { RWAccess } from '@tdev-models/helpers/accessPolicy';
 import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import { action, computed, observable } from 'mobx';
 
@@ -46,6 +47,15 @@ class Activity {
     @computed
     get canManage() {
         return this._canManage && !this.store.root.userStore.isUserSwitched;
+    }
+
+    /** Inside activities, managers and members with write access to documents of others delete them (R15). */
+    @computed
+    get canDeleteDocumentsOfOthers() {
+        if (this.canManage) {
+            return true;
+        }
+        return RWAccess.has(this.documentRoot?.sharedPermission) && !this.store.root.userStore.isUserSwitched;
     }
 
     @computed

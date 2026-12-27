@@ -495,7 +495,7 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
 
     @action
     apiDelete(document: DocumentModelType | iDocument<any>): Promise<boolean> {
-        if (document.authorId !== this.root.userStore.current?.id) {
+        if (!this.canDelete(document)) {
             return Promise.resolve(false);
         }
         let signal: AbortSignal;
@@ -514,6 +514,15 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
                 console.warn('Error deleting document', err);
                 return false;
             });
+    }
+
+    /** As the api: the author, and inside activities also who may delete documents of others. */
+    canDelete(document: DocumentModelType | iDocument<any>): boolean {
+        if (document.authorId === this.root.userStore.current?.id) {
+            return true;
+        }
+        const activity = this.root.activityStore.find(document.documentRootId);
+        return !!activity?.canDeleteDocumentsOfOthers;
     }
 
     @action

@@ -1,33 +1,44 @@
 import { mdiSend } from '@mdi/js';
 import Button from '@tdev-components/shared/Button';
 import TextInput from '@tdev-components/shared/TextInput';
-import SimpleChat from '@tdev/text-message/models/SimpleChat';
+import type Chat from '@tdev/text-message/models/Chat';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
+import React from 'react';
 import styles from './styles.module.scss';
 
 interface Props {
-    simpleChat: SimpleChat;
+    chat: Chat;
 }
 
 const NewMessage = observer((props: Props) => {
-    const { simpleChat } = props;
+    const { chat } = props;
+    const [text, setText] = React.useState('');
+
+    const handleSend = () => {
+        chat.send(text).then((sent) => {
+            if (sent) {
+                setText('');
+            }
+        });
+    };
+
     return (
         <div className={clsx(styles.message)}>
             <TextInput
-                onChange={(text) => simpleChat.setMessageText(text)}
-                value={simpleChat.messageText}
-                placeholder={simpleChat.canWrite ? 'Neue Nachricht' : 'Keine Schreibrechte'}
-                readOnly={!simpleChat.canWrite}
-                onEnter={() => simpleChat.sendMessage()}
+                onChange={setText}
+                value={text}
+                placeholder={chat.canWrite ? 'Neue Nachricht' : 'Keine Schreibrechte'}
+                readOnly={!chat.canWrite}
+                onEnter={handleSend}
                 className={clsx(styles.input)}
             />
             <Button
                 icon={mdiSend}
-                onClick={() => simpleChat.sendMessage()}
+                onClick={handleSend}
                 className={clsx(styles.button)}
                 size={1.1}
-                disabled={!simpleChat.canWrite || simpleChat.messageText.trim() === ''}
+                disabled={!chat.canWrite || text.trim() === ''}
             />
         </div>
     );

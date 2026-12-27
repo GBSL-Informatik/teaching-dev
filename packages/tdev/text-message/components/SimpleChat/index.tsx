@@ -1,10 +1,13 @@
-import { useGlobalFirstMainDocument } from '@tdev-hooks/useGlobalFirstMainDocument';
-import { ModelMeta } from '@tdev/text-message/models/SimpleChat/ModelMeta';
+import { Access } from '@tdev-api/document';
+import PermissionsPanel from '@tdev-components/PermissionsPanel';
+import { useDocumentRoot } from '@tdev-hooks/useDocumentRoot';
+import { useStore } from '@tdev-hooks/useStore';
+import Chat from '@tdev/text-message/models/Chat';
+import { ModelMeta } from '@tdev/text-message/models/TextMessage/ModelMeta';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import React from 'react';
-import CreateSimpleChat from './CreateSimpleChat';
-import { default as SimpleChatComponent } from './SimpleChat';
+import ChatView from '../Chat';
 import styles from './styles.module.scss';
 
 interface Props {
@@ -13,18 +16,24 @@ interface Props {
     maxHeight?: string;
 }
 
-const SimpleChat = observer((props: Props): React.ReactNode => {
-    const { id, name } = props;
-    const meta = React.useMemo(() => new ModelMeta({ name }), [id, name]);
-    const simpleChat = useGlobalFirstMainDocument(id, meta, false);
-    if (!simpleChat || simpleChat.isDummy) {
-        return <CreateSimpleChat id={id} name={name} />;
-    }
+const META = new ModelMeta({});
+/** Everyone reads all messages of a chat in a page, and writes their own. */
+const ACCESS = { sharedAccess: Access.RO_DocumentRoot };
 
-    return (
-        <div className={clsx(styles.simpleChatContainer)}>
-            <SimpleChatComponent documentContainer={simpleChat} maxHeight={props.maxHeight} />
-        </div>
+/** A chat in a page. For chats that teachers create and delete at runtime, use the activity `simple_chat`. */
+const SimpleChat = observer((props: Props) => {
+    const { id, name, maxHeight } = props;
+    const documentStore = useStore('documentStore');
+    useDocumentRoot(id, META, false, ACCESS);
+    const chat = React.useMemo(() => new Chat(id, documentStore), [id, documentStore]);
+
+    const header = (
+        <h3 className={clsx(styles.name)}>
+            {name}
+            <PermissionsPanel documentRootId={id} />
+        </h3>
     );
+    return <ChatView chat={chat} maxHeight={maxHeight} header={header} />;
 });
+
 export default SimpleChat;

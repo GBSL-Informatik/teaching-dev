@@ -224,10 +224,10 @@ Beim `TypeDataMapping` wird der Typ des `data`-Attributs eines `Document`s defin
 Damit ein neues Dokument initialisiert werden kann, muss der Dokumenttyp mit einer Initialisierungsfunktion, einer sog. `Factory`, registriert werden.
 
 ```ts title="packages/tdev/text-message/register.ts"
+import { Access } from '@tdev-api/document';
 import { rootStore } from '@tdev-stores/rootStore';
-import SimpleChat from './components/SimpleChat/SimpleChat';
-import { createModel as createSimpleChat } from './models/SimpleChat';
-import { ModelMeta } from './models/SimpleChat/ModelMeta';
+import ChatActivity from './components/ChatActivity';
+import ChatActivityModel from './models/ChatActivity';
 import { createModel as createTextMessage } from './models/TextMessage';
 
 // Registrierung der Dokumenttypen
@@ -238,15 +238,15 @@ const register = () => {
         // optional: neue Nachrichten anderer Personen sofort anzeigen
         createOnNewRecord: true
     });
-    // optional: der Chat als Container-Typ, damit er als dynamischer Raum erstellt werden kann
-    rootStore.documentStore.registerDocumentType({
+    // optional: der Chat als Aktivität, die Lehrpersonen im Unterricht erstellen
+    rootStore.activityStore.registerActivityType({
         type: 'simple_chat',
-        factory: createSimpleChat,
-        defaultMeta: new ModelMeta({ name: 'Simple Chat' }),
-        createOnNewRecord: true
+        name: 'Chats',
+        description: 'Ein simpler Chat zum Senden und Empfangen von Textnachrichten.',
+        sharedAccess: Access.RO_DocumentRoot,
+        model: ChatActivityModel,
+        component: ChatActivity
     });
-    // die Komponente, die einen solchen Chat-Raum anzeigt
-    rootStore.componentStore.registerContainerComponent('simple_chat', SimpleChat);
 };
 
 // zentral: Registrierung direkt beim Import der Datei aufrufen
@@ -263,7 +263,7 @@ Diese `register`-Funktion muss in der `siteConfig.ts` als `apiDocumentProviders`
 : Funktion, die aus den Daten der API das Modell dieses Typs erzeugt.
 `defaultMeta`
 : Meta-Daten, die gelten, wenn ein Dokument ohne seine Komponente geladen wird. Normalerweise liefert die Komponente auf der Seite die Meta-Daten, in der Admin-Ansicht fehlt sie aber.
-: Pflicht für Editor- und Container-Typen. Container-Typen brauchen ein `ContainerMeta`, mit dem auch neue dynamische Räume erstellt werden.
+: Pflicht für Editor- und Container-Typen.
 `fileExtensions`
 : Macht den Typ als Datei im Dateisystem verfügbar. Jeder Eintrag beschreibt eine Dateiart: Endung, Name, Icon, Farbe und den Inhalt einer neuen Datei.
 : Beim Erstellen einer Datei stehen alle Einträge ohne `hide: true` zur Auswahl, sortiert nach `priority` (kleinere Zahl weiter vorne). Das Icon und die Farbe erscheinen auch bei der Datei selbst.
@@ -304,7 +304,7 @@ rootStore.documentStore.registerDocumentType(
 );
 ```
 
-Gleich verhalten sich die anderen Registrierungen: `socketStore.registerRecordHandler`, `viewStore.registerStore` sowie `registerContainerComponent`, `registerEditorComponent` und `registerDocumentView` im `componentStore`. Bei ihnen ist `{ override: true }` das dritte Argument.
+Gleich verhalten sich die anderen Registrierungen. Bei `activityStore.registerActivityType` ist `{ override: true }` wie hier das zweite Argument, bei `socketStore.registerRecordHandler`, `viewStore.registerStore` sowie `registerContainerComponent`, `registerEditorComponent` und `registerDocumentView` im `componentStore` das dritte.
 
 #### Offline-Routen <Badge type="info">Optional</Badge>
 
