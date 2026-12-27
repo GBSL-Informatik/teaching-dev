@@ -16,7 +16,7 @@ Textnachrichten ermöglichen einen einfachen Chat: in einer Seite, oder als Akti
 ## Chat in einer Seite
 
 <CodeShowcase imports={[`import SimpleChat from '@tdev/text-message/components/SimpleChat';`]}>
-    <SimpleChat id="271bb4b0-bcf5-4b01-9f4b-3d5732106886" name="Allgemeiner Chat" maxHeight='300px' />
+    <SimpleChat id="0d180816-0360-474e-97c0-a093cba8bd14" name="Allgemeiner Chat" maxHeight='300px' />
 </CodeShowcase>
 
 `id`
@@ -25,6 +25,8 @@ Textnachrichten ermöglichen einen einfachen Chat: in einer Seite, oder als Akti
 : Der angezeigte Name.
 `maxHeight`
 : Maximale Höhe der Nachrichten, danach wird gescrollt. Standard: `70vh`.
+
+Der `sharedAccess` gilt nur für neue Chats: Bestehende Chats behalten ihre Berechtigungen. Sieht dort jede Person nur ihre eigenen Nachrichten, setzt eine Lehrperson den `sharedAccess` über das Schloss auf __RO__.
 
 Nachrichten können nur ihre Autor:innen löschen. Ein Chat, den Lehrpersonen leeren oder löschen können, ist eine Aktivität.
 
