@@ -43,6 +43,7 @@ export const registerActivityRoutes = (routes: RouteTable) => {
         const visible = canManage(user, activity)
             ? permissions
             : permissions.filter((permission) => !NoneAccess.has(permission.access));
+        // offline, every root is RW for the user, as in the documentRoots routes
         const { documents, ...documentRoot } = ownedDocumentRoot(activity.id);
         const data: Permissions = {
             ...documentRoot,

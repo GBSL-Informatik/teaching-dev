@@ -323,7 +323,7 @@ class PermissionStore extends iStore<`update-${string}`> {
         });
     }
 
-    /** Adds the access and the permissions of a document root, as the api answers them. */
+    /** Sets the access and the permissions of a document root, as the api answers them. */
     @action
     addLoadedPermissions(p: Permissions) {
         const docRoot = new DocumentRoot(
@@ -339,12 +339,16 @@ class PermissionStore extends iStore<`update-${string}`> {
         } else {
             this.root.documentRootStore.addDocumentRoot(docRoot);
         }
-        this.addLoadedPermissionsOfRoot(p);
+        this.replacePermissionsOfRoot(p);
     }
 
-    /** Adds the permissions of a document root, but not its access: e.g. when the root is loaded on its own. */
+    /**
+     * Replaces the permissions of a document root with those of the api, e.g. after a reconnect.
+     * Leaves the root's access alone, for roots loaded on their own.
+     */
     @action
-    addLoadedPermissionsOfRoot(p: Pick<Permissions, 'id' | 'userPermissions' | 'groupPermissions'>) {
+    replacePermissionsOfRoot(p: Pick<Permissions, 'id' | 'userPermissions' | 'groupPermissions'>) {
+        this.removeFromStoreByDocumentRootIds([p.id]);
         p.userPermissions.forEach((up) => {
             this.addUserPermission(new UserPermission({ ...up, documentRootId: p.id }, this));
         });

@@ -109,7 +109,7 @@ export class ActivityStore extends iStore<`list-${string}`> {
             if (!data) {
                 return;
             }
-            this.root.permissionStore.addLoadedPermissionsOfRoot(data);
+            this.root.permissionStore.replacePermissionsOfRoot(data);
         }).catch((error) => console.warn('Error loading permissions of activity', id, error));
     }
 
@@ -175,6 +175,7 @@ export class ActivityStore extends iStore<`list-${string}`> {
         }
         this.activities.delete(id);
         this.root.documentRootStore.removeFromStore(id);
+        this.root.permissionStore.removeFromStoreByDocumentRootIds([id]);
     }
 
     @action
