@@ -84,29 +84,6 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
             expect(data).toEqual([{ ...own, canManage: false }]);
         });
 
-        it('lists the permissions of the activities the user manages, and not those of others', async () => {
-            const { api, db } = createOfflineApi(mode, TEACHER);
-            const own = await createActivity(api);
-            await api.post('/permissions/group', {
-                documentRootId: own.id,
-                groupId: 'group-1',
-                access: Access.None_StudentGroup
-            });
-            const { api: otherTeacher } = createOfflineApi(mode, { ...TEACHER, id: 'other-teacher' }, db);
-
-            const { data: managed } = await api.get<Activity[]>('/activities', {
-                params: { listId: 'list-1' }
-            });
-            const { data: notManaged } = await otherTeacher.get<Activity[]>('/activities', {
-                params: { listId: 'list-1' }
-            });
-
-            expect(managed[0].permissions?.groupPermissions).toMatchObject([
-                { groupId: 'group-1', access: Access.None_StudentGroup }
-            ]);
-            expect(notManaged[0].permissions).toBeUndefined();
-        });
-
         it('rejects a request without listId', async () => {
             const { api } = createOfflineApi(mode);
 
@@ -119,6 +96,44 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
             const { api } = createOfflineApi(mode);
 
             await expectRejection(api.get('/activities/unknown'), 404);
+        });
+    });
+
+    describe('GET /activities/permissions', () => {
+        it('answers the permissions of the list, all for managers and those other than None for others', async () => {
+            const { api, db } = createOfflineApi(mode, TEACHER);
+            const first = await createActivity(api);
+            const second = await createActivity(api);
+            await createActivity(api, { listId: 'list-2' });
+            await api.post('/permissions/group', {
+                groupId: 'group-1',
+                documentRootId: first.id,
+                access: Access.None_StudentGroup
+            });
+            await api.post('/permissions/group', {
+                groupId: 'group-2',
+                documentRootId: second.id,
+                access: Access.RO_StudentGroup
+            });
+            const { api: student } = createOfflineApi(mode, STUDENT, db);
+
+            const { data: managed } = await api.get<Permissions[]>('/activities/permissions', {
+                params: { listId: 'list-1' }
+            });
+            const { data: others } = await student.get<Permissions[]>('/activities/permissions', {
+                params: { listId: 'list-1' }
+            });
+
+            const groupsOf = (all: Permissions[]) =>
+                Object.fromEntries(all.map((p) => [p.id, p.groupPermissions.map((gp) => gp.groupId)]));
+            expect(groupsOf(managed)).toEqual({ [first.id]: ['group-1'], [second.id]: ['group-2'] });
+            expect(groupsOf(others)).toEqual({ [first.id]: [], [second.id]: ['group-2'] });
+        });
+
+        it('rejects a request without listId', async () => {
+            const { api } = createOfflineApi(mode);
+
+            await expectRejection(api.get('/activities/permissions'), 400);
         });
     });
 

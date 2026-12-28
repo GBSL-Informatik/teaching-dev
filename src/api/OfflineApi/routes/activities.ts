@@ -29,24 +29,7 @@ export const registerActivityRoutes = (routes: RouteTable) => {
         }
         const activities = await db.getAll<StoredActivity>('activities');
         const ofList = activities.filter((activity) => activity.listId === listId);
-        const data = await Promise.all(
-            ofList.map(async (activity) => {
-                const apiActivity = asApiActivity(activity, user);
-                if (!apiActivity.canManage) {
-                    return apiActivity;
-                }
-                // managers get all permissions with the list, as from GET /activities/:id/permissions
-                const permissions = await permissionsOfRoot(db, activity.id);
-                return {
-                    ...apiActivity,
-                    permissions: {
-                        userPermissions: permissions.filter(isUserPermission),
-                        groupPermissions: permissions.filter(isGroupPermission)
-                    }
-                };
-            })
-        );
-        return { data };
+        return { data: ofList.map((activity) => asApiActivity(activity, user)) };
     });
 
     routes.register('GET', '/activities/:id', async ({ db, user, params }) => {
@@ -54,20 +37,19 @@ export const registerActivityRoutes = (routes: RouteTable) => {
         return { data: asApiActivity(activity, user) };
     });
 
+    routes.register('GET', '/activities/permissions', async ({ db, user, query }) => {
+        const listId = query.get('listId');
+        if (!listId) {
+            throw new OfflineHttpError(400, 'Missing listId');
+        }
+        const activities = await db.getAll<StoredActivity>('activities');
+        const ofList = activities.filter((activity) => activity.listId === listId);
+        return { data: await Promise.all(ofList.map((activity) => permissionsOf(db, user, activity))) };
+    });
+
     routes.register('GET', '/activities/:id/permissions', async ({ db, user, params }) => {
         const activity = await findOrThrow(db, params.id);
-        const permissions = await permissionsOfRoot(db, activity.id);
-        const visible = canManage(user, activity)
-            ? permissions
-            : permissions.filter((permission) => !NoneAccess.has(permission.access));
-        // offline, every root is RW for the user, as in the documentRoots routes
-        const { documents, ...documentRoot } = ownedDocumentRoot(activity.id);
-        const data: Permissions = {
-            ...documentRoot,
-            userPermissions: visible.filter(isUserPermission),
-            groupPermissions: visible.filter(isGroupPermission)
-        };
-        return { data };
+        return { data: await permissionsOf(db, user, activity) };
     });
 
     routes.register<Partial<CreateActivity>>('POST', '/activities', async ({ db, user, data }) => {
@@ -125,6 +107,21 @@ export const registerActivityRoutes = (routes: RouteTable) => {
         await db.delete('activities', activity.id);
         return { data: asApiActivity(activity, user) };
     });
+};
+
+/** Managers get all permissions of the root, others those other than None. */
+const permissionsOf = async (db: DbAdapter, user: User, activity: StoredActivity): Promise<Permissions> => {
+    const permissions = await permissionsOfRoot(db, activity.id);
+    const visible = canManage(user, activity)
+        ? permissions
+        : permissions.filter((permission) => !NoneAccess.has(permission.access));
+    // offline, every root is RW for the user, as in the documentRoots routes
+    const { documents, ...documentRoot } = ownedDocumentRoot(activity.id);
+    return {
+        ...documentRoot,
+        userPermissions: visible.filter(isUserPermission),
+        groupPermissions: visible.filter(isGroupPermission)
+    };
 };
 
 const canManage = (user: User, activity: StoredActivity) =>

@@ -5,8 +5,10 @@ import {
     destroy as apiDestroy,
     find as apiFind,
     findPermissions as apiFindPermissions,
+    permissionsOfList as apiPermissionsOfList,
     update as apiUpdate
 } from '@tdev-api/activity';
+import { Permissions } from '@tdev-api/permission';
 import Activity from '@tdev-models/Activity';
 import { ActivityType, ActivityTypeConfig, createActivityType } from '@tdev-models/ActivityType';
 import iStore from '@tdev-stores/iStore';
@@ -73,20 +75,21 @@ export class ActivityStore extends iStore<`list-${string}`> {
                 return;
             }
             this.replaceActivitiesOfList(listId, data);
-            data.forEach((activity) => {
-                if (activity.permissions) {
-                    this.root.permissionStore.replacePermissionsOfRoot({
-                        id: activity.id,
-                        ...activity.permissions
-                    });
-                    return;
-                }
-                // until the api sends the permissions for managers and the access for members (teaching-api#85)
-                if (activity.canManage || !activity.access) {
-                    this.loadPermissions(activity.id);
-                }
-            });
+            this.loadPermissionsOfList(listId);
         }).catch((error) => console.warn('Error loading activities', listId, error));
+    }
+
+    /** The permissions for the badges of a list: who has access for managers, the own access for members. */
+    @action
+    loadPermissionsOfList(listId: string) {
+        return this.withAbortController(`list-permissions-${listId}`, async (ct) => {
+            const { data } = await apiPermissionsOfList(listId, ct.signal);
+            data?.forEach((permissions) => this.addPermissions(permissions));
+        }).catch((error) => {
+            // until the api has the endpoint (teaching-api#85), it answers 500: one request per activity instead
+            console.warn('Error loading permissions of list', listId, error);
+            this.activitiesOfList(listId).forEach((activity) => this.loadPermissions(activity.id));
+        });
     }
 
     /** Loads the activity with its content, e.g. when it is opened or after a reconnect. */
@@ -122,13 +125,18 @@ export class ActivityStore extends iStore<`list-${string}`> {
             if (!data) {
                 return;
             }
-            if (this.root.documentRootStore.find(id)) {
-                this.root.permissionStore.replacePermissionsOfRoot(data);
-                return;
-            }
-            // in a list, the root is not loaded: add it for the permissions panel, opening the activity replaces it
-            this.root.permissionStore.addLoadedPermissions(data);
+            this.addPermissions(data);
         }).catch((error) => console.warn('Error loading permissions of activity', id, error));
+    }
+
+    @action
+    private addPermissions(permissions: Permissions) {
+        if (this.root.documentRootStore.find(permissions.id)) {
+            this.root.permissionStore.replacePermissionsOfRoot(permissions);
+            return;
+        }
+        // in a list, the root is not loaded: add it for the badges and the panel, opening the activity replaces it
+        this.root.permissionStore.addLoadedPermissions(permissions);
     }
 
     @action

@@ -21,8 +21,6 @@ export interface Activity {
      * Optional until the api sends it, see teaching-api#85.
      */
     access?: Access;
-    /** In lists, for managers: the permissions of the root, as `findPermissions` answers them (teaching-api#85). */
-    permissions?: Pick<Permissions, 'userPermissions' | 'groupPermissions'>;
     createdAt: string;
     updatedAt: string;
 }
@@ -56,6 +54,11 @@ export function find(id: string, signal: AbortSignal): AxiosPromise<Activity> {
 /** Managers get all permissions, members those other than None. */
 export function findPermissions(id: string, signal: AbortSignal): AxiosPromise<Permissions> {
     return api.get(`/activities/${id}/permissions`, { signal });
+}
+
+/** The permissions of the activities of a list, with the rules of `findPermissions` (teaching-api#85). */
+export function permissionsOfList(listId: string, signal: AbortSignal): AxiosPromise<Permissions[]> {
+    return api.get('/activities/permissions', { params: { listId }, signal });
 }
 
 export function create(data: CreateActivity, signal: AbortSignal): AxiosPromise<CreatedActivity> {
