@@ -28,7 +28,8 @@ const ActivityHeader = observer((props: Props) => {
                 {activity.canManage && (
                     <Delete
                         onDelete={() => activity.destroy()}
-                        text={null}
+                        text=""
+                        title="Aktivität löschen"
                         confirmMessage={DELETE_ACTIVITY_MESSAGE}
                     />
                 )}
