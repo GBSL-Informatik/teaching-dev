@@ -151,10 +151,8 @@ const findManagedOrThrow = async (db: DbAdapter, user: User, id: string) => {
 };
 
 /** Offline, the user is the only one who can become the owner. */
+/** Offline, the user is the only teacher or admin who can own an activity. */
 const assertCanBecomeOwner = (user: User, ownerId: string) => {
-    if (user.role !== Role.ADMIN) {
-        throw new OfflineHttpError(403, 'Only admins can change the owner');
-    }
     if (ownerId !== user.id) {
         throw new OfflineHttpError(400, 'Unknown owner');
     }

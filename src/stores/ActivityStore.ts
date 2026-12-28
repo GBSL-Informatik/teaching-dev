@@ -6,7 +6,8 @@ import {
     find as apiFind,
     findPermissions as apiFindPermissions,
     permissionsOfList as apiPermissionsOfList,
-    update as apiUpdate
+    update as apiUpdate,
+    UpdateActivity
 } from '@tdev-api/activity';
 import Activity from '@tdev-models/Activity';
 import { ActivityType, ActivityTypeConfig, createActivityType } from '@tdev-models/ActivityType';
@@ -150,10 +151,21 @@ export class ActivityStore extends iStore<`list-${string}`> {
 
     @action
     rename(activity: Activity, name: string) {
+        return this.update(activity, { name });
+    }
+
+    /** Managers hand the activity over to a teacher or an admin, who gets write access (teaching-api#86). */
+    @action
+    transferOwnership(activity: Activity, ownerId: string) {
+        return this.update(activity, { ownerId });
+    }
+
+    @action
+    private update(activity: Activity, data: UpdateActivity) {
         return this.withAbortController(`save-${activity.id}`, async (ct) => {
-            const { data } = await apiUpdate(activity.id, { name }, ct.signal);
-            if (data) {
-                this.handleRecord(data);
+            const { data: updated } = await apiUpdate(activity.id, data, ct.signal);
+            if (updated) {
+                this.handleRecord(updated);
             }
         });
     }

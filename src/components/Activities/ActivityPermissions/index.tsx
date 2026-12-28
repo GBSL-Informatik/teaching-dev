@@ -12,6 +12,7 @@ import { observer } from 'mobx-react-lite';
 import React from 'react';
 import Popup from 'reactjs-popup';
 import SharedAccess from './SharedAccess';
+import TransferOwnership from './TransferOwnership';
 import styles from './styles.module.scss';
 
 interface Props {
@@ -61,6 +62,10 @@ const ActivityPermissions = observer((props: Props) => {
                 <div className={clsx('card__body', styles.body)}>
                     {documentRoot ? (
                         <DefinitionList className={clsx(styles.list)} small>
+                            <dt>Besitzer:in</dt>
+                            <dd>
+                                <TransferOwnership activity={activity} />
+                            </dd>
                             <dt>Inhalte anderer</dt>
                             <dd>
                                 <SharedAccess activity={activity} />

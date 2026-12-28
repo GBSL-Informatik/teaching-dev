@@ -225,11 +225,14 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
             expect(data).toMatchObject({ name: 'Neu', ownerId: TEACHER.id, canManage: true });
         });
 
-        it('lets only admins change the owner', async () => {
+        it('lets the owner keep the ownership, but not hand it to an unknown user', async () => {
             const { api } = createOfflineApi(mode, TEACHER);
             const activity = await createActivity(api);
 
-            await expectRejection(api.put(`/activities/${activity.id}`, { ownerId: TEACHER.id }), 403);
+            const { data } = await api.put<Activity>(`/activities/${activity.id}`, { ownerId: TEACHER.id });
+
+            expect(data).toMatchObject({ ownerId: TEACHER.id, canManage: true });
+            await expectRejection(api.put(`/activities/${activity.id}`, { ownerId: 'unknown' }), 400);
         });
 
         it('answers 404 for an unknown activity', async () => {

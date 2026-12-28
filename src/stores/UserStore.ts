@@ -40,6 +40,15 @@ export class UserStore extends iStore<`update-${string}`> {
         }
     }
 
+    /** Teachers and admins, sorted by name, e.g. to own an activity. */
+    @computed
+    get elevatedUsers() {
+        return _.sortBy(
+            this.users.filter((user) => user.hasElevatedAccess),
+            (user) => user.name
+        );
+    }
+
     /**
      * returns all users that are managed/administrated by the current user, either:
      * - when the current user is an admin, or
