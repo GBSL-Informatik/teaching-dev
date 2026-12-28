@@ -48,13 +48,13 @@ class Activity {
     }
 
     /**
-     * The own access of the current user to the content: from the loaded root, which changes live,
-     * otherwise from the api, e.g. in a list.
+     * The own access of the current user to the content: from the root, which changes live, also from the one
+     * `loadPermissions` adds in a list; otherwise from the api.
      */
     @computed
     get access(): Access | undefined {
         const root = this.documentRoot;
-        if (root && !root.isDummy) {
+        if (root) {
             return asDocumentRootAccess(root.permission);
         }
         return this._access && asDocumentRootAccess(this._access);
