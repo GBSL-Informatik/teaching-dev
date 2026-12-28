@@ -115,7 +115,9 @@ const canManage = (user: User, activity: StoredActivity) =>
 
 const asApiActivity = (activity: StoredActivity, user: User): Activity => ({
     ...activity,
-    canManage: canManage(user, activity)
+    canManage: canManage(user, activity),
+    // offline, every root is RW, see GET /activities/:id/permissions
+    access: Access.RW_DocumentRoot
 });
 
 const findOrThrow = async (db: DbAdapter, id: string) => {

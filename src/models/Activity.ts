@@ -1,6 +1,7 @@
 import { Activity as ActivityProps } from '@tdev-api/activity';
+import { Access } from '@tdev-api/document';
 import { UnknownMeta } from '@tdev-models/documents/Unknown';
-import { RWAccess } from '@tdev-models/helpers/accessPolicy';
+import { asDocumentRootAccess, RWAccess } from '@tdev-models/helpers/accessPolicy';
 import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import { action, computed, observable } from 'mobx';
 
@@ -22,6 +23,7 @@ class Activity {
     @observable accessor ownerId: string | null;
     @observable accessor updatedAt: Date;
     @observable accessor _canManage: boolean;
+    @observable accessor _access: Access | undefined;
 
     constructor(props: ActivityProps, store: ActivityStore) {
         this.store = store;
@@ -33,6 +35,7 @@ class Activity {
         this.ownerId = props.ownerId;
         this.updatedAt = new Date(props.updatedAt);
         this._canManage = props.canManage;
+        this._access = props.access;
     }
 
     @action
@@ -41,6 +44,20 @@ class Activity {
         this.ownerId = props.ownerId;
         this.updatedAt = new Date(props.updatedAt);
         this._canManage = props.canManage;
+        this._access = props.access;
+    }
+
+    /**
+     * The own access of the current user to the content: from the loaded root, which changes live,
+     * otherwise from the api, e.g. in a list.
+     */
+    @computed
+    get access(): Access | undefined {
+        const root = this.documentRoot;
+        if (root && !root.isDummy) {
+            return asDocumentRootAccess(root.permission);
+        }
+        return this._access && asDocumentRootAccess(this._access);
     }
 
     /** Whether the current user may rename and delete the activity and set its permissions, as the api decides. */

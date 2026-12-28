@@ -11,7 +11,6 @@ import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import React from 'react';
 import Popup from 'reactjs-popup';
-import MemberPermissions from './MemberPermissions';
 import SharedAccess from './SharedAccess';
 import styles from './styles.module.scss';
 
@@ -19,10 +18,7 @@ interface Props {
     activity: Activity;
 }
 
-/**
- * Who has access to an activity. Managers set the group and user permissions of its root,
- * members see who else has access (D5 of #419).
- */
+/** Managers set the group and user permissions of an activity's root. Members see their access, see ActivityAccess. */
 const ActivityPermissions = observer((props: Props) => {
     const { activity } = props;
     const { documentRoot } = activity;
@@ -32,7 +28,7 @@ const ActivityPermissions = observer((props: Props) => {
     const documentRoots = React.useMemo(() => (documentRoot ? [documentRoot] : []), [documentRoot]);
 
     const handleOpen = () => {
-        // members only receive changes of their own permissions live
+        // e.g. changes by another manager
         activityStore.loadPermissions(activity.id);
         setIsOpen(true);
     };
@@ -60,7 +56,7 @@ const ActivityPermissions = observer((props: Props) => {
         >
             <div className={clsx(styles.wrapper, 'card')}>
                 <div className={clsx('card__header', styles.header)}>
-                    <h3>{activity.canManage ? 'Berechtigungen festlegen' : 'Wer hat Zugriff?'}</h3>
+                    <h3>Berechtigungen festlegen</h3>
                 </div>
                 <div className={clsx('card__body', styles.body)}>
                     {documentRoot ? (
@@ -71,19 +67,11 @@ const ActivityPermissions = observer((props: Props) => {
                             </dd>
                             <dt>Gruppen</dt>
                             <dd>
-                                {activity.canManage ? (
-                                    <GroupAccessPanel documentRoots={documentRoots} />
-                                ) : (
-                                    <MemberPermissions documentRootId={activity.id} kind="group" />
-                                )}
+                                <GroupAccessPanel documentRoots={documentRoots} />
                             </dd>
                             <dt>Personen</dt>
                             <dd>
-                                {activity.canManage ? (
-                                    <UserAccessPanel documentRoots={documentRoots} />
-                                ) : (
-                                    <MemberPermissions documentRootId={activity.id} kind="user" />
-                                )}
+                                <UserAccessPanel documentRoots={documentRoots} />
                             </dd>
                         </DefinitionList>
                     ) : (

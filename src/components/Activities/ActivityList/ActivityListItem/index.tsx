@@ -4,6 +4,7 @@ import { Delete } from '@tdev-components/shared/Button/Delete';
 import type Activity from '@tdev-models/Activity';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
+import ActivityAccess from '../../ActivityAccess';
 import { DELETE_ACTIVITY_MESSAGE } from '../../ActivityPage/ActivityHeader';
 import ActivityPermissions from '../../ActivityPermissions';
 import styles from './styles.module.scss';
@@ -17,7 +18,11 @@ const ActivityListItem = observer((props: Props) => {
     return (
         <div className={clsx(styles.activity)}>
             <span className={clsx(styles.name)}>{activity.name}</span>
-            <ActivityPermissions activity={activity} />
+            {activity.canManage ? (
+                <ActivityPermissions activity={activity} />
+            ) : (
+                <ActivityAccess activity={activity} />
+            )}
             <Button
                 text="Beitreten"
                 color="blue"

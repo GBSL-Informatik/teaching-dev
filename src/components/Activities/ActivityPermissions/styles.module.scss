@@ -34,19 +34,3 @@
 .hint {
     color: var(--ifm-color-content-secondary);
 }
-
-.members {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-
-    .member {
-        display: flex;
-        gap: 0.5em;
-        align-items: center;
-
-        .name {
-            flex-grow: 1;
-        }
-    }
-}

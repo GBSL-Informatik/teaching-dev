@@ -16,6 +16,11 @@ export interface Activity {
     ownerId: string | null;
     /** For the user who receives the record: the owner and admins manage an activity. */
     canManage: boolean;
+    /**
+     * For the user who receives the record: the own access to the activity's root, RO or RW.
+     * Optional until the api sends it, see teaching-api#85.
+     */
+    access?: Access;
     createdAt: string;
     updatedAt: string;
 }

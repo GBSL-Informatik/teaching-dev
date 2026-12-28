@@ -2,6 +2,7 @@ import { Delete } from '@tdev-components/shared/Button/Delete';
 import type Activity from '@tdev-models/Activity';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
+import ActivityAccess from '../../ActivityAccess';
 import ActivityPermissions from '../../ActivityPermissions';
 import RenameActivity from '../RenameActivity';
 import styles from './styles.module.scss';
@@ -19,7 +20,11 @@ const ActivityHeader = observer((props: Props) => {
             <h2 className={clsx(styles.name)}>{activity.name}</h2>
             <div className={clsx(styles.actions)}>
                 {activity.canManage && <RenameActivity activity={activity} />}
-                <ActivityPermissions activity={activity} />
+                {activity.canManage ? (
+                    <ActivityPermissions activity={activity} />
+                ) : (
+                    <ActivityAccess activity={activity} />
+                )}
                 {activity.canManage && (
                     <Delete
                         onDelete={() => activity.destroy()}

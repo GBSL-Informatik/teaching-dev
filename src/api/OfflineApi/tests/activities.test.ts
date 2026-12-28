@@ -35,7 +35,8 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
                 type: NEW_ACTIVITY.type,
                 name: NEW_ACTIVITY.name,
                 ownerId: DEFAULT_OFFLINE_USER.id,
-                canManage: true
+                canManage: true,
+                access: Access.RW_DocumentRoot
             });
             expect(data.documentRoot).toMatchObject({
                 id: data.activity.id,
