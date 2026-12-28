@@ -35,10 +35,10 @@ interface Props {
 
 /** The groups and people a manager gave access to, scrolling when they do not fit into the row. */
 const PermissionBadges = observer((props: Props) => {
-    const { groups, users } = props.activity.setPermissions;
+    const { setGroupPermissions, setUserPermissions } = props.activity;
     return (
         <div className={clsx(styles.badges)}>
-            {groups.map((permission) => (
+            {setGroupPermissions.map((permission) => (
                 <PermissionBadge
                     key={permission.id}
                     permission={permission}
@@ -46,7 +46,7 @@ const PermissionBadges = observer((props: Props) => {
                     icon={mdiAccountSupervisorCircle}
                 />
             ))}
-            {users.map((permission) => (
+            {setUserPermissions.map((permission) => (
                 <PermissionBadge
                     key={permission.id}
                     permission={permission}

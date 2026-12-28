@@ -1,7 +1,6 @@
 import { Access } from '@tdev-api/document';
 import AccessBadge from '@tdev-components/PermissionsPanel/AccessBadge';
 import type Activity from '@tdev-models/Activity';
-import { asDocumentRootAccess } from '@tdev-models/helpers/accessPolicy';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import styles from './styles.module.scss';
@@ -18,21 +17,16 @@ interface Props {
 
 /** What members may do with the content of others: set by the activity type (R8 of #419), not per activity. */
 const SharedAccess = observer((props: Props) => {
-    const { activity } = props;
-    const sharedAccess = asDocumentRootAccess(
-        activity.documentRoot?.sharedAccess ?? Access.None_DocumentRoot
-    );
+    const { activityType } = props.activity;
+    if (!activityType) {
+        return null;
+    }
     return (
         <div className={clsx(styles.sharedAccess)}>
-            <AccessBadge access={sharedAccess} />
+            <AccessBadge access={activityType.sharedAccess} />
             <span>
-                {SHARED_ACCESS_TEXT[sharedAccess]}
-                {activity.activityType && (
-                    <small className={clsx(styles.hint)}>
-                        {' '}
-                        Festgelegt durch «{activity.activityType.name}».
-                    </small>
-                )}
+                {SHARED_ACCESS_TEXT[activityType.sharedAccess]}
+                <small className={clsx(styles.hint)}> Festgelegt durch «{activityType.name}».</small>
             </span>
         </div>
     );

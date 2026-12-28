@@ -8,7 +8,6 @@ import {
     permissionsOfList as apiPermissionsOfList,
     update as apiUpdate
 } from '@tdev-api/activity';
-import { Permissions } from '@tdev-api/permission';
 import Activity from '@tdev-models/Activity';
 import { ActivityType, ActivityTypeConfig, createActivityType } from '@tdev-models/ActivityType';
 import iStore from '@tdev-stores/iStore';
@@ -75,21 +74,22 @@ export class ActivityStore extends iStore<`list-${string}`> {
                 return;
             }
             this.replaceActivitiesOfList(listId, data);
-            this.loadPermissionsOfList(listId);
+            // members see only their own access, which the activity record carries
+            if (this.activitiesOfList(listId).some((activity) => activity.canManage)) {
+                this.loadPermissionsOfList(listId);
+            }
         }).catch((error) => console.warn('Error loading activities', listId, error));
     }
 
-    /** The permissions for the badges of a list: who has access for managers, the own access for members. */
+    /** For the permission badges of managers, one request for the whole list. */
     @action
     loadPermissionsOfList(listId: string) {
         return this.withAbortController(`list-permissions-${listId}`, async (ct) => {
             const { data } = await apiPermissionsOfList(listId, ct.signal);
-            data?.forEach((permissions) => this.addPermissions(permissions));
-        }).catch((error) => {
-            // until the api has the endpoint (teaching-api#85), it answers 500: one request per activity instead
-            console.warn('Error loading permissions of list', listId, error);
-            this.activitiesOfList(listId).forEach((activity) => this.loadPermissions(activity.id));
-        });
+            if (data) {
+                this.root.permissionStore.replacePermissionsOfRoots(data);
+            }
+        }).catch((error) => console.warn('Error loading permissions of list', listId, error));
     }
 
     /** Loads the activity with its content, e.g. when it is opened or after a reconnect. */
@@ -100,8 +100,12 @@ export class ActivityStore extends iStore<`list-${string}`> {
             if (!data) {
                 return;
             }
-            this.handleRecord(data).loadContent();
-            this.loadPermissions(id);
+            const activity = this.handleRecord(data);
+            // the content batch brings the own permissions; managers need all of them for the panel
+            activity.loadContent();
+            if (activity.canManage) {
+                this.loadPermissions(id);
+            }
         }).catch(
             action((error) => {
                 if (isNotFound(error)) {
@@ -117,26 +121,15 @@ export class ActivityStore extends iStore<`list-${string}`> {
         );
     }
 
-    /** Who has access to the activity: all permissions for managers, those other than None for members. */
+    /** All permissions of the activity's root, for its managers. */
     @action
     loadPermissions(id: string) {
         return this.withAbortController(`load-permissions-${id}`, async (ct) => {
             const { data } = await apiFindPermissions(id, ct.signal);
-            if (!data) {
-                return;
+            if (data) {
+                this.root.permissionStore.replacePermissionsOfRoots([data]);
             }
-            this.addPermissions(data);
         }).catch((error) => console.warn('Error loading permissions of activity', id, error));
-    }
-
-    @action
-    private addPermissions(permissions: Permissions) {
-        if (this.root.documentRootStore.find(permissions.id)) {
-            this.root.permissionStore.replacePermissionsOfRoot(permissions);
-            return;
-        }
-        // in a list, the root is not loaded: add it for the badges and the panel, opening the activity replaces it
-        this.root.permissionStore.addLoadedPermissions(permissions);
     }
 
     @action

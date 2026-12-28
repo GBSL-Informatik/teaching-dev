@@ -1,11 +1,15 @@
 import { Activity as ActivityProps } from '@tdev-api/activity';
 import { Access } from '@tdev-api/document';
 import { UnknownMeta } from '@tdev-models/documents/Unknown';
-import { asDocumentRootAccess, RWAccess } from '@tdev-models/helpers/accessPolicy';
+import { RWAccess } from '@tdev-models/helpers/accessPolicy';
 import type { ActivityStore } from '@tdev-stores/ActivityStore';
-import { action, computed, observable } from 'mobx';
+import { action, compareShallow, computed, observable } from 'mobx';
 
-/** The meta until a content component loads the root again with the meta of its document type, if it needs one. */
+/**
+ * The meta until a content component loads the root again with the meta of its document type, if it needs one.
+ * Such roots are `isUnknown`, which `PermissionStore.addLoadedPermissions` and `cleanupUnknownDocumentRoots` treat
+ * as not loaded: activity roots therefore do not go through them, see `replacePermissionsOfRoots`.
+ */
 const ROOT_META = new UnknownMeta();
 
 /**
@@ -23,7 +27,8 @@ class Activity {
     @observable accessor ownerId: string | null;
     @observable accessor updatedAt: Date;
     @observable accessor _canManage: boolean;
-    @observable accessor _access: Access | undefined;
+    /** The own access of the current user to the content, RO or RW, as the api decides. */
+    @observable accessor access: Access;
 
     constructor(props: ActivityProps, store: ActivityStore) {
         this.store = store;
@@ -35,7 +40,7 @@ class Activity {
         this.ownerId = props.ownerId;
         this.updatedAt = new Date(props.updatedAt);
         this._canManage = props.canManage;
-        this._access = props.access;
+        this.access = props.access;
     }
 
     @action
@@ -44,20 +49,7 @@ class Activity {
         this.ownerId = props.ownerId;
         this.updatedAt = new Date(props.updatedAt);
         this._canManage = props.canManage;
-        this._access = props.access;
-    }
-
-    /**
-     * The own access of the current user to the content: from the root, which changes live, also from the one
-     * `loadPermissions` adds in a list; otherwise from the api.
-     */
-    @computed
-    get access(): Access | undefined {
-        const root = this.documentRoot;
-        if (root) {
-            return asDocumentRootAccess(root.permission);
-        }
-        return this._access && asDocumentRootAccess(this._access);
+        this.access = props.access;
     }
 
     /** Whether the current user may rename and delete the activity and set its permissions, as the api decides. */
@@ -75,16 +67,18 @@ class Activity {
         return RWAccess.has(this.documentRoot?.sharedPermission) && !this.store.root.userStore.isUserSwitched;
     }
 
-    /** The group and user permissions set by managers: without the owner's own, which the api adds on creation. */
-    @computed
-    get setPermissions() {
-        const permissionStore = this.store.root.permissionStore;
-        return {
-            groups: permissionStore.groupPermissionsByDocumentRoot(this.id),
-            users: permissionStore
-                .userPermissionsByDocumentRoot(this.id)
-                .filter((permission) => permission.userId !== this.ownerId)
-        };
+    /** The group permissions set by managers. Shallow equal, so a list row re-renders only for its own changes. */
+    @computed({ equals: compareShallow })
+    get setGroupPermissions() {
+        return this.store.root.permissionStore.groupPermissionsByDocumentRoot(this.id);
+    }
+
+    /** The user permissions set by managers: without the owner's own, which the api adds on creation. */
+    @computed({ equals: compareShallow })
+    get setUserPermissions() {
+        return this.store.root.permissionStore
+            .userPermissionsByDocumentRoot(this.id)
+            .filter((permission) => permission.userId !== this.ownerId);
     }
 
     @computed

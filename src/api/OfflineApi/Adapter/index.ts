@@ -26,8 +26,8 @@ export interface DBSchema {
     };
     activities: {
         key: string;
-        /** `canManage` depends on the user, it is added in the response. */
-        value: Omit<Activity, 'canManage'>;
+        /** `canManage` and `access` depend on the user, they are added in the response. */
+        value: Omit<Activity, 'canManage' | 'access'>;
     };
 }
 
