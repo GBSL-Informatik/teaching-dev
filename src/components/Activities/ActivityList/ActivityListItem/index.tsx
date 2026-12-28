@@ -5,6 +5,7 @@ import type Activity from '@tdev-models/Activity';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import { DELETE_ACTIVITY_MESSAGE } from '../../ActivityPage/ActivityHeader';
+import ActivityPermissions from '../../ActivityPermissions';
 import styles from './styles.module.scss';
 
 interface Props {
@@ -16,6 +17,7 @@ const ActivityListItem = observer((props: Props) => {
     return (
         <div className={clsx(styles.activity)}>
             <span className={clsx(styles.name)}>{activity.name}</span>
+            <ActivityPermissions activity={activity} />
             <Button
                 text="Beitreten"
                 color="blue"

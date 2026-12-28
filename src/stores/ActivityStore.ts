@@ -109,7 +109,12 @@ export class ActivityStore extends iStore<`list-${string}`> {
             if (!data) {
                 return;
             }
-            this.root.permissionStore.replacePermissionsOfRoot(data);
+            if (this.root.documentRootStore.find(id)) {
+                this.root.permissionStore.replacePermissionsOfRoot(data);
+                return;
+            }
+            // in a list, the root is not loaded: add it for the permissions panel, opening the activity replaces it
+            this.root.permissionStore.addLoadedPermissions(data);
         }).catch((error) => console.warn('Error loading permissions of activity', id, error));
     }
 

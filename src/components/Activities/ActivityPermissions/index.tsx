@@ -1,5 +1,6 @@
 import { mdiShieldLockOutline } from '@mdi/js';
 import DefinitionList from '@tdev-components/DefinitionList';
+import Loader from '@tdev-components/Loader';
 import { default as GroupAccessPanel } from '@tdev-components/PermissionsPanel/GroupPermission/AccessPanel';
 import { default as UserAccessPanel } from '@tdev-components/PermissionsPanel/UserPermission/AccessPanel';
 import Button from '@tdev-components/shared/Button';
@@ -29,9 +30,6 @@ const ActivityPermissions = observer((props: Props) => {
     const [isOpen, setIsOpen] = React.useState(false);
     const isMobileView = useIsMobileView(470);
     const documentRoots = React.useMemo(() => (documentRoot ? [documentRoot] : []), [documentRoot]);
-    if (!documentRoot) {
-        return null;
-    }
 
     const handleOpen = () => {
         // members only receive changes of their own permissions live
@@ -65,28 +63,32 @@ const ActivityPermissions = observer((props: Props) => {
                     <h3>{activity.canManage ? 'Berechtigungen festlegen' : 'Wer hat Zugriff?'}</h3>
                 </div>
                 <div className={clsx('card__body', styles.body)}>
-                    <DefinitionList className={clsx(styles.list)} small>
-                        <dt>Inhalte anderer</dt>
-                        <dd>
-                            <SharedAccess activity={activity} />
-                        </dd>
-                        <dt>Gruppen</dt>
-                        <dd>
-                            {activity.canManage ? (
-                                <GroupAccessPanel documentRoots={documentRoots} />
-                            ) : (
-                                <MemberPermissions documentRootId={activity.id} kind="group" />
-                            )}
-                        </dd>
-                        <dt>Personen</dt>
-                        <dd>
-                            {activity.canManage ? (
-                                <UserAccessPanel documentRoots={documentRoots} />
-                            ) : (
-                                <MemberPermissions documentRootId={activity.id} kind="user" />
-                            )}
-                        </dd>
-                    </DefinitionList>
+                    {documentRoot ? (
+                        <DefinitionList className={clsx(styles.list)} small>
+                            <dt>Inhalte anderer</dt>
+                            <dd>
+                                <SharedAccess activity={activity} />
+                            </dd>
+                            <dt>Gruppen</dt>
+                            <dd>
+                                {activity.canManage ? (
+                                    <GroupAccessPanel documentRoots={documentRoots} />
+                                ) : (
+                                    <MemberPermissions documentRootId={activity.id} kind="group" />
+                                )}
+                            </dd>
+                            <dt>Personen</dt>
+                            <dd>
+                                {activity.canManage ? (
+                                    <UserAccessPanel documentRoots={documentRoots} />
+                                ) : (
+                                    <MemberPermissions documentRootId={activity.id} kind="user" />
+                                )}
+                            </dd>
+                        </DefinitionList>
+                    ) : (
+                        <Loader />
+                    )}
                 </div>
             </div>
         </Popup>

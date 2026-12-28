@@ -33,9 +33,11 @@ class Chat {
         return !!this.documentRoot?.hasReadAccess;
     }
 
+    /** Not before the root is loaded: messages cannot be created on a dummy root, e.g. the one of a permissions panel. */
     @computed
     get canWrite() {
-        return !!this.documentRoot?.hasRWAccess;
+        const root = this.documentRoot;
+        return !!root && !root.isDummy && root.hasRWAccess;
     }
 
     /** Resolves to whether the message was sent. */

@@ -2,7 +2,7 @@ import { Delete } from '@tdev-components/shared/Button/Delete';
 import type Activity from '@tdev-models/Activity';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
-import ActivityPermissions from '../ActivityPermissions';
+import ActivityPermissions from '../../ActivityPermissions';
 import RenameActivity from '../RenameActivity';
 import styles from './styles.module.scss';
 
