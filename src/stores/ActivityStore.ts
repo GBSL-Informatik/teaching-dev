@@ -73,9 +73,18 @@ export class ActivityStore extends iStore<`list-${string}`> {
                 return;
             }
             this.replaceActivitiesOfList(listId, data);
-            // the permissions for managers, and the own access of members until the api sends it (teaching-api#85)
-            data.filter((activity) => activity.canManage || !activity.access).forEach((activity) => {
-                this.loadPermissions(activity.id);
+            data.forEach((activity) => {
+                if (activity.permissions) {
+                    this.root.permissionStore.replacePermissionsOfRoot({
+                        id: activity.id,
+                        ...activity.permissions
+                    });
+                    return;
+                }
+                // until the api sends the permissions for managers and the access for members (teaching-api#85)
+                if (activity.canManage || !activity.access) {
+                    this.loadPermissions(activity.id);
+                }
             });
         }).catch((error) => console.warn('Error loading activities', listId, error));
     }

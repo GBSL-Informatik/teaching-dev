@@ -29,7 +29,24 @@ export const registerActivityRoutes = (routes: RouteTable) => {
         }
         const activities = await db.getAll<StoredActivity>('activities');
         const ofList = activities.filter((activity) => activity.listId === listId);
-        return { data: ofList.map((activity) => asApiActivity(activity, user)) };
+        const data = await Promise.all(
+            ofList.map(async (activity) => {
+                const apiActivity = asApiActivity(activity, user);
+                if (!apiActivity.canManage) {
+                    return apiActivity;
+                }
+                // managers get all permissions with the list, as from GET /activities/:id/permissions
+                const permissions = await permissionsOfRoot(db, activity.id);
+                return {
+                    ...apiActivity,
+                    permissions: {
+                        userPermissions: permissions.filter(isUserPermission),
+                        groupPermissions: permissions.filter(isGroupPermission)
+                    }
+                };
+            })
+        );
+        return { data };
     });
 
     routes.register('GET', '/activities/:id', async ({ db, user, params }) => {

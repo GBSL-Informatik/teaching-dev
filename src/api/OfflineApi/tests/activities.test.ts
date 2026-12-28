@@ -84,6 +84,29 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
             expect(data).toEqual([{ ...own, canManage: false }]);
         });
 
+        it('lists the permissions of the activities the user manages, and not those of others', async () => {
+            const { api, db } = createOfflineApi(mode, TEACHER);
+            const own = await createActivity(api);
+            await api.post('/permissions/group', {
+                documentRootId: own.id,
+                groupId: 'group-1',
+                access: Access.None_StudentGroup
+            });
+            const { api: otherTeacher } = createOfflineApi(mode, { ...TEACHER, id: 'other-teacher' }, db);
+
+            const { data: managed } = await api.get<Activity[]>('/activities', {
+                params: { listId: 'list-1' }
+            });
+            const { data: notManaged } = await otherTeacher.get<Activity[]>('/activities', {
+                params: { listId: 'list-1' }
+            });
+
+            expect(managed[0].permissions?.groupPermissions).toMatchObject([
+                { groupId: 'group-1', access: Access.None_StudentGroup }
+            ]);
+            expect(notManaged[0].permissions).toBeUndefined();
+        });
+
         it('rejects a request without listId', async () => {
             const { api } = createOfflineApi(mode);
 
