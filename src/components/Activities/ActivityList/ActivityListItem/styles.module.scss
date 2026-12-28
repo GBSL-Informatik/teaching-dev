@@ -4,6 +4,10 @@
     align-items: center;
 
     .name {
+        flex-shrink: 0;
+    }
+
+    .spacer {
         flex-grow: 1;
     }
 }

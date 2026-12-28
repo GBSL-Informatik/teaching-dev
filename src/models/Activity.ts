@@ -75,6 +75,18 @@ class Activity {
         return RWAccess.has(this.documentRoot?.sharedPermission) && !this.store.root.userStore.isUserSwitched;
     }
 
+    /** The group and user permissions set by managers: without the owner's own, which the api adds on creation. */
+    @computed
+    get setPermissions() {
+        const permissionStore = this.store.root.permissionStore;
+        return {
+            groups: permissionStore.groupPermissionsByDocumentRoot(this.id),
+            users: permissionStore
+                .userPermissionsByDocumentRoot(this.id)
+                .filter((permission) => permission.userId !== this.ownerId)
+        };
+    }
+
     @computed
     get activityType() {
         return this.store.activityType(this.type);

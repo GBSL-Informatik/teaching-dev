@@ -7,6 +7,7 @@ import { observer } from 'mobx-react-lite';
 import ActivityAccess from '../../ActivityAccess';
 import { DELETE_ACTIVITY_MESSAGE } from '../../ActivityPage/ActivityHeader';
 import ActivityPermissions from '../../ActivityPermissions';
+import PermissionBadges from './PermissionBadges';
 import styles from './styles.module.scss';
 
 interface Props {
@@ -18,6 +19,11 @@ const ActivityListItem = observer((props: Props) => {
     return (
         <div className={clsx(styles.activity)}>
             <span className={clsx(styles.name)}>{activity.name}</span>
+            {activity.canManage ? (
+                <PermissionBadges activity={activity} />
+            ) : (
+                <span className={clsx(styles.spacer)} />
+            )}
             {activity.canManage ? (
                 <ActivityPermissions activity={activity} />
             ) : (
