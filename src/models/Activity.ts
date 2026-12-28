@@ -115,11 +115,6 @@ class Activity {
         return this.store.transferOwnership(this, ownerId);
     }
 
-    @computed
-    get owner() {
-        return this.ownerId ? this.store.root.userStore.find(this.ownerId) : undefined;
-    }
-
     @action
     destroy() {
         return this.store.destroy(this);
