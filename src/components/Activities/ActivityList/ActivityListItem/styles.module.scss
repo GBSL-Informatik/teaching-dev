@@ -1,4 +1,6 @@
 .activity {
+    /* the text of "Beitreten" only shows when the row is wide enough */
+    container-type: inline-size;
     display: flex;
     gap: 0.5em;
     align-items: center;
@@ -9,5 +11,11 @@
 
     .spacer {
         flex-grow: 1;
+    }
+}
+
+@container (max-width: 32em) {
+    .joinText {
+        display: none;
     }
 }

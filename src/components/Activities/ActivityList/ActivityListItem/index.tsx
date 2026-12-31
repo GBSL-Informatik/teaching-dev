@@ -7,6 +7,7 @@ import { observer } from 'mobx-react-lite';
 import ActivityAccess from '../../ActivityAccess';
 import { DELETE_ACTIVITY_MESSAGE } from '../../ActivityPage/ActivityHeader';
 import ActivityPermissions from '../../ActivityPermissions';
+import RenameActivity from '../../RenameActivity';
 import PermissionBadges from './PermissionBadges';
 import styles from './styles.module.scss';
 
@@ -24,6 +25,7 @@ const ActivityListItem = observer((props: Props) => {
             ) : (
                 <span className={clsx(styles.spacer)} />
             )}
+            {activity.canManage && <RenameActivity activity={activity} />}
             {activity.canManage ? (
                 <ActivityPermissions activity={activity} />
             ) : (
@@ -31,6 +33,8 @@ const ActivityListItem = observer((props: Props) => {
             )}
             <Button
                 text="Beitreten"
+                title="Beitreten"
+                textClassName={clsx(styles.joinText)}
                 color="blue"
                 href={activity.href}
                 icon={mdiLocationEnter}

@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import ActivityAccess from '../../ActivityAccess';
 import ActivityPermissions from '../../ActivityPermissions';
-import RenameActivity from '../RenameActivity';
+import RenameActivity from '../../RenameActivity';
 import styles from './styles.module.scss';
 
 export const DELETE_ACTIVITY_MESSAGE = 'Aktivität mit allen Dokumenten aller Personen löschen?';
