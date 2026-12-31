@@ -16,9 +16,12 @@ const NewMessage = observer((props: Props) => {
     const [text, setText] = React.useState('');
 
     const handleSend = () => {
+        // cleared at once, so pressing enter again before the api answers does not send it twice
+        setText('');
         chat.send(text).then((sent) => {
-            if (sent) {
-                setText('');
+            if (!sent) {
+                // keep what was typed meanwhile
+                setText((current) => current || text);
             }
         });
     };
