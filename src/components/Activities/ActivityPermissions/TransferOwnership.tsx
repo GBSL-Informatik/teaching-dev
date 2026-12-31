@@ -26,7 +26,7 @@ const TransferOwnership = observer((props: Props) => {
         activity
             .transferOwnership(ownerId)
             .catch((error) => console.warn('Error transferring activity', activity.id, error))
-            // show the owner the api answered, also when it kept the previous one
+            // back to the actual owner when the transfer failed
             .finally(() => setOwnerId(activity.ownerId ?? ''));
     };
 
