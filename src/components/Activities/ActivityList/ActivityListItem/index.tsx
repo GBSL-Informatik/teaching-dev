@@ -1,12 +1,11 @@
 import { mdiLocationEnter } from '@mdi/js';
 import Button from '@tdev-components/shared/Button';
-import { Delete } from '@tdev-components/shared/Button/Delete';
 import type Activity from '@tdev-models/Activity';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import ActivityAccess from '../../ActivityAccess';
-import { DELETE_ACTIVITY_MESSAGE } from '../../ActivityPage/ActivityHeader';
 import ActivityPermissions from '../../ActivityPermissions';
+import DeleteActivity from '../../DeleteActivity';
 import RenameActivity from '../../RenameActivity';
 import PermissionBadges from './PermissionBadges';
 import styles from './styles.module.scss';
@@ -40,14 +39,7 @@ const ActivityListItem = observer((props: Props) => {
                 icon={mdiLocationEnter}
                 iconSide="left"
             />
-            {activity.canManage && (
-                <Delete
-                    onDelete={() => activity.destroy()}
-                    text=""
-                    title="Aktivität löschen"
-                    confirmMessage={DELETE_ACTIVITY_MESSAGE}
-                />
-            )}
+            {activity.canManage && <DeleteActivity activity={activity} />}
         </div>
     );
 });

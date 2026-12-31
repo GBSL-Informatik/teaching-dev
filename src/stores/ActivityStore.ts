@@ -29,6 +29,8 @@ export class ActivityStore extends iStore<`list-${string}`> {
     readonly root: RootStore;
     activities = observable.map<string, Activity>([], { deep: false });
     unavailable = observable.map<string, ActivityUnavailability>();
+    /** Unlike `apiStateFor`, which is reset shortly after a request, this lasts. Missing until the first answer. */
+    listStates = observable.map<string, 'loaded' | 'failed'>();
     private activityTypes = new Map<string, ActivityType>();
 
     constructor(root: RootStore) {
@@ -75,11 +77,20 @@ export class ActivityStore extends iStore<`list-${string}`> {
                 return;
             }
             this.replaceActivitiesOfList(listId, data);
+            this.listStates.set(listId, 'loaded');
             // members see only their own access, which the activity record carries
             if (this.activitiesOfList(listId).some((activity) => activity.canManage)) {
                 this.loadPermissionsOfList(listId);
             }
-        }).catch((error) => console.warn('Error loading activities', listId, error));
+        }).catch(
+            action((error) => {
+                console.warn('Error loading activities', listId, error);
+                // keep a loaded list, e.g. while the api restarts
+                if (!this.listStates.has(listId)) {
+                    this.listStates.set(listId, 'failed');
+                }
+            })
+        );
     }
 
     /** For the permission badges of managers, one request for the whole list. */
@@ -93,7 +104,7 @@ export class ActivityStore extends iStore<`list-${string}`> {
         }).catch((error) => console.warn('Error loading permissions of list', listId, error));
     }
 
-    /** Loads the activity with its content, e.g. when it is opened or after a reconnect. */
+    /** Loads the activity without its content (`Activity.loadContent`), e.g. when it is opened or after a reconnect. */
     @action
     load(id: string) {
         return this.withAbortController(`load-${id}`, async (ct) => {
@@ -102,8 +113,7 @@ export class ActivityStore extends iStore<`list-${string}`> {
                 return;
             }
             const activity = this.handleRecord(data);
-            // the content batch brings the own permissions; managers need all of them for the panel
-            activity.loadContent();
+            // members get their own permissions with the content; managers need all of them for the panel
             if (activity.canManage) {
                 this.loadPermissions(id);
             }
@@ -201,12 +211,28 @@ export class ActivityStore extends iStore<`list-${string}`> {
     @action
     private handleUnavailable(id: string, reason: ActivityUnavailability) {
         this.unavailable.set(id, reason);
+        // a late answer would bring the activity back
+        this.abortRequest(`load-${id}`);
+        this.abortRequest(`load-permissions-${id}`);
         if (!this.activities.has(id)) {
             return;
         }
         this.activities.delete(id);
+        this.removeDocuments(id);
         this.root.documentRootStore.removeFromStore(id);
         this.root.permissionStore.removeFromStoreByDocumentRootIds([id]);
+    }
+
+    /**
+     * `documentRootStore.removeFromStore` only removes the documents the user can read: when access is withdrawn,
+     * the permission is None already, and the documents of others would show up again once access is back.
+     */
+    @action
+    private removeDocuments(id: string) {
+        const { documentStore } = this.root;
+        documentStore.findByDocumentRoot(id).forEach((document) => {
+            documentStore.removeFromStore(document, true);
+        });
     }
 
     @action

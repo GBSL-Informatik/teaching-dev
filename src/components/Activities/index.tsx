@@ -6,7 +6,7 @@ import Layout from '@theme/Layout';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import ActivityPage from './ActivityPage';
-import ActivityState from './ActivityPage/ActivityState';
+import ActivityState from './ActivityState';
 import styles from './styles.module.scss';
 
 type PathParams = { activityId: string };

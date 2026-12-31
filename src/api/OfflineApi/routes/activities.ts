@@ -150,7 +150,6 @@ const findManagedOrThrow = async (db: DbAdapter, user: User, id: string) => {
     return activity;
 };
 
-/** Offline, the user is the only one who can become the owner. */
 /** Offline, the user is the only teacher or admin who can own an activity. */
 const assertCanBecomeOwner = (user: User, ownerId: string) => {
     if (ownerId !== user.id) {

@@ -7,8 +7,9 @@ import { action, compareShallow, computed, observable } from 'mobx';
 
 /**
  * The meta until a content component loads the root again with the meta of its document type, if it needs one.
- * Such roots are `isUnknown`, which `PermissionStore.addLoadedPermissions` and `cleanupUnknownDocumentRoots` treat
- * as not loaded: activity roots therefore do not go through them, see `replacePermissionsOfRoots`.
+ * Such roots are `isUnknown`, although they are loaded: `PermissionStore.addLoadedPermissions` would replace them with
+ * a dummy, see `replacePermissionsOfRoots`. Leaving the admin's `PermissionsControl` removes them from the store
+ * (`cleanupUnknownDocumentRoots`), the activity page loads them again when it opens.
  */
 const ROOT_META = new UnknownMeta();
 
@@ -89,6 +90,12 @@ class Activity {
     @computed
     get documentRoot() {
         return this.store.root.documentRootStore.find(this.id);
+    }
+
+    /** A list adds a dummy root for the permissions, see `replacePermissionsOfRoots`. */
+    @computed
+    get isContentLoaded() {
+        return !!this.documentRoot && !this.documentRoot.isDummy;
     }
 
     @computed

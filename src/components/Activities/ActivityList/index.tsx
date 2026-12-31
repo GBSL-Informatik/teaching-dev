@@ -1,9 +1,8 @@
 import { useStore } from '@tdev-hooks/useStore';
-import { ApiState } from '@tdev-stores/iStore';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
 import React from 'react';
-import ActivityState from '../ActivityPage/ActivityState';
+import ActivityState from '../ActivityState';
 import ActivityListItem from './ActivityListItem';
 import CreateActivity from './CreateActivity';
 import styles from './styles.module.scss';
@@ -24,11 +23,11 @@ const ActivityList = observer((props: Props) => {
     const activityType = activityStore.activityType(type);
     const canCreate = !!userStore.current?.hasElevatedAccess && !userStore.isUserSwitched;
 
+    // `socketId`: after a reconnect, load what was missed
     React.useEffect(() => {
-        if (!sessionStore.isLoggedIn || !socketStore.isLive) {
-            return;
+        if (sessionStore.isLoggedIn) {
+            activityStore.loadList(id);
         }
-        activityStore.loadList(id);
     }, [id, sessionStore.isLoggedIn, socketStore.socketId]);
 
     if (!activityType) {
@@ -38,12 +37,9 @@ const ActivityList = observer((props: Props) => {
         return <ActivityState state="loggedOut" />;
     }
     const activities = activityStore.activitiesOfList(id);
-    const listState = activityStore.apiStateFor(`list-${id}`);
-    if (activities.length === 0 && listState === ApiState.SYNCING) {
-        return <ActivityState state="loading" />;
-    }
-    if (activities.length === 0 && listState === ApiState.ERROR) {
-        return <ActivityState state="failed" />;
+    const listState = activityStore.listStates.get(id) ?? 'loading';
+    if (activities.length === 0 && listState !== 'loaded') {
+        return <ActivityState state={listState} />;
     }
     return (
         <div className={clsx('card', styles.activityList)}>
