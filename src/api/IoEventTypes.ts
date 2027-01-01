@@ -11,7 +11,8 @@ export enum IoEvent {
     DELETED_RECORD = 'DELETED_RECORD',
     CONNECTED_CLIENTS = 'CONNECTED_CLIENTS',
     ACTION = 'ACTION',
-    TOPIC_MESSAGE = 'TOPIC_MESSAGE'
+    LIVE_MESSAGE = 'LIVE_MESSAGE',
+    LIVE_SCREENS = 'LIVE_SCREENS'
 }
 
 export enum RecordType {
@@ -102,16 +103,17 @@ export type Notification =
     | NotificationDeletedRecord
     | NotificationChangedDocument;
 
-/**
- * Packages add their actions by augmenting this interface and react to `socketStore.actionRequest`.
- * The server only delegates an action and never checks its content.
- */
-export interface ActionMap {
-    ['nav-reload']: { type: 'nav-reload' };
-    ['nav-target']: { type: 'nav-target'; target: string };
+interface ActionNavigationReload {
+    type: 'nav-reload';
+}
+interface ActionNavigationTarget {
+    type: 'nav-target';
+    target: string;
 }
 
-export type Actions = ActionMap[keyof ActionMap];
+// actions can be extended client side - the server only delegates the action, but the
+// content of the action is never checked by the server
+export type Actions = ActionNavigationReload | ActionNavigationTarget;
 
 export interface Action<T = Actions> {
     action: T;
@@ -119,20 +121,50 @@ export interface Action<T = Actions> {
     userIds: string[];
 }
 
-export interface TopicSubscription {
-    topic: string;
-    /** The student groups whose members may publish to the subscriber. */
-    groupIds: string[];
+/**
+ * The live channel of an activity: members send to the open screens, and screens to the members.
+ * The contract with the api: https://github.com/GBSL-Informatik/teaching-api/issues/90
+ */
+export type LiveRole = 'member' | 'screen';
+
+export interface LiveParticipation {
+    activityId: string;
+    as: LiveRole;
 }
 
-export interface TopicPublication {
-    topic: string;
-    data: unknown;
+export interface LiveLimits {
+    messagesPerSecond: number;
+    maxMessageBytes: number;
 }
 
-export interface TopicMessage extends TopicPublication {
-    /** The sender, set by the server. */
+export type LiveJoinResult = { ok: true; screens: number; limits: LiveLimits } | { ok: false };
+
+export interface LivePublication<T = unknown> {
+    activityId: string;
+    to: 'screens' | 'members';
+    /** only with `to: 'members'`: reaches only these people */
+    userIds?: string[];
+    data: T;
+}
+
+export interface LiveSendResult {
+    /** false if the message was rejected: not allowed, invalid, too large or too frequent */
+    ok: boolean;
+    /** number of sockets the message was sent to */
+    receivers: number;
+}
+
+export interface LiveMessage<T = unknown> {
+    activityId: string;
+    /** the sender, set by the server */
     userId: string;
+    data: T;
+}
+
+export interface LiveScreens {
+    activityId: string;
+    /** number of open screens (sockets), including the own one */
+    count: number;
 }
 
 /**
@@ -144,9 +176,9 @@ export enum IoClientEvent {
     LEAVE_ROOM = 'LEAVE_ROOM',
     STREAM_UPDATE = 'STREAM_UPDATE',
     ACTION = 'ACTION',
-    SUBSCRIBE_TOPIC = 'SUBSCRIBE_TOPIC',
-    UNSUBSCRIBE_TOPIC = 'UNSUBSCRIBE_TOPIC',
-    PUBLISH = 'PUBLISH'
+    LIVE_JOIN = 'LIVE_JOIN',
+    LIVE_LEAVE = 'LIVE_LEAVE',
+    LIVE_SEND = 'LIVE_SEND'
 }
 
 export type ServerToClientEvents = {
@@ -156,7 +188,8 @@ export type ServerToClientEvents = {
     [IoEvent.CHANGED_DOCUMENT]: (message: ChangedDocument) => void;
     [IoEvent.CONNECTED_CLIENTS]: (message: ConnectedClients) => void;
     [IoEvent.ACTION]: (message: Action['action']) => void;
-    [IoEvent.TOPIC_MESSAGE]: (message: TopicMessage) => void;
+    [IoEvent.LIVE_MESSAGE]: (message: LiveMessage) => void;
+    [IoEvent.LIVE_SCREENS]: (screens: LiveScreens) => void;
 };
 
 export interface ClientToServerEvents {
@@ -164,10 +197,13 @@ export interface ClientToServerEvents {
     [IoClientEvent.LEAVE_ROOM]: (roomId: string, callback: (left: boolean) => void) => void;
     [IoClientEvent.ACTION]: (action: Action, callback: (ok: boolean) => void) => void;
     [IoClientEvent.STREAM_UPDATE]: (payload: StreamedDynamicDocument) => void;
-    [IoClientEvent.SUBSCRIBE_TOPIC]: (
-        subscription: TopicSubscription,
-        callback: (subscribed: boolean) => void
+    [IoClientEvent.LIVE_JOIN]: (
+        participation: LiveParticipation,
+        callback: (result: LiveJoinResult) => void
     ) => void;
-    [IoClientEvent.UNSUBSCRIBE_TOPIC]: (topic: string) => void;
-    [IoClientEvent.PUBLISH]: (publication: TopicPublication, callback: (receivers: number) => void) => void;
+    [IoClientEvent.LIVE_LEAVE]: (participation: LiveParticipation) => void;
+    [IoClientEvent.LIVE_SEND]: (
+        publication: LivePublication,
+        callback: (result: LiveSendResult) => void
+    ) => void;
 }

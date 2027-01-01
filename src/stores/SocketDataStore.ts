@@ -16,20 +16,22 @@ import {
     DeletedRecord,
     IoClientEvent,
     IoEvent,
+    LiveJoinResult,
+    LiveMessage,
+    LiveParticipation,
+    LivePublication,
+    LiveSendResult,
     NewRecord,
     ServerToClientEvents,
     StreamedDynamicDocument,
-    TopicMessage,
-    TopicPublication,
-    TopicSubscription,
     TypeRecordMap
 } from '../api/IoEventTypes';
 import { registerCoreRecordHandlers } from './assets/coreRecordHandlers';
 const { OFFLINE_API, BACKEND_URL } = customFields;
 type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 const SOCKET_ID_HEADER = 'x-metadata-sid';
-/** An event is lost without an answer when the connection breaks. */
-const ACK_TIMEOUT_MS = 5000;
+/** An api without the live channel does not answer. */
+const LIVE_ANSWER_TIMEOUT_MS = 5000;
 
 /**
  * Handles the socket events of a record type, see `assets/coreRecordHandlers.ts` for the types of the core.
@@ -38,6 +40,13 @@ export interface RecordHandler<T> {
     onNew?: (record: T) => void;
     onChanged?: (record: T) => void;
     onDeleted?: (id: string) => void;
+}
+
+/** What a page receives from the live channel of an activity. */
+export interface LiveListener {
+    onMessage: (message: LiveMessage) => void;
+    /** The number of open screens changed, including the own one. */
+    onScreens: (count: number) => void;
 }
 
 const fetchSocketAuth = async (): Promise<{ token?: string }> => {
@@ -70,7 +79,8 @@ export class SocketDataStore extends iStore<'ping'> {
     connectedClients = observable.map<string, number>();
 
     private recordHandlers = new Map<AnyRecordType, RecordHandler<any>>();
-    private topicListeners = new Map<string, (message: TopicMessage) => void>();
+    /** By activity id. */
+    private liveListeners = new Map<string, LiveListener>();
 
     constructor(root: RootStore) {
         super();
@@ -216,51 +226,50 @@ export class SocketDataStore extends iStore<'ping'> {
         });
     }
 
-    /**
-     * Receives what members of the groups publish to a topic, which teachers may do for groups they administrate.
-     * The subscription ends with the connection: subscribe again when `socketId` changes.
-     */
-    subscribeTopic(
-        subscription: TopicSubscription,
-        onMessage: (message: TopicMessage) => void
-    ): Promise<boolean> {
-        this.topicListeners.set(subscription.topic, onMessage);
-        if (!this.connectedSocket) {
-            return Promise.resolve(false);
-        }
-        return this.connectedSocket
-            .timeout(ACK_TIMEOUT_MS)
-            .emitWithAck(IoClientEvent.SUBSCRIBE_TOPIC, subscription)
-            .catch(() => false);
+    /** Receives the live channel of an activity once it is joined, until the returned function is called. */
+    listenLive(activityId: string, listener: LiveListener): () => void {
+        this.liveListeners.set(activityId, listener);
+        return () => {
+            if (this.liveListeners.get(activityId) === listener) {
+                this.liveListeners.delete(activityId);
+            }
+        };
     }
 
-    unsubscribeTopic(topic: string) {
-        this.topicListeners.delete(topic);
-        this.connectedSocket?.emit(IoClientEvent.UNSUBSCRIBE_TOPIC, topic);
-    }
-
-    /**
-     * Sends data to the subscribers of a topic without storing it.
-     * Returns the number of receivers, 0 if the user's groups may not present or the connection is lost.
-     */
-    publish(publication: TopicPublication): Promise<number> {
+    /** A role ends with the connection: join again when `socketId` changes. */
+    async joinLive(participation: LiveParticipation): Promise<LiveJoinResult> {
         if (!this.connectedSocket) {
-            return Promise.resolve(0);
+            return { ok: false };
         }
         return this.connectedSocket
-            .timeout(ACK_TIMEOUT_MS)
-            .emitWithAck(IoClientEvent.PUBLISH, publication)
-            .catch(() => 0);
+            .timeout(LIVE_ANSWER_TIMEOUT_MS)
+            .emitWithAck(IoClientEvent.LIVE_JOIN, participation)
+            .catch(() => ({ ok: false }));
+    }
+
+    leaveLive(participation: LiveParticipation) {
+        this.connectedSocket?.emit(IoClientEvent.LIVE_LEAVE, participation);
+    }
+
+    /** Sends data that is not stored. Without an answer, e.g. when the connection breaks, it counts as rejected. */
+    async sendLive(publication: LivePublication): Promise<LiveSendResult> {
+        const rejected = { ok: false, receivers: 0 };
+        if (!this.connectedSocket) {
+            return rejected;
+        }
+        return this.connectedSocket
+            .timeout(LIVE_ANSWER_TIMEOUT_MS)
+            .emitWithAck(IoClientEvent.LIVE_SEND, publication)
+            .catch(() => rejected);
     }
 
     @action
-    requestAction(roomIds: string[], userIds: string[], action: Action['action']) {
-        const socket = this.connectedSocket;
-        if (!socket || !this.root.userStore.current?.hasElevatedAccess) {
+    requestNavigation(roomIds: string[], userIds: string[], action: Action['action']) {
+        if (!this.root.userStore.current?.hasElevatedAccess) {
             return Promise.resolve(false);
         }
         return new Promise((resolve) => {
-            socket.emit(IoClientEvent.ACTION, { roomIds, userIds, action }, (ok) => {
+            this.connectedSocket?.emit(IoClientEvent.ACTION, { roomIds, userIds, action }, (ok) => {
                 resolve(ok);
             });
         });
@@ -268,7 +277,7 @@ export class SocketDataStore extends iStore<'ping'> {
 
     @action
     requestReload(roomIds: string[], userIds: string[]) {
-        return this.requestAction(roomIds || [], userIds || [], { type: 'nav-reload' });
+        return this.requestNavigation(roomIds || [], userIds || [], { type: 'nav-reload' });
     }
 
     @action
@@ -308,7 +317,12 @@ export class SocketDataStore extends iStore<'ping'> {
         socket.on(IoEvent.CHANGED_DOCUMENT, this.updateDocument.bind(this));
         socket.on(IoEvent.CHANGED_RECORD, this.updateRecord.bind(this));
         socket.on(IoEvent.DELETED_RECORD, this.deleteRecord.bind(this));
-        socket.on(IoEvent.TOPIC_MESSAGE, (message) => this.topicListeners.get(message.topic)?.(message));
+        socket.on(IoEvent.LIVE_MESSAGE, (message) => {
+            this.liveListeners.get(message.activityId)?.onMessage(message);
+        });
+        socket.on(IoEvent.LIVE_SCREENS, ({ activityId, count }) => {
+            this.liveListeners.get(activityId)?.onScreens(count);
+        });
         socket.on(IoEvent.CONNECTED_CLIENTS, this.updateConnectedClients.bind(this));
         socket.on(
             IoEvent.ACTION,
