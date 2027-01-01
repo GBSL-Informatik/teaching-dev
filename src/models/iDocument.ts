@@ -29,6 +29,8 @@ abstract class iDocument<Type extends DocumentType> {
     readonly uniqOnParent: string | null;
     /** The last data known to be on the server, see `DocumentStore.save` and `handleUpdate`. */
     @observableRef accessor _pristine: TypeDataMapping[Type];
+    /** The first data sent since the last confirmed save: on the server too, if only the answer got lost. */
+    _unconfirmed?: TypeDataMapping[Type];
 
     readonly createdAt: Date;
 

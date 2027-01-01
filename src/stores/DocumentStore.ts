@@ -306,8 +306,11 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
             return;
         }
         // as the api returns it, e.g. without the class of a Quill delta
-        const lastServerData = JSON.parse(JSON.stringify(current._pristine));
-        return isEqual(lastServerData, loaded.data) ? current.data : undefined;
+        const ownData = JSON.parse(
+            JSON.stringify([current._pristine, current._unconfirmed ?? current._pristine])
+        );
+        const isOwnData = ownData.some((data: unknown) => isEqual(data, loaded.data));
+        return isOwnData ? current.data : undefined;
     }
 
     /** Applies the result of `getUnsavedData` to the model that replaced the document, and saves it. */
@@ -362,6 +365,7 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
             }
             const onBehalfOf = model.authorId !== this.root.userStore.current?.id && hasAdminAccess;
             const sentData = { ...model.data };
+            model._unconfirmed ??= sentData;
             let signal: AbortSignal;
             return this.withAbortController(`save-${id}`, (sig) => {
                 signal = sig.signal;
@@ -372,6 +376,7 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
                         // The next save aborts a running one, which may not have reached the server.
                         if (!signal.aborted) {
                             model._pristine = sentData;
+                            model._unconfirmed = undefined;
                         }
                         if (data) {
                             if (replaceStoreModel) {
