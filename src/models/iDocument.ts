@@ -322,6 +322,7 @@ abstract class iDocument<Type extends DocumentType> {
             return Promise.resolve(false);
         }
 
+        const sentData = { ...this.data };
         return this.store.save(this).then(
             action((result) => {
                 if (this.isDisposed) {
@@ -333,9 +334,8 @@ abstract class iDocument<Type extends DocumentType> {
                 }
 
                 this.state = ApiState.SUCCESS;
-                if (this.isDirty) {
-                    this._pristine = { ...this.data };
-                }
+                // Changes made while saving are still unsaved.
+                this._pristine = sentData;
                 return true;
             })
         );

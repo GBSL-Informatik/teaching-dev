@@ -13,6 +13,7 @@ import {
     DocumentType,
     Factory,
     TaskableType,
+    TypeDataMapping,
     TypeModelMapping,
     UniquenessConstraints
 } from '@tdev-api/document';
@@ -26,7 +27,7 @@ import StudentGroup from '@tdev-models/StudentGroup';
 import iStore from '@tdev-stores/iStore';
 import { isStalledUpdate } from '@tdev/helpers/isStalledUpdate';
 import axios from 'axios';
-import { orderBy } from 'es-toolkit';
+import { isEqual, orderBy } from 'es-toolkit';
 import { action, computed, observable } from 'mobx';
 import { computedFn } from 'mobx-utils';
 import { v4 as uuidv4 } from 'uuid';
@@ -292,6 +293,28 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
         this.removeFromStore(old);
         this.documents.push(model);
         return model as TypeModelMapping[Type];
+    }
+
+    /**
+     * The data of a document with changes that could not be saved yet, e.g. while offline. `undefined` if the
+     * document also changed on the server since: then the version of the server wins.
+     * Compares the data, as `updatedAt` holds the time of this device after a change.
+     */
+    getUnsavedData(loaded: DocumentProps<DocumentType>) {
+        const current = this.find(loaded.id);
+        if (!current?.isDirty || !isEqual(current._pristine, loaded.data)) {
+            return;
+        }
+        return current.data;
+    }
+
+    /** Applies the result of `getUnsavedData` to the model that replaced the document, and saves it. */
+    @action
+    restoreUnsavedData(id: string, unsavedData: TypeDataMapping[DocumentType] | undefined) {
+        const model: iDocument<any> | undefined = this.find(id);
+        if (unsavedData && model?.canEdit) {
+            model.setData(unsavedData, Source.LOCAL);
+        }
     }
 
     @action
