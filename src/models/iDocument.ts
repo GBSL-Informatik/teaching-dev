@@ -150,6 +150,11 @@ abstract class iDocument<Type extends DocumentType> {
         return !isEqual(this._pristine, this.data);
     }
 
+    /** Also true if a change was undone while it is unclear whether the server received it. */
+    get hasUnsavedChanges(): boolean {
+        return this.isDirty || this._unconfirmed !== undefined;
+    }
+
     @computed
     get isMain() {
         return this.uniqOnRoot === 'main' && this.root?.type === this.type;
