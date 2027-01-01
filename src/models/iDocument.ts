@@ -27,6 +27,7 @@ abstract class iDocument<Type extends DocumentType> {
     readonly type: Type;
     readonly uniqOnRoot: string | null;
     readonly uniqOnParent: string | null;
+    /** The last data known to be on the server, see `DocumentStore.save` and `handleUpdate`. */
     @observableRef accessor _pristine: TypeDataMapping[Type];
 
     readonly createdAt: Date;
@@ -322,7 +323,6 @@ abstract class iDocument<Type extends DocumentType> {
             return Promise.resolve(false);
         }
 
-        const sentData = { ...this.data };
         return this.store.save(this).then(
             action((result) => {
                 if (this.isDisposed) {
@@ -334,8 +334,6 @@ abstract class iDocument<Type extends DocumentType> {
                 }
 
                 this.state = ApiState.SUCCESS;
-                // Changes made while saving are still unsaved.
-                this._pristine = sentData;
                 return true;
             })
         );

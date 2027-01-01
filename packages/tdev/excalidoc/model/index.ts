@@ -51,6 +51,9 @@ class Excalidoc extends iDocument<'excalidoc'> {
             });
             this.elements = updatedElements;
             this.files = updatedFiles;
+            if (!lib) {
+                this.image = data.image;
+            }
             this.save(false, async () => {
                 if (!lib) {
                     return;
