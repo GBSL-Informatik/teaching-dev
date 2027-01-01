@@ -109,20 +109,6 @@ export class DocumentRootStore extends iStore {
         return documentRoot;
     }
 
-    /**
-     * Gives a root loaded without its meta, e.g. the content of an activity, the meta of the component
-     * that shows it. Its documents and permissions stay, nothing is loaded again.
-     */
-    @action
-    adoptMeta<Type extends DocumentType>(documentRoot: DocumentRoot<DocumentType>, meta: TypeMeta<Type>) {
-        const props = {
-            id: documentRoot.id,
-            access: documentRoot.rootAccess,
-            sharedAccess: documentRoot.sharedAccess
-        };
-        return this.addDocumentRoot(new DocumentRoot(props, meta, this));
-    }
-
     find = computedFn(
         function <Type extends DocumentType = DocumentType>(
             this: DocumentRootStore,

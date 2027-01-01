@@ -84,7 +84,7 @@ export default class Session {
             return;
         }
         this.sharedGroupIds.add(group.id);
-        this.grantAccess(group);
+        void this.grantAccess(group);
     }
 
     /** Removes what the own programs drew, here and on the shared screens. */
@@ -130,17 +130,22 @@ export default class Session {
     }
 
     /** Only managers set permissions. An access set before, e.g. None for an exam, is kept. */
-    private grantAccess(group: StudentGroup) {
+    private async grantAccess(group: StudentGroup) {
         const { activity } = this;
         if (!activity.canManage) {
             return;
         }
+        // the permissions may still be loading after the activity was opened
+        await this.root.activityStore.loadPermissions(activity.id);
         const hasPermission = activity.setGroupPermissions.some(
             (permission) => permission.groupId === group.id
         );
-        if (!hasPermission) {
-            void this.root.permissionStore.createGroupPermission(activity.id, group, Access.RW_DocumentRoot);
+        if (hasPermission) {
+            return;
         }
+        await this.root.permissionStore
+            .createGroupPermission(activity.id, group, Access.RW_DocumentRoot)
+            .catch((error) => console.warn('Error giving access to the turtle activity', group.id, error));
     }
 
     private requestFromGroups(request: Actions) {

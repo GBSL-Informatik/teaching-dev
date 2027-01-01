@@ -1,6 +1,7 @@
 import { Activity as ActivityProps } from '@tdev-api/activity';
-import { Access } from '@tdev-api/document';
+import { Access, DocumentType } from '@tdev-api/document';
 import type Activity from '@tdev-models/Activity';
+import type { TypeMeta } from '@tdev-models/DocumentRoot';
 import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import React from 'react';
 
@@ -15,6 +16,11 @@ export interface ActivityTypeConfig<M extends Activity> {
     name: string;
     /** What members may do with the content of others. */
     sharedAccess: Access.None_DocumentRoot | Access.RO_DocumentRoot | Access.RW_DocumentRoot;
+    /**
+     * The meta of the content's root, for content with a main document, e.g. an editor:
+     * without it, `useDocumentRoot` and `useFirstMainDocument` find no main document in the activity.
+     */
+    rootMeta?: TypeMeta<DocumentType>;
     /** `Activity`, or a subclass for activity types with a model of their own. */
     model: new (props: ActivityProps, store: ActivityStore) => M;
     component: React.ComponentType<ActivityContentProps<M>>;
