@@ -1,5 +1,6 @@
 import { Access } from '@tdev-api/document';
 import AccessBadge from '@tdev-components/PermissionsPanel/AccessBadge';
+import { useStore } from '@tdev-hooks/useStore';
 import type Activity from '@tdev-models/Activity';
 import { observer } from 'mobx-react-lite';
 
@@ -15,6 +16,11 @@ interface Props {
 /** The own access of a member, RO or RW: members do not set the permissions of an activity. */
 const ActivityAccess = observer((props: Props) => {
     const { access } = props.activity;
+    const userStore = useStore('userStore');
+    // the api answers the access of the logged in user, not of the viewed one
+    if (userStore.isUserSwitched) {
+        return null;
+    }
     if (!access || !ACCESS_TITLE[access]) {
         return null;
     }
