@@ -17,18 +17,16 @@ const DOCUMENT_ROOT_ACCESS = new Set<Access>([
     Access.RW_DocumentRoot
 ]);
 
+// `validate` of uuid is stricter than the api: it also checks the version
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Offline, the user has access to every activity, as to every document root. Managing follows the api:
  * see https://github.com/GBSL-Informatik/teaching-api/issues/80
  */
 export const registerActivityRoutes = (routes: RouteTable) => {
     routes.register('GET', '/activities', async ({ db, user, query }) => {
-        const listId = query.get('listId');
-        if (!listId) {
-            throw new OfflineHttpError(400, 'Missing listId');
-        }
-        const activities = await db.getAll<StoredActivity>('activities');
-        const ofList = activities.filter((activity) => activity.listId === listId);
+        const ofList = await activitiesOfList(db, query.get('listId'));
         return { data: ofList.map((activity) => asApiActivity(activity, user)) };
     });
 
@@ -38,12 +36,7 @@ export const registerActivityRoutes = (routes: RouteTable) => {
     });
 
     routes.register('GET', '/activities/permissions', async ({ db, user, query }) => {
-        const listId = query.get('listId');
-        if (!listId) {
-            throw new OfflineHttpError(400, 'Missing listId');
-        }
-        const activities = await db.getAll<StoredActivity>('activities');
-        const ofList = activities.filter((activity) => activity.listId === listId);
+        const ofList = await activitiesOfList(db, query.get('listId'));
         return { data: await Promise.all(ofList.map((activity) => permissionsOf(db, user, activity))) };
     });
 
@@ -66,7 +59,9 @@ export const registerActivityRoutes = (routes: RouteTable) => {
         ) {
             throw new OfflineHttpError(400, 'Missing or invalid listId, type, name or sharedAccess');
         }
+        assertUuid(listId, 'listId');
         const id = data.id ?? uuidv4();
+        assertUuid(id, 'id');
         if (await db.get<StoredActivity>('activities', id)) {
             throw new OfflineHttpError(400, 'Activity already exists');
         }
@@ -113,6 +108,22 @@ export const registerActivityRoutes = (routes: RouteTable) => {
         await db.delete('activities', activity.id);
         return { data: asApiActivity(activity, user) };
     });
+};
+
+const activitiesOfList = async (db: DbAdapter, listId: string | null) => {
+    if (!listId) {
+        throw new OfflineHttpError(400, 'Missing listId');
+    }
+    assertUuid(listId, 'listId');
+    const activities = await db.getAll<StoredActivity>('activities');
+    return activities.filter((activity) => activity.listId === listId);
+};
+
+/** As the api: otherwise a list with another id works offline, but not online. */
+const assertUuid = (value: string, field: string) => {
+    if (!UUID.test(value)) {
+        throw new OfflineHttpError(400, `${field} must be a UUID`);
+    }
 };
 
 const isFilled = (value: unknown): value is string => typeof value === 'string' && !!value.trim();

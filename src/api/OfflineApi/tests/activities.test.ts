@@ -10,8 +10,11 @@ vi.mock('@tdev-api/base', () => ({ default: {} }));
 
 type Api = ReturnType<typeof createOfflineApi>['api'];
 
+const LIST_ID = '3f0c8a52-6a0e-4c55-9d0b-6f6b7f1f0a01';
+const OTHER_LIST_ID = '3f0c8a52-6a0e-4c55-9d0b-6f6b7f1f0a02';
+
 const NEW_ACTIVITY: CreateActivity = {
-    listId: 'list-1',
+    listId: LIST_ID,
     type: 'simple_chat',
     name: 'Klasse 3a',
     sharedAccess: Access.RO_DocumentRoot
@@ -53,6 +56,8 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
 
         it.each([
             ['listId', { listId: '' }],
+            ['listId that is not a UUID', { listId: 'chats' }],
+            ['id that is not a UUID', { id: 'chat-1' }],
             ['type', { type: '' }],
             ['name', { name: '' }],
             ['blank type', { type: ' ' }],
@@ -76,11 +81,11 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
         it('lists only the activities of the list, with canManage for the requesting user', async () => {
             const { api, db } = createOfflineApi(mode, TEACHER);
             const own = await createActivity(api);
-            await createActivity(api, { listId: 'list-2' });
+            await createActivity(api, { listId: OTHER_LIST_ID });
             const { api: otherTeacher } = createOfflineApi(mode, { ...TEACHER, id: 'other-teacher' }, db);
 
             const { data } = await otherTeacher.get<Activity[]>('/activities', {
-                params: { listId: 'list-1' }
+                params: { listId: LIST_ID }
             });
 
             expect(data).toEqual([{ ...own, canManage: false }]);
@@ -90,6 +95,12 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
             const { api } = createOfflineApi(mode);
 
             await expectRejection(api.get('/activities'), 400);
+        });
+
+        it('rejects a listId that is not a UUID', async () => {
+            const { api } = createOfflineApi(mode);
+
+            await expectRejection(api.get('/activities', { params: { listId: 'chats' } }), 400);
         });
     });
 
@@ -106,7 +117,7 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
             const { api, db } = createOfflineApi(mode, TEACHER);
             const first = await createActivity(api);
             const second = await createActivity(api);
-            await createActivity(api, { listId: 'list-2' });
+            await createActivity(api, { listId: OTHER_LIST_ID });
             await api.post('/permissions/group', {
                 groupId: 'group-1',
                 documentRootId: first.id,
@@ -120,10 +131,10 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
             const { api: student } = createOfflineApi(mode, STUDENT, db);
 
             const { data: managed } = await api.get<Permissions[]>('/activities/permissions', {
-                params: { listId: 'list-1' }
+                params: { listId: LIST_ID }
             });
             const { data: others } = await student.get<Permissions[]>('/activities/permissions', {
-                params: { listId: 'list-1' }
+                params: { listId: LIST_ID }
             });
 
             const groupsOf = (all: Permissions[]) =>
@@ -136,6 +147,12 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
             const { api } = createOfflineApi(mode);
 
             await expectRejection(api.get('/activities/permissions'), 400);
+        });
+
+        it('rejects a listId that is not a UUID', async () => {
+            const { api } = createOfflineApi(mode);
+
+            await expectRejection(api.get('/activities/permissions', { params: { listId: 'chats' } }), 400);
         });
     });
 
