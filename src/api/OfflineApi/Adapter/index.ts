@@ -26,7 +26,7 @@ export interface DBSchema {
     };
     activities: {
         key: string;
-        /** `canManage` and `access` depend on the user, they are added in the response. */
+        /** `canManage` and `access` are the same for every activity offline, they are added in the response. */
         value: Omit<Activity, 'canManage' | 'access'>;
     };
 }

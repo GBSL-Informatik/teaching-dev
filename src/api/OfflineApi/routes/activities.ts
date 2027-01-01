@@ -1,8 +1,7 @@
 import type { Activity, CreateActivity, CreatedActivity, UpdateActivity } from '@tdev-api/activity';
 import { Access } from '@tdev-api/document';
 import type { GroupPermission, Permissions, UserPermission } from '@tdev-api/permission';
-import { Role, type User } from '@tdev-api/user';
-import { NoneAccess } from '@tdev-models/helpers/accessPolicy';
+import { Role } from '@tdev-api/user';
 import { v4 as uuidv4 } from 'uuid';
 import type { DbAdapter, DBSchema } from '../Adapter';
 import OfflineHttpError from '../OfflineHttpError';
@@ -21,28 +20,28 @@ const DOCUMENT_ROOT_ACCESS = new Set<Access>([
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Offline, the user has access to every activity, as to every document root. Managing follows the api:
+ * Offline, there is only one user, who owns every activity. The rules for other people are not copied from the api:
  * see https://github.com/GBSL-Informatik/teaching-api/issues/80
  */
 export const registerActivityRoutes = (routes: RouteTable) => {
-    routes.register('GET', '/activities', async ({ db, user, query }) => {
+    routes.register('GET', '/activities', async ({ db, query }) => {
         const ofList = await activitiesOfList(db, query.get('listId'));
-        return { data: ofList.map((activity) => asApiActivity(activity, user)) };
+        return { data: ofList.map((activity) => asApiActivity(activity)) };
     });
 
-    routes.register('GET', '/activities/:id', async ({ db, user, params }) => {
+    routes.register('GET', '/activities/:id', async ({ db, params }) => {
         const activity = await findOrThrow(db, params.id);
-        return { data: asApiActivity(activity, user) };
+        return { data: asApiActivity(activity) };
     });
 
-    routes.register('GET', '/activities/permissions', async ({ db, user, query }) => {
+    routes.register('GET', '/activities/permissions', async ({ db, query }) => {
         const ofList = await activitiesOfList(db, query.get('listId'));
-        return { data: await Promise.all(ofList.map((activity) => permissionsOf(db, user, activity))) };
+        return { data: await Promise.all(ofList.map((activity) => permissionsOf(db, activity))) };
     });
 
-    routes.register('GET', '/activities/:id/permissions', async ({ db, user, params }) => {
+    routes.register('GET', '/activities/:id/permissions', async ({ db, params }) => {
         const activity = await findOrThrow(db, params.id);
-        return { data: await permissionsOf(db, user, activity) };
+        return { data: await permissionsOf(db, activity) };
     });
 
     routes.register<Partial<CreateActivity>>('POST', '/activities', async ({ db, user, data }) => {
@@ -77,36 +76,33 @@ export const registerActivityRoutes = (routes: RouteTable) => {
         };
         await db.put('activities', activity);
         const created: CreatedActivity = {
-            activity: asApiActivity(activity, user),
+            activity: asApiActivity(activity),
             documentRoot: { ...ownedDocumentRoot(id), access: Access.None_DocumentRoot, sharedAccess }
         };
         return { status: 201, data: created };
     });
 
-    routes.register<UpdateActivity>('PUT', '/activities/:id', async ({ db, user, params, data }) => {
-        const activity = await findManagedOrThrow(db, user, params.id);
+    // `ownerId` is ignored: there is nobody else to transfer the activity to
+    routes.register<UpdateActivity>('PUT', '/activities/:id', async ({ db, params, data }) => {
+        const activity = await findOrThrow(db, params.id);
         if (data.name !== undefined && !isFilled(data.name)) {
             throw new OfflineHttpError(400, 'Name must not be empty');
-        }
-        if (data.ownerId !== undefined) {
-            assertCanBecomeOwner(user, data.ownerId);
         }
         const updated: StoredActivity = {
             ...activity,
             name: data.name ?? activity.name,
-            ownerId: data.ownerId ?? activity.ownerId,
             updatedAt: new Date().toISOString()
         };
         await db.put('activities', updated);
-        return { data: asApiActivity(updated, user) };
+        return { data: asApiActivity(updated) };
     });
 
-    routes.register('DELETE', '/activities/:id', async ({ db, user, params }) => {
-        const activity = await findManagedOrThrow(db, user, params.id);
+    routes.register('DELETE', '/activities/:id', async ({ db, params }) => {
+        const activity = await findOrThrow(db, params.id);
         await deleteDocumentsOfRoot(db, activity.id);
         await deletePermissionsOfRoot(db, activity.id);
         await db.delete('activities', activity.id);
-        return { data: asApiActivity(activity, user) };
+        return { data: asApiActivity(activity) };
     });
 };
 
@@ -128,27 +124,20 @@ const assertUuid = (value: string, field: string) => {
 
 const isFilled = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
 
-/** Managers get all permissions of the root, others those other than None. */
-const permissionsOf = async (db: DbAdapter, user: User, activity: StoredActivity): Promise<Permissions> => {
+const permissionsOf = async (db: DbAdapter, activity: StoredActivity): Promise<Permissions> => {
     const permissions = await permissionsOfRoot(db, activity.id);
-    const visible = canManage(user, activity)
-        ? permissions
-        : permissions.filter((permission) => !NoneAccess.has(permission.access));
     // offline, every root is RW for the user, as in the documentRoots routes
     const { documents, ...documentRoot } = ownedDocumentRoot(activity.id);
     return {
         ...documentRoot,
-        userPermissions: visible.filter(isUserPermission),
-        groupPermissions: visible.filter(isGroupPermission)
+        userPermissions: permissions.filter(isUserPermission),
+        groupPermissions: permissions.filter(isGroupPermission)
     };
 };
 
-const canManage = (user: User, activity: StoredActivity) =>
-    activity.ownerId === user.id || user.role === Role.ADMIN;
-
-const asApiActivity = (activity: StoredActivity, user: User): Activity => ({
+const asApiActivity = (activity: StoredActivity): Activity => ({
     ...activity,
-    canManage: canManage(user, activity),
+    canManage: true,
     // offline, every root is RW, see GET /activities/:id/permissions
     access: Access.RW_DocumentRoot
 });
@@ -159,21 +148,6 @@ const findOrThrow = async (db: DbAdapter, id: string) => {
         throw new OfflineHttpError(404, 'Activity not found');
     }
     return activity;
-};
-
-const findManagedOrThrow = async (db: DbAdapter, user: User, id: string) => {
-    const activity = await findOrThrow(db, id);
-    if (!canManage(user, activity)) {
-        throw new OfflineHttpError(403, 'Not authorized');
-    }
-    return activity;
-};
-
-/** Offline, the user is the only teacher or admin who can own an activity. */
-const assertCanBecomeOwner = (user: User, ownerId: string) => {
-    if (ownerId !== user.id) {
-        throw new OfflineHttpError(400, 'Unknown owner');
-    }
 };
 
 const permissionsOfRoot = async (db: DbAdapter, documentRootId: string) => {

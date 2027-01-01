@@ -96,6 +96,19 @@ describe('IndexedDbAdapter status', () => {
         expect(await settledStatus(adapter)).toBe('unavailable');
     });
 
+    it('keeps the stored data and adds new stores when upgrading an older db', async () => {
+        const name = uniqueDbName();
+        const activity = { id: 'activity' };
+        (await createVersion7Db(name, [mainDocument('a')])).close();
+
+        const adapter = new IndexedDbAdapter(name);
+
+        expect(await settledStatus(adapter)).toBe('ready');
+        expect(await adapter.getAll('documents')).toEqual([expect.objectContaining({ id: 'a' })]);
+        await adapter.put('activities', activity);
+        expect(await adapter.getAll('activities')).toEqual([activity]);
+    });
+
     it('reports migrationFailed and keeps the stored data when an upgrade fails', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const name = uniqueDbName();
