@@ -5,8 +5,8 @@ import type { RootStore } from '@tdev-stores/rootStore';
 import { computed, reaction } from 'mobx';
 import type { TurtleFrame } from '../../protocol';
 import LiveChannel from '../streaming/LiveChannel';
-import type { ControlMessage } from '../streaming/messages';
-import { parseMessage } from '../streaming/parseMessage';
+import type { ControlMessage, StreamMessage } from '../streaming/messages';
+import { parseControlMessage, parseStreamMessage } from '../streaming/parseMessage';
 import StreamSender from '../streaming/StreamSender';
 import type Screen from './Screen';
 
@@ -122,8 +122,15 @@ export default class Session {
         }
     }
 
-    private readonly handleMessage = ({ userId, data }: LiveMessage) => {
-        const message = parseMessage(data);
+    private readonly handleMessage = ({ to, userId, data }: LiveMessage) => {
+        if (to === 'screens') {
+            this.handleStreamMessage(userId, parseStreamMessage(data));
+        } else {
+            this.handleControlMessage(parseControlMessage(data));
+        }
+    };
+
+    private handleStreamMessage(userId: string, message: StreamMessage | undefined) {
         switch (message?.type) {
             case 'commands':
                 if (this.channel.isScreenOpen && !this.screen.receiveRemote(userId, message)) {
@@ -133,28 +140,18 @@ export default class Session {
             case 'end':
                 this.screen.endRemoteDrawing(userId);
                 break;
+        }
+    }
+
+    private handleControlMessage(message: ControlMessage | undefined) {
+        switch (message?.type) {
             case 'resend':
-                if (this.canControl(userId)) {
-                    this.sender.resync();
-                }
+                this.sender.resync();
                 break;
             case 'remove':
-                if (this.canControl(userId)) {
-                    this.handleRemoval(message.userId);
-                }
+                this.handleRemoval(message.userId);
                 break;
         }
-    };
-
-    /**
-     * The api delivers messages of members only to open screens, but does not tell which role a message is
-     * for: without this check, a student could send a crafted control message to the screen of a teacher.
-     */
-    private canControl(userId: string): boolean {
-        if (!this.channel.isScreenOpen) {
-            return true;
-        }
-        return userId === this.activity.ownerId || !!this.root.userStore.find(userId)?.hasElevatedAccess;
     }
 
     private handleRemoval(userId?: string) {

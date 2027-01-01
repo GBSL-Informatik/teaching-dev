@@ -75,21 +75,28 @@ const hasValidType = (checks: Record<string, Check>, value: unknown): boolean =>
 
 const isCommand: Check = (value) => hasValidType(COMMAND_CHECKS, value);
 
-const MESSAGE_CHECKS: Record<(StreamMessage | ControlMessage)['type'], Check> = {
+const STREAM_CHECKS: Record<StreamMessage['type'], Check> = {
     commands: hasFields({
         runId: isString,
         index: isNumber,
         commands: (value) => Array.isArray(value) && value.every(isCommand),
         complete: isBoolean
     } satisfies Record<keyof Omit<CommandMessage, 'type'>, Check>),
-    end: hasFields({}),
+    end: hasFields({})
+};
+
+const CONTROL_CHECKS: Record<ControlMessage['type'], Check> = {
     resend: hasFields({}),
     remove: hasFields({ userId: optional(isString) })
 };
 
 /**
- * Returns undefined for data that is not a message of a turtle activity. The API relays anything, and a
+ * Returns undefined for data that is not a message to the screens. The API relays anything, and a
  * crafted command must not break the open screen or end up as markup in the exported SVG.
  */
-export const parseMessage = (data: unknown): StreamMessage | ControlMessage | undefined =>
-    hasValidType(MESSAGE_CHECKS, data) ? (data as StreamMessage | ControlMessage) : undefined;
+export const parseStreamMessage = (data: unknown): StreamMessage | undefined =>
+    hasValidType(STREAM_CHECKS, data) ? (data as StreamMessage) : undefined;
+
+/** Returns undefined for data that is not a message to the members. */
+export const parseControlMessage = (data: unknown): ControlMessage | undefined =>
+    hasValidType(CONTROL_CHECKS, data) ? (data as ControlMessage) : undefined;
