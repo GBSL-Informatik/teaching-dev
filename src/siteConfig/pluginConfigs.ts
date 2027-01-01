@@ -18,6 +18,10 @@ export const dynamicRouterPluginConfig: (siteConfig: SiteConfig) => PluginConfig
                 path: '/rooms/',
                 component: '@tdev-components/Rooms'
             },
+            {
+                path: '/activities/',
+                component: '@tdev-components/Activities'
+            },
             ...(siteConfig.dynamicRoutes || [])
         ]
     } satisfies DynamicRouteConfig

@@ -1,0 +1,42 @@
+.wrapper {
+    max-height: 85vh;
+    max-width: 95vw;
+    min-width: 20em;
+    padding: 1em;
+    overflow: auto;
+    --ifm-global-shadow-lw: var(--ifm-global-shadow-tl);
+
+    .header {
+        padding: 0;
+    }
+
+    .body {
+        position: relative;
+        padding: 0;
+
+        .list {
+            padding: 0;
+
+            dd {
+                margin-left: 0;
+                padding-left: 0;
+            }
+        }
+    }
+}
+
+.sharedAccess {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+}
+
+.owner {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+}
+
+.hint {
+    color: var(--ifm-color-content-secondary);
+}

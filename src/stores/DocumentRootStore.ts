@@ -2,7 +2,7 @@ import { DocumentType } from '@tdev-api/document';
 import {
     DocumentRoot as ApiDocumentRoot,
     Config,
-    DocumentRootUpdate,
+    DocumentRootBase,
     create as apiCreate,
     remove as apiDelete,
     findManyFor as apiFindManyFor,
@@ -348,7 +348,7 @@ export class DocumentRootStore extends iStore {
     }
 
     @action
-    handleUpdate({ id, access, sharedAccess }: DocumentRootUpdate) {
+    handleUpdate({ id, access, sharedAccess }: DocumentRootBase) {
         const model = this.find(id);
         if (model && this.root.userStore.current) {
             const old = model.permission;

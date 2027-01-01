@@ -1,4 +1,5 @@
 /// <reference types="@rspack/core/module" />
+import { ActivityStore } from '@tdev-stores/ActivityStore';
 import { AdminStore } from '@tdev-stores/AdminStore';
 import { DocumentRootStore } from '@tdev-stores/DocumentRootStore';
 import DocumentStore from '@tdev-stores/DocumentStore';
@@ -29,6 +30,7 @@ export class RootStore {
     viewStore: ViewStore;
     authStore: AuthStore;
     componentStore: ComponentStore;
+    activityStore: ActivityStore;
 
     // @observable accessor initialized = false;
     constructor() {
@@ -45,6 +47,7 @@ export class RootStore {
         this.siteStore = new SiteStore(this);
         this.authStore = new AuthStore(this);
         this.componentStore = new ComponentStore(this);
+        this.activityStore = new ActivityStore(this);
     }
 
     @action

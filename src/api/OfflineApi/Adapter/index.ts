@@ -1,3 +1,4 @@
+import type { Activity } from '@tdev-api/activity';
 import { Document, DocumentType } from '@tdev-api/document';
 import { GroupPermission, UserPermission } from '@tdev-api/permission';
 import { StudentGroup } from '@tdev-api/studentGroup';
@@ -22,6 +23,11 @@ export interface DBSchema {
     permissions: {
         key: string;
         value: UserPermission | GroupPermission;
+    };
+    activities: {
+        key: string;
+        /** `canManage` and `access` are the same for every activity offline, they are added in the response. */
+        value: Omit<Activity, 'canManage' | 'access'>;
     };
 }
 

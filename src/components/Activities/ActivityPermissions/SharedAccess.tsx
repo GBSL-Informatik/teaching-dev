@@ -1,0 +1,35 @@
+import { Access } from '@tdev-api/document';
+import AccessBadge from '@tdev-components/PermissionsPanel/AccessBadge';
+import type Activity from '@tdev-models/Activity';
+import clsx from 'clsx';
+import { observer } from 'mobx-react-lite';
+import styles from './styles.module.scss';
+
+const SHARED_ACCESS_TEXT: Partial<Record<Access, string>> = {
+    [Access.None_DocumentRoot]: 'Mitglieder sehen nur ihre eigenen Inhalte.',
+    [Access.RO_DocumentRoot]: 'Mitglieder sehen die Inhalte anderer.',
+    [Access.RW_DocumentRoot]: 'Mitglieder sehen und bearbeiten die Inhalte anderer.'
+};
+
+interface Props {
+    activity: Activity;
+}
+
+/** What members may do with the content of others: set by the activity type, not per activity. */
+const SharedAccess = observer((props: Props) => {
+    const { activityType } = props.activity;
+    if (!activityType) {
+        return null;
+    }
+    return (
+        <div className={clsx(styles.sharedAccess)}>
+            <AccessBadge access={activityType.sharedAccess} />
+            <span>
+                {SHARED_ACCESS_TEXT[activityType.sharedAccess]}
+                <small className={clsx(styles.hint)}> Festgelegt durch "{activityType.name}".</small>
+            </span>
+        </div>
+    );
+});
+
+export default SharedAccess;

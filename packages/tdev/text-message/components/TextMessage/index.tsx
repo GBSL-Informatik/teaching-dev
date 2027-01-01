@@ -1,5 +1,3 @@
-import { mdiClose } from '@mdi/js';
-import Icon from '@mdi/react';
 import type { default as TextMessageModel } from '@tdev/text-message/models/TextMessage';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
@@ -7,7 +5,6 @@ import styles from './styles.module.scss';
 
 interface Props {
     message: TextMessageModel;
-    canDelete?: boolean;
 }
 
 const TextMessage = observer((props: Props) => {
@@ -17,13 +14,6 @@ const TextMessage = observer((props: Props) => {
             className={clsx('alert', message.isAuthor ? 'alert--primary' : 'alert--info', styles.message)}
             role="alert"
         >
-            {props.canDelete && (
-                <button aria-label="Close" className="clean-btn close" type="button" onClick={() => {}}>
-                    <span aria-hidden="true">
-                        <Icon path={mdiClose} size={1} />
-                    </span>
-                </button>
-            )}
             <div className={clsx(styles.content)}>{message.text}</div>
             <small>
                 <span
