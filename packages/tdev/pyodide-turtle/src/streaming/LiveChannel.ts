@@ -1,0 +1,115 @@
+import type { LiveLimits, LiveMessage, LivePublication } from '@tdev-api/IoEventTypes';
+import type Activity from '@tdev-models/Activity';
+import type { SocketDataStore } from '@tdev-stores/SocketDataStore';
+import { action, compareStructural, computed, observable, observableRef, reaction, runInAction } from 'mobx';
+
+/**
+ * Takes part in the live channel of an activity: always as member, and as screen while it is open.
+ * Joins both again after a reconnect.
+ */
+export default class LiveChannel {
+    private readonly activityId: string;
+    private readonly socketStore: SocketDataStore;
+    /** Set by the api when joining as member, unset while disconnected. */
+    @observableRef accessor limits: LiveLimits | undefined = undefined;
+    /** Whether this page shows what others send, also while it is being joined (again). */
+    @observable accessor isScreenOpen = false;
+    @observable accessor hasScreenFailed = false;
+    /** The open screens that receive what this page sends: all but its own. */
+    @observable accessor otherScreens = 0;
+    /** Answers to earlier attempts are ignored. */
+    private latestJoin = 0;
+    private latestScreenJoin = 0;
+    private readonly disposers: (() => void)[];
+
+    constructor(activity: Activity, socketStore: SocketDataStore, onMessage: (message: LiveMessage) => void) {
+        this.activityId = activity.id;
+        this.socketStore = socketStore;
+        this.disposers = [
+            socketStore.listenLive(activity.id, { onMessage, onScreens: this.updateScreens }),
+            reaction(
+                // Losing access ends the roles, so join again when it changes. Joining twice has no effect.
+                () => ({ socketId: socketStore.socketId, access: activity.access }),
+                ({ socketId }) => (socketId ? void this.join() : this.handleDisconnect()),
+                { equals: compareStructural, fireImmediately: true }
+            )
+        ];
+    }
+
+    @computed
+    get isJoined(): boolean {
+        return !!this.limits;
+    }
+
+    @action
+    openScreen() {
+        this.isScreenOpen = true;
+        this.hasScreenFailed = false;
+        void this.joinScreen();
+    }
+
+    @action
+    closeScreen() {
+        this.latestScreenJoin += 1;
+        this.isScreenOpen = false;
+        this.socketStore.leaveLive({ activityId: this.activityId, as: 'screen' });
+    }
+
+    send(publication: Omit<LivePublication, 'activityId'>) {
+        return this.socketStore.sendLive({ ...publication, activityId: this.activityId });
+    }
+
+    dispose() {
+        this.disposers.forEach((dispose) => dispose());
+        this.latestJoin += 1;
+        if (this.isScreenOpen) {
+            this.closeScreen();
+        }
+        this.socketStore.leaveLive({ activityId: this.activityId, as: 'member' });
+    }
+
+    private async join() {
+        const attempt = ++this.latestJoin;
+        // The screen first: then the answer to the member counts it already.
+        if (this.isScreenOpen) {
+            await this.joinScreen();
+        }
+        if (attempt !== this.latestJoin) {
+            return;
+        }
+        const result = await this.socketStore.joinLive({ activityId: this.activityId, as: 'member' });
+        if (attempt !== this.latestJoin) {
+            return;
+        }
+        runInAction(() => {
+            this.limits = result.ok ? result.limits : undefined;
+            this.updateScreens(result.ok ? result.screens : 0);
+        });
+    }
+
+    private async joinScreen() {
+        const attempt = ++this.latestScreenJoin;
+        const result = await this.socketStore.joinLive({ activityId: this.activityId, as: 'screen' });
+        if (result.ok || attempt !== this.latestScreenJoin) {
+            return;
+        }
+        runInAction(() => {
+            this.isScreenOpen = false;
+            this.hasScreenFailed = true;
+        });
+    }
+
+    @action
+    private handleDisconnect() {
+        this.latestJoin += 1;
+        this.latestScreenJoin += 1;
+        this.limits = undefined;
+        this.otherScreens = 0;
+    }
+
+    /** The api counts the screen of this page too, but never sends it the messages of this page. */
+    private readonly updateScreens = action((count: number) => {
+        const ownScreens = this.isScreenOpen ? 1 : 0;
+        this.otherScreens = Math.max(0, count - ownScreens);
+    });
+}

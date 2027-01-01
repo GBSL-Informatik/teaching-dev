@@ -1,32 +1,29 @@
+import type { LiveSendResult } from '@tdev-api/IoEventTypes';
 import { action, observable } from 'mobx';
 import { v4 as uuidv4 } from 'uuid';
 import type { TurtleCommand, TurtleFrame } from '../../protocol';
-import { dropAllDrawings, dropErased, erasesDrawings } from './dropErased';
-import type { StreamMessage } from './messages';
+import Recording from '../models/Recording';
+import { dropErased, erasesDrawings } from './dropErased';
+import type LiveChannel from './LiveChannel';
+import type { CommandMessage } from './messages';
 
-/** About 30 frames per second, e.g. with tracer(0) and update(). The API must allow 40 messages a second. */
-const MIN_INTERVAL_MS = 25;
 /** Positions to a hundredth of a pixel make the messages much smaller. */
 const PRECISION = 100;
-/**
- * A message contains whole frames up to this size (approximately, in bytes), so screens draw a frame in one
- * go; a larger frame is split. The API rejects messages over 256 KiB.
- */
-const MAX_MESSAGE_SIZE = 200_000;
+/** Stays below the limits of the API: they also apply to the control messages, and to the envelope of a message. */
+const LIMIT_MARGIN = 0.8;
 /** Programs that draw much faster than the messages are sent, e.g. an endless loop with speed(0). */
 const MAX_PENDING = 50_000;
 
-export type StreamProblem = 'not-received' | 'too-fast';
+/** Why showing ended without the person ending it. */
+export type EndReason = 'removed' | 'rejected' | 'too-much';
 
-/** The commands of a TurtleFrame, rounded, and their size in a message. */
+/** The commands of a TurtleFrame, rounded, and their size in a message, in bytes. */
 interface Frame {
     commands: TurtleCommand[];
     size: number;
 }
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const isFrame = (item: Frame | 'clear' | undefined): item is Frame => typeof item === 'object';
 
 const roundNumbers = <T>(value: T): T => {
     if (typeof value === 'number') {
@@ -43,7 +40,9 @@ const roundNumbers = <T>(value: T): T => {
     return value;
 };
 
-const sizeOf = (commands: TurtleCommand[]): number => JSON.stringify(commands).length;
+const textEncoder = new TextEncoder();
+
+const sizeOf = (commands: TurtleCommand[]): number => textEncoder.encode(JSON.stringify(commands)).length;
 
 const toFrame = (commands: TurtleCommand[]): Frame => {
     const rounded = roundNumbers(commands);
@@ -51,64 +50,109 @@ const toFrame = (commands: TurtleCommand[]): Frame => {
 };
 
 /**
- * Publishes what a program draws, one message at a time. A run is sent without a gap from its start, or not
- * at all: when a message does not reach any screen, the rest of the run is dropped.
+ * Shows what the own program draws on the open screens, one message at a time. Every stream starts with the
+ * whole drawing. Without an open screen, showing pauses until `resync` starts the next stream.
  */
 export default class StreamSender {
-    private readonly publish: (message: StreamMessage) => Promise<number>;
-    private pending: (Frame | 'clear')[] = [];
+    private readonly channel: LiveChannel;
+    /** Also kept while nothing is shown, so a drawing can be shown later. */
+    readonly recording = new Recording();
+    private pending: Frame[] = [];
     /** Whether the first pending frame is the rest of a split frame. */
     private isSplitting = false;
-    private runId?: string;
+    /** The stream being sent, unset while paused. */
+    private streamId?: string;
     private nextIndex = 0;
     private isSending = false;
-    /** Number of screens that showed the last message. */
-    @observable accessor receivers = 0;
-    @observable accessor problem: StreamProblem | undefined = undefined;
+    /** Whether the person wants to show their programs, until they or a problem end it. */
+    @observable accessor isShowing = false;
+    @observable accessor endReason: EndReason | undefined = undefined;
 
-    constructor(publish: (message: StreamMessage) => Promise<number>) {
-        this.publish = publish;
+    constructor(channel: LiveChannel) {
+        this.channel = channel;
     }
 
-    /** Sends a frame of the running program, which is ignored unless its run was sent from the start. */
     @action
-    send(frame: TurtleFrame) {
-        if (frame.restart) {
-            this.stop();
-            this.runId = uuidv4();
-        }
-        if (!this.runId) {
+    show() {
+        this.isShowing = true;
+        this.endReason = undefined;
+        this.resync();
+    }
+
+    /** Also removes the drawing from the screens. */
+    @action
+    end(reason?: EndReason) {
+        if (!this.isShowing) {
             return;
+        }
+        const isStreaming = !!this.streamId;
+        this.pause();
+        this.isShowing = false;
+        this.endReason = reason;
+        if (isStreaming) {
+            void this.channel.send({ to: 'screens', data: { type: 'end' } });
+        }
+    }
+
+    /** Sends nothing more until the next `resync`. */
+    pause() {
+        this.streamId = undefined;
+        this.pending = [];
+        this.isSplitting = false;
+    }
+
+    /** Sends the whole drawing again, in a new stream that replaces the previous one. */
+    resync() {
+        if (!this.isShowing || this.channel.otherScreens === 0) {
+            return;
+        }
+        if (this.recording.isTooLarge) {
+            this.end('too-much');
+            return;
+        }
+        this.startStream();
+        const { picture } = this.recording;
+        if (picture.length > 0) {
+            this.pending.push(toFrame(picture));
+            void this.sendPending();
+        }
+    }
+
+    /** Takes a frame of the running program, and sends it if it is shown. */
+    handleFrame(frame: TurtleFrame) {
+        this.recording.add(frame);
+        if (!this.isShowing) {
+            return;
+        }
+        if (this.recording.isTooLarge) {
+            this.end('too-much');
+            return;
+        }
+        if (this.streamId) {
+            this.sendFrame(frame);
+        }
+    }
+
+    private sendFrame(frame: TurtleFrame) {
+        if (frame.restart) {
+            this.startStream();
         }
         this.enqueue(frame.commands);
         if (this.pendingCommands > MAX_PENDING) {
-            this.fail('too-fast');
+            this.end('too-much');
             return;
         }
         void this.sendPending();
     }
 
-    /** Removes the person's drawings from all screens, also those of earlier runs. */
-    clear() {
-        // Otherwise the waiting drawings would appear on the screens that were already cleared.
-        this.replaceWaiting(this.afterLastClear, dropAllDrawings);
-        this.pending.push('clear');
-        void this.sendPending();
-    }
-
-    /** Sends nothing more until the next run starts. */
-    @action
-    stop() {
-        this.runId = undefined;
+    private startStream() {
+        this.pause();
+        this.streamId = uuidv4();
         this.nextIndex = 0;
-        this.pending = [];
-        this.isSplitting = false;
-        this.receivers = 0;
-        this.problem = undefined;
     }
 
     private get pendingCommands(): number {
-        return this.pending.reduce((count, item) => count + (isFrame(item) ? item.commands.length : 0), 0);
+        return this.pending.reduce((count, frame) => count + frame.commands.length, 0);
     }
 
     /** Frames that erase drawings are merged with the waiting ones, so the screens do not fall behind. */
@@ -117,25 +161,11 @@ export default class StreamSender {
             this.pending.push(toFrame(commands));
             return;
         }
-        this.replaceWaiting(this.firstMergeable, (waiting) => dropErased(waiting.concat(commands)));
-    }
-
-    /** Replaces the frames from `start` on with one frame of the commands that `update` returns. */
-    private replaceWaiting(start: number, update: (waiting: TurtleCommand[]) => TurtleCommand[]) {
-        const waiting = this.pending.slice(start).filter(isFrame);
-        const commands = update(waiting.flatMap((frame) => frame.commands));
-        const frames = commands.length > 0 ? [toFrame(commands)] : [];
-        this.pending = [...this.pending.slice(0, start), ...frames];
-    }
-
-    /** A clear message must not move. */
-    private get afterLastClear(): number {
-        return this.pending.lastIndexOf('clear') + 1;
-    }
-
-    /** The rest of a split frame is sent as it is, or new frames could keep it from being drawn. */
-    private get firstMergeable(): number {
-        return Math.max(this.afterLastClear, this.isSplitting ? 1 : 0);
+        // The rest of a split frame is sent as it is, or new frames could keep it from being drawn.
+        const firstMergeable = this.isSplitting ? 1 : 0;
+        const waiting = this.pending.slice(firstMergeable).flatMap((frame) => frame.commands);
+        const merged = toFrame(dropErased(waiting.concat(commands)));
+        this.pending = [...this.pending.slice(0, firstMergeable), merged];
     }
 
     private async sendPending() {
@@ -143,35 +173,36 @@ export default class StreamSender {
             return;
         }
         this.isSending = true;
-        while (this.pending.length > 0) {
-            const { runId } = this;
-            const message = this.takeMessage();
+        while (this.pending.length > 0 && this.channel.limits) {
+            const { messagesPerSecond, maxMessageBytes } = this.channel.limits;
+            const message = this.takeMessage(maxMessageBytes * LIMIT_MARGIN);
             if (!message) {
-                this.fail('too-fast');
+                this.end('too-much');
                 break;
             }
-            const [receivers] = await Promise.all([this.publish(message), delay(MIN_INTERVAL_MS)]);
-            // The answer to a clear says nothing about whether the run is received.
-            if (message.type === 'commands' && runId === this.runId) {
-                this.handleReceivers(receivers);
+            const interval = 1000 / (messagesPerSecond * LIMIT_MARGIN);
+            const [result] = await Promise.all([
+                this.channel.send({ to: 'screens', data: message }),
+                delay(interval)
+            ]);
+            if (message.runId === this.streamId) {
+                this.handleResult(result);
             }
         }
         this.isSending = false;
     }
 
     /** Returns undefined if the next command is too large to be sent. */
-    private takeMessage(): StreamMessage | undefined {
-        if (this.pending[0] === 'clear') {
-            this.pending.shift();
-            return { type: 'clear' };
-        }
+    private takeMessage(maxSize: number): CommandMessage | undefined {
         let commands: TurtleCommand[] = [];
         let size = 0;
-        while (isFrame(this.pending[0])) {
+        while (this.pending.length > 0) {
             const frame = this.pending[0];
-            if (size + frame.size > MAX_MESSAGE_SIZE) {
+            if (size + frame.size > maxSize) {
                 // Only a frame that starts a message is split, so that the screens draw the others whole.
-                return commands.length > 0 ? this.commandMessage(commands, true) : this.takeFirstPart(frame);
+                return commands.length > 0
+                    ? this.commandMessage(commands, true)
+                    : this.takeFirstPart(frame, maxSize);
             }
             commands = commands.concat(frame.commands);
             size += frame.size;
@@ -182,12 +213,12 @@ export default class StreamSender {
     }
 
     /** Takes as many commands of a frame as fit into a message; undefined if the first one does not. */
-    private takeFirstPart(frame: Frame): StreamMessage | undefined {
+    private takeFirstPart(frame: Frame, maxSize: number): CommandMessage | undefined {
         let count = 0;
         let size = 0;
         for (const command of frame.commands) {
             const commandSize = sizeOf([command]);
-            if (size + commandSize > MAX_MESSAGE_SIZE) {
+            if (size + commandSize > maxSize) {
                 break;
             }
             count += 1;
@@ -201,22 +232,18 @@ export default class StreamSender {
         return this.commandMessage(frame.commands.slice(0, count), false);
     }
 
-    private commandMessage(commands: TurtleCommand[], complete: boolean): StreamMessage {
-        return { type: 'commands', runId: this.runId!, index: this.nextIndex++, commands, complete };
+    private commandMessage(commands: TurtleCommand[], complete: boolean): CommandMessage {
+        return { type: 'commands', runId: this.streamId!, index: this.nextIndex++, commands, complete };
     }
 
-    @action
-    private handleReceivers(receivers: number) {
-        if (receivers === 0) {
-            this.fail('not-received');
+    private handleResult({ ok, receivers }: LiveSendResult) {
+        if (!ok) {
+            // Sending again could be rejected again, endlessly.
+            this.end('rejected');
             return;
         }
-        this.receivers = receivers;
-    }
-
-    @action
-    private fail(problem: StreamProblem) {
-        this.stop();
-        this.problem = problem;
+        if (receivers === 0) {
+            this.pause();
+        }
     }
 }
