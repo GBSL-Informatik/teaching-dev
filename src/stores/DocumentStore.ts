@@ -79,6 +79,9 @@ export interface CreatableFileType {
 
 const DEFAULT_FILE_PRIORITY = 10;
 
+/** The data as the api returns it, e.g. without the class of a Quill delta. */
+const asApiData = (data: unknown): unknown => JSON.parse(JSON.stringify(data));
+
 class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `update-${string}`> {
     readonly root: RootStore;
     documents = observable.array<DocumentModelType>([]);
@@ -302,15 +305,12 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
      */
     getUnsavedData(loaded: DocumentProps<DocumentType>) {
         const current = this.find(loaded.id);
-        if (!current?.isDirty) {
+        if (!current?.hasUnsavedChanges) {
             return;
         }
-        // as the api returns it, e.g. without the class of a Quill delta
-        const ownData = JSON.parse(
-            JSON.stringify([current._pristine, current._unconfirmed ?? current._pristine])
-        );
-        const isOwnData = ownData.some((data: unknown) => isEqual(data, loaded.data));
-        return isOwnData ? current.data : undefined;
+        const syncedVersions = [current._pristine, current._unconfirmed].filter((data) => data !== undefined);
+        const isSyncedVersion = syncedVersions.some((data) => isEqual(asApiData(data), loaded.data));
+        return isSyncedVersion ? current.data : undefined;
     }
 
     /** Applies the result of `getUnsavedData` to the model that replaced the document, and saves it. */
@@ -352,7 +352,7 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
         if (!model.root || model.root?.isDummy || !this.root.sessionStore.isLoggedIn) {
             return Promise.resolve('error');
         }
-        if (model.isDirty) {
+        if (model.hasUnsavedChanges) {
             const { id } = model;
             const hasAdminAccess =
                 !!this.root.userStore.current?.hasElevatedAccess &&
@@ -458,6 +458,7 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
             model.setData(change.data, Source.API, updatedAt);
             // not `change.data`, which some models do not accept in every state
             model._pristine = model.data;
+            model._unconfirmed = undefined;
             setTimeout(() => {
                 model.postUpdate(change.meta);
             }, 0);
