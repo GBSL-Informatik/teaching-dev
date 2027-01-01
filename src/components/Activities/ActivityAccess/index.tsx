@@ -13,11 +13,11 @@ interface Props {
     activity: Activity;
 }
 
-/** The own access of a member, RO or RW: members do not set the permissions of an activity. */
+/** Shown to members instead of `ActivityPermissions`. */
 const ActivityAccess = observer((props: Props) => {
     const { access } = props.activity;
     const userStore = useStore('userStore');
-    // the api answers the access of the logged in user, not of the viewed one
+    // the api returns the access of the logged in user, not of the viewed one
     if (userStore.isUserSwitched) {
         return null;
     }

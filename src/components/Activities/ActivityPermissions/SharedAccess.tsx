@@ -15,7 +15,7 @@ interface Props {
     activity: Activity;
 }
 
-/** What members may do with the content of others: set by the activity type (R8 of #419), not per activity. */
+/** What members may do with the content of others: set by the activity type, not per activity. */
 const SharedAccess = observer((props: Props) => {
     const { activityType } = props.activity;
     if (!activityType) {
@@ -26,7 +26,7 @@ const SharedAccess = observer((props: Props) => {
             <AccessBadge access={activityType.sharedAccess} />
             <span>
                 {SHARED_ACCESS_TEXT[activityType.sharedAccess]}
-                <small className={clsx(styles.hint)}> Festgelegt durch «{activityType.name}».</small>
+                <small className={clsx(styles.hint)}> Festgelegt durch "{activityType.name}".</small>
             </span>
         </div>
     );

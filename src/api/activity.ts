@@ -14,9 +14,9 @@ export interface Activity {
     type: string;
     name: string;
     ownerId: string | null;
-    /** For the user who receives the record: the owner and admins manage an activity. */
+    /** Whether the requesting user manages the activity: the owner and admins do. */
     canManage: boolean;
-    /** For the user who receives the record: the own access to the activity's root: RO or RW, for managers also None. */
+    /** The requesting user's access to the activity's root: RO or RW, for managers also None. */
     access: Access;
     createdAt: string;
     updatedAt: string;
@@ -53,7 +53,7 @@ export function findPermissions(id: string, signal: AbortSignal): AxiosPromise<P
     return api.get(`/activities/${id}/permissions`, { signal });
 }
 
-/** The permissions of the activities of a list, with the rules of `findPermissions` (teaching-api#85). */
+/** Same rules as `findPermissions`, see https://github.com/GBSL-Informatik/teaching-api/issues/85 */
 export function permissionsOfList(listId: string, signal: AbortSignal): AxiosPromise<Permissions[]> {
     return api.get('/activities/permissions', { params: { listId }, signal });
 }

@@ -8,14 +8,12 @@ export interface ActivityContentProps<M extends Activity = Activity> {
     activity: M;
 }
 
-/**
- * Registered by a package with `activityStore.registerActivityType` in its `register.ts`.
- */
+/** Registered by a package with `activityStore.registerActivityType` in its `register.ts`. */
 export interface ActivityTypeConfig<M extends Activity> {
     /** Stored on the activity, e.g. 'simple_chat'. */
     type: string;
     name: string;
-    /** What members may do with the content of others, see https://github.com/GBSL-Informatik/teaching-dev/issues/419 R8 */
+    /** What members may do with the content of others. */
     sharedAccess: Access.None_DocumentRoot | Access.RO_DocumentRoot | Access.RW_DocumentRoot;
     /** `Activity`, or a subclass for activity types with a model of their own. */
     model: new (props: ActivityProps, store: ActivityStore) => M;
@@ -24,7 +22,6 @@ export interface ActivityTypeConfig<M extends Activity> {
 
 export interface ActivityType extends Omit<ActivityTypeConfig<Activity>, 'model' | 'component'> {
     createModel: (props: ActivityProps, store: ActivityStore) => Activity;
-    /** Renders the content of an activity of this type. */
     Content: React.ComponentType<ActivityContentProps>;
 }
 

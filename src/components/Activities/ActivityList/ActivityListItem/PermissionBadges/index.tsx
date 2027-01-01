@@ -33,7 +33,6 @@ interface Props {
     activity: Activity;
 }
 
-/** The groups and people a manager gave access to, scrolling when they do not fit into the row. */
 const PermissionBadges = observer((props: Props) => {
     const { setGroupPermissions, setUserPermissions } = props.activity;
     return (

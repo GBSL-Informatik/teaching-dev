@@ -48,7 +48,7 @@ const ActivityList = observer((props: Props) => {
                 {canCreate && <CreateActivity listId={id} type={type} />}
             </div>
             <div className={clsx('card__body', styles.body)}>
-                {activities.length === 0 && <span className={styles.empty}>Keine Aktivitäten</span>}
+                {activities.length === 0 && <span className={clsx(styles.empty)}>Keine Aktivitäten</span>}
                 {activities.map((activity) => (
                     <ActivityListItem key={activity.id} activity={activity} />
                 ))}

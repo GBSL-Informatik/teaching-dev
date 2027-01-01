@@ -324,8 +324,8 @@ class PermissionStore extends iStore<`update-${string}`> {
     }
 
     /**
-     * Adds the access and the permissions of a document root, as `POST /documentRoots/permissions` answers them.
-     * For teachers, the answer has only the permissions of their own groups and students, so nothing is removed.
+     * Adds the access and the permissions of a document root, as returned by `POST /documentRoots/permissions`.
+     * For teachers, the response has only the permissions of their own groups and students, so nothing is removed.
      */
     @action
     addLoadedPermissions(p: Permissions) {
@@ -340,7 +340,7 @@ class PermissionStore extends iStore<`update-${string}`> {
     }
 
     /**
-     * Replaces the permissions of document roots with complete answers of the api, e.g. those of activities
+     * Replaces the permissions of document roots with complete responses of the api, e.g. those of activities
      * for managers, in one action. Roots that are not loaded are added as dummies, e.g. for a list.
      */
     @action
@@ -352,6 +352,13 @@ class PermissionStore extends iStore<`update-${string}`> {
             }
             this.addPermissionsOf(p);
         });
+    }
+
+    @action
+    cleanup() {
+        this.userPermissions.clear();
+        this.groupPermissions.clear();
+        this.loadedDocumentRootIds.clear();
     }
 
     private addDummyRoot(p: Permissions) {
@@ -372,13 +379,6 @@ class PermissionStore extends iStore<`update-${string}`> {
             this.addGroupPermission(new GroupPermission({ ...gp, documentRootId: p.id }, this));
         });
         this.loadedDocumentRootIds.set(p.id, true);
-    }
-
-    @action
-    cleanup() {
-        this.userPermissions.clear();
-        this.groupPermissions.clear();
-        this.loadedDocumentRootIds.clear();
     }
 }
 

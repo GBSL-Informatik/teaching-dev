@@ -6,7 +6,7 @@ import ChatView from '../Chat';
 import ClearHistory from '../Chat/ClearHistory';
 import styles from './styles.module.scss';
 
-/** The content of a chat activity: its name and permissions are in the activity's header. */
+/** The name and the permissions are in the header of the activity page. */
 const ChatActivity = observer((props: ActivityContentProps<ChatActivityModel>) => {
     const { activity } = props;
     const header = activity.canManage && (

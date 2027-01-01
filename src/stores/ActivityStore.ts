@@ -21,16 +21,14 @@ import { computedFn } from 'mobx-utils';
 import { v4 as uuidv4 } from 'uuid';
 import { RegistrationOptions } from './utils/RegistrationOptions';
 
-/**
- * Why an activity is not in the store: the api does not distinguish "unknown" from "no access".
- */
+/** Why an activity is not in the store: the api does not distinguish "unknown" from "no access". */
 export type ActivityUnavailability = 'notFound' | 'deleted' | 'failed';
 
 export class ActivityStore extends iStore<`list-${string}`> {
     readonly root: RootStore;
     activities = observable.map<string, Activity>([], { deep: false });
     unavailable = observable.map<string, ActivityUnavailability>();
-    /** Unlike `apiStateFor`, which is reset shortly after a request, this lasts. Missing until the first answer. */
+    /** Unlike `apiStateFor`, which is reset shortly after a request, this lasts. Missing until the first response. */
     listStates = observable.map<string, 'loaded' | 'failed'>();
     private activityTypes = new Map<string, ActivityType>();
 
@@ -78,7 +76,7 @@ export class ActivityStore extends iStore<`list-${string}`> {
                 return;
             }
             this.replaceActivitiesOfList(listId, data);
-            // members see only their own access, which the activity record carries
+            // members see only their own access, which is part of the activity record
             if (this.activitiesOfList(listId).some((activity) => activity.canManage)) {
                 this.loadPermissionsOfList(listId);
             }
@@ -93,7 +91,6 @@ export class ActivityStore extends iStore<`list-${string}`> {
         );
     }
 
-    /** For the permission badges of managers, one request for the whole list. */
     @action
     loadPermissionsOfList(listId: string) {
         return this.withAbortController(`list-permissions-${listId}`, async (ct) => {
@@ -132,7 +129,6 @@ export class ActivityStore extends iStore<`list-${string}`> {
         );
     }
 
-    /** All permissions of the activity's root, for its managers. */
     @action
     loadPermissions(id: string) {
         return this.withAbortController(`load-permissions-${id}`, async (ct) => {
@@ -164,23 +160,13 @@ export class ActivityStore extends iStore<`list-${string}`> {
         return this.update(activity, { name });
     }
 
-    /** Managers hand the activity over to a teacher or an admin, who gets write access (teaching-api#86). */
+    /** The new owner, a teacher or an admin, gets write access, see https://github.com/GBSL-Informatik/teaching-api/issues/86 */
     @action
     transferOwnership(activity: Activity, ownerId: string) {
         return this.update(activity, { ownerId }).then(() => {
             // the api replaces the new owner's permission, and does not send events to the client that made the request
             if (activity.canManage) {
                 this.loadPermissions(activity.id);
-            }
-        });
-    }
-
-    @action
-    private update(activity: Activity, data: UpdateActivity) {
-        return this.withAbortController(`save-${activity.id}`, async (ct) => {
-            const { data: updated } = await apiUpdate(activity.id, data, ct.signal);
-            if (updated) {
-                this.handleRecord(updated);
             }
         });
     }
@@ -193,7 +179,6 @@ export class ActivityStore extends iStore<`list-${string}`> {
         }).catch((error) => console.warn('Error deleting activity', activity.id, error));
     }
 
-    /** A new or changed activity, from the api or a socket event. */
     @action
     handleRecord(props: ActivityProps): Activity {
         this.unavailable.delete(props.id);
@@ -208,7 +193,7 @@ export class ActivityStore extends iStore<`list-${string}`> {
     }
 
     /**
-     * The changed root of an activity has all permissions the user may see, as `GET /activities/:id/permissions`.
+     * The changed root of an activity has all permissions the user may see, like `GET /activities/:id/permissions`.
      * Other roots are ignored: everyone gets their updates, with the permissions of all people.
      */
     @action
@@ -225,9 +210,19 @@ export class ActivityStore extends iStore<`list-${string}`> {
     }
 
     @action
+    private update(activity: Activity, data: UpdateActivity) {
+        return this.withAbortController(`save-${activity.id}`, async (ct) => {
+            const { data: updated } = await apiUpdate(activity.id, data, ct.signal);
+            if (updated) {
+                this.handleRecord(updated);
+            }
+        });
+    }
+
+    @action
     private handleUnavailable(id: string, reason: ActivityUnavailability) {
         this.unavailable.set(id, reason);
-        // a late answer would bring the activity back
+        // a late response would bring the activity back
         this.abortRequest(`load-${id}`);
         this.abortRequest(`load-permissions-${id}`);
         if (!this.activities.has(id)) {

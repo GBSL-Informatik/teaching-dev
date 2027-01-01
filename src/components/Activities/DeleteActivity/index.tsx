@@ -11,7 +11,7 @@ const DeleteActivity = observer((props: Props) => {
     return (
         <Delete
             onDelete={() => activity.destroy()}
-            text=""
+            text={''}
             title="Aktivität löschen"
             confirmMessage="Aktivität mit allen Dokumenten aller Personen löschen?"
         />

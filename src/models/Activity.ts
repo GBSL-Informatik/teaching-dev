@@ -6,11 +6,8 @@ import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import { action, compareShallow, computed, observable } from 'mobx';
 
 /**
- * The content has no main document. `useDocumentRoot` does not replace the meta, since the root is loaded already:
- * an activity type with a main document needs a way to set it.
- * Such roots are `isUnknown`, although they are loaded: `PermissionStore.addLoadedPermissions` would replace them with
- * a dummy, see `replacePermissionsOfRoots`. Leaving the admin's `PermissionsControl` removes them from the store
- * (`cleanupUnknownDocumentRoots`), the activity page loads them again when it opens.
+ * The content has no main document. Such roots are `isUnknown` although they are loaded,
+ * so update their permissions with `replacePermissionsOfRoots`: `addLoadedPermissions` replaces them with a dummy.
  */
 const ROOT_META = new UnknownMeta();
 
@@ -29,7 +26,7 @@ class Activity {
     @observable accessor ownerId: string | null;
     @observable accessor updatedAt: Date;
     @observable accessor _canManage: boolean;
-    /** The own access of the current user to the content, as the api decides: RO or RW, for managers also None. */
+    /** The current user's access to the content, decided by the api: RO or RW, for managers also None. */
     @observable accessor access: Access;
 
     constructor(props: ActivityProps, store: ActivityStore) {
@@ -54,13 +51,12 @@ class Activity {
         this.access = props.access;
     }
 
-    /** Whether the current user may rename and delete the activity and set its permissions, as the api decides. */
+    /** Decided by the api: the owner and admins manage an activity. */
     @computed
     get canManage() {
         return this._canManage && !this.store.root.userStore.isUserSwitched;
     }
 
-    /** Inside activities, managers and members with write access to documents of others delete them (R15). */
     @computed
     get canDeleteDocumentsOfOthers() {
         if (this.canManage) {
@@ -69,13 +65,13 @@ class Activity {
         return RWAccess.has(this.documentRoot?.sharedPermission) && !this.store.root.userStore.isUserSwitched;
     }
 
-    /** The group permissions set by managers. Shallow equal, so a list row re-renders only for its own changes. */
+    /** Shallow equal, so a list row re-renders only for its own changes. */
     @computed({ equals: compareShallow })
     get setGroupPermissions() {
         return this.store.root.permissionStore.groupPermissionsByDocumentRoot(this.id);
     }
 
-    /** The user permissions set by managers: without the owner's own, which the api adds on creation. */
+    /** Without the owner's permission, which the api adds on creation. */
     @computed({ equals: compareShallow })
     get setUserPermissions() {
         return this.store.root.permissionStore
@@ -113,7 +109,7 @@ class Activity {
         return `/activities/${this.id}`;
     }
 
-    /** Loads the document root with its permissions and documents, again after a reconnect. */
+    /** Loads the document root with its permissions and documents. */
     @action
     loadContent() {
         this.store.root.documentRootStore.loadInNextBatch(this.id, this.documentRoot?.meta ?? ROOT_META, {

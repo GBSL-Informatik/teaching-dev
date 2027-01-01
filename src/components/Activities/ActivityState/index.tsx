@@ -22,7 +22,7 @@ interface Props {
     type?: string;
 }
 
-/** Why an activity is not shown, see https://github.com/GBSL-Informatik/teaching-dev/issues/419 R12 */
+/** Why an activity is not shown. */
 const ActivityState = (props: Props) => {
     const { state, type } = props;
     if (state === 'loading') {

@@ -19,7 +19,7 @@ interface Props {
     activity: Activity;
 }
 
-/** Managers set the group and user permissions of an activity's root. Members see their access, see ActivityAccess. */
+/** For managers: members see `ActivityAccess`. */
 const ActivityPermissions = observer((props: Props) => {
     const { activity } = props;
     const { documentRoot } = activity;
@@ -29,7 +29,7 @@ const ActivityPermissions = observer((props: Props) => {
     const documentRoots = React.useMemo(() => (documentRoot ? [documentRoot] : []), [documentRoot]);
 
     const handleOpen = () => {
-        // e.g. changes by another manager
+        // another manager may have changed them
         activityStore.loadPermissions(activity.id);
         setIsOpen(true);
     };

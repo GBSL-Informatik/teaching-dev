@@ -3,7 +3,6 @@ import Activity from '@tdev-models/Activity';
 import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import Chat from './Chat';
 
-/** A chat as an activity: its messages are on the activity's document root. */
 class ChatActivity extends Activity {
     readonly chat: Chat;
 

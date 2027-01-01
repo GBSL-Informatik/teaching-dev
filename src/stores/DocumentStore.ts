@@ -516,7 +516,7 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
             });
     }
 
-    /** As the api: the author, and inside activities also who may delete documents of others. */
+    /** Like the api: the author, and inside activities also users who may delete documents of others. */
     canDelete(document: DocumentModelType | iDocument<any>): boolean {
         if (document.authorId === this.root.userStore.current?.id) {
             return true;

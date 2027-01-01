@@ -115,7 +115,7 @@ const activitiesOfList = async (db: DbAdapter, listId: string | null) => {
     return activities.filter((activity) => activity.listId === listId);
 };
 
-/** As the api: otherwise a list with another id works offline, but not online. */
+/** Like the api: otherwise a list with another id works offline, but not online. */
 const assertUuid = (value: string, field: string) => {
     if (!UUID.test(value)) {
         throw new OfflineHttpError(400, `${field} must be a UUID`);

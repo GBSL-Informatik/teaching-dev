@@ -12,7 +12,7 @@ interface Props {
     activity: Activity;
 }
 
-/** Managers hand the activity over to a teacher or an admin. The previous owner keeps their own permission. */
+/** The previous owner keeps their permission. */
 const TransferOwnership = observer((props: Props) => {
     const { activity } = props;
     const userStore = useStore('userStore');

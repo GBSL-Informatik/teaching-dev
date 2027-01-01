@@ -17,7 +17,7 @@ const ActivityPage = observer((props: Props) => {
     const activity = activityStore.find(activityId);
     const isAccessMissing = !!activity?.isAccessMissing;
 
-    // `socketId`: after a reconnect, load what was missed and join again (R16 of #419)
+    // `socketId`: after a reconnect, load what was missed and join again
     React.useEffect(() => {
         if (sessionStore.isLoggedIn) {
             activityStore.load(activityId);
