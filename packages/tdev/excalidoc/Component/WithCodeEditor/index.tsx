@@ -2,6 +2,7 @@ import Loader from '@tdev-components/Loader';
 import PermissionsPanel from '@tdev-components/PermissionsPanel';
 import CodeEditor from '@tdev-components/shared/CodeEditor';
 import { useFirstRealMainDocument } from '@tdev-hooks/useFirstRealMainDocument';
+import { useStore } from '@tdev-hooks/useStore';
 import { Source } from '@tdev-models/iDocument';
 import { ModelMeta } from '@tdev/excalidoc/model/ModelMeta';
 import clsx from 'clsx';
@@ -18,10 +19,11 @@ const ExcalidocWithCodeEditor = observer((props: Props) => {
     );
     const doc = useFirstRealMainDocument(props.id, meta);
     const [showEditor, setShowEditor] = React.useState(false);
+    const userStore = useStore('userStore');
     if (!doc) {
         return <Loader />;
     }
-    if (!doc.canDisplay) {
+    if (!doc.canDisplay && !userStore.isUserSwitched) {
         return (
             <div>
                 <PermissionsPanel documentRootId={props.id} />
