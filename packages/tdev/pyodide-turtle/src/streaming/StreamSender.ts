@@ -78,7 +78,6 @@ export default class StreamSender {
     show() {
         this.isShowing = true;
         this.endReason = undefined;
-        this.hasMissedEnd = false;
         this.resync();
     }
 
