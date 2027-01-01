@@ -1,5 +1,6 @@
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import siteConfig from '@generated/docusaurus.config';
+import { isDummyId } from '@tdev-hooks/useDummyId';
 import type ViewStore from '@tdev-stores/ViewStores';
 import * as Comlink from 'comlink';
 import {
@@ -312,7 +313,8 @@ export default class PyodideStore {
         for (const id of [...this.executions.keys()]) {
             this.stopExecution(id);
         }
-        this.logs.clear();
+        // Ids of editors without a stored document are generated, and may be used again on the next page.
+        [...this.logs.keys()].filter(isDummyId).forEach((id) => this.logs.delete(id));
     }
 
     private handleExtensionMessage(code: PyodideCode, message: ExtensionMessage) {
