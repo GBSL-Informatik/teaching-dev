@@ -9,8 +9,10 @@ import {
     update as apiUpdate,
     UpdateActivity
 } from '@tdev-api/activity';
+import type { Permissions } from '@tdev-api/permission';
 import Activity from '@tdev-models/Activity';
 import { ActivityType, ActivityTypeConfig, createActivityType } from '@tdev-models/ActivityType';
+import { NoneAccess } from '@tdev-models/helpers/accessPolicy';
 import iStore from '@tdev-stores/iStore';
 import { RootStore } from '@tdev-stores/rootStore';
 import axios from 'axios';
@@ -167,7 +169,12 @@ export class ActivityStore extends iStore<`list-${string}`> {
     /** Managers hand the activity over to a teacher or an admin, who gets write access (teaching-api#86). */
     @action
     transferOwnership(activity: Activity, ownerId: string) {
-        return this.update(activity, { ownerId });
+        return this.update(activity, { ownerId }).then(() => {
+            // the api replaces the new owner's permission, and does not send events to the client that made the request
+            if (activity.canManage) {
+                this.loadPermissions(activity.id);
+            }
+        });
     }
 
     @action
@@ -200,6 +207,25 @@ export class ActivityStore extends iStore<`list-${string}`> {
         const activity = this.createModel(props);
         this.activities.set(activity.id, activity);
         return activity;
+    }
+
+    /**
+     * The changed root of an activity has all permissions the user may see, as `GET /activities/:id/permissions`.
+     * Other roots are ignored: everyone gets their updates, with the permissions of all people.
+     */
+    @action
+    handleRootUpdate(permissions: Permissions) {
+        const activity = this.activities.get(permissions.id);
+        if (!activity) {
+            return;
+        }
+        const hadNoAccess = NoneAccess.has(activity.documentRoot?.permission);
+        this.root.permissionStore.replacePermissionsOfRoots([permissions]);
+        const hasGainedAccess = hadNoAccess && !NoneAccess.has(activity.documentRoot?.permission);
+        // e.g. an admin who becomes the owner while the activity is open
+        if (activity.isContentLoaded && hasGainedAccess) {
+            activity.loadContent();
+        }
     }
 
     /** Deleted, or the user lost access to it. */

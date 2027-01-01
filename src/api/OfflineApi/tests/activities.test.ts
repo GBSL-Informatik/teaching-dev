@@ -55,6 +55,8 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
             ['listId', { listId: '' }],
             ['type', { type: '' }],
             ['name', { name: '' }],
+            ['blank type', { type: ' ' }],
+            ['blank name', { name: ' ' }],
             ['a sharedAccess of a user', { sharedAccess: Access.RW_User }]
         ])('rejects a missing or invalid %s', async (_, invalid) => {
             const { api } = createOfflineApi(mode);
@@ -200,11 +202,11 @@ describe.each(DB_MODES)('offline activities endpoints (%s db)', (mode) => {
             expect((await api.get<Activity>(`/activities/${activity.id}`)).data.name).toBe('Neu');
         });
 
-        it('rejects an empty name', async () => {
+        it.each(['', ' '])('rejects the blank name "%s"', async (name) => {
             const { api } = createOfflineApi(mode);
             const activity = await createActivity(api);
 
-            await expectRejection(api.put(`/activities/${activity.id}`, { name: '' }), 400);
+            await expectRejection(api.put(`/activities/${activity.id}`, { name }), 400);
         });
 
         it('rejects teachers who do not own the activity', async () => {

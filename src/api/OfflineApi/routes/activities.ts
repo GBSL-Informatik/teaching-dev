@@ -57,7 +57,13 @@ export const registerActivityRoutes = (routes: RouteTable) => {
             throw new OfflineHttpError(403, 'Not authorized');
         }
         const { listId, type, name, sharedAccess } = data;
-        if (!listId || !type || !name || !sharedAccess || !DOCUMENT_ROOT_ACCESS.has(sharedAccess)) {
+        if (
+            !listId ||
+            !isFilled(type) ||
+            !isFilled(name) ||
+            !sharedAccess ||
+            !DOCUMENT_ROOT_ACCESS.has(sharedAccess)
+        ) {
             throw new OfflineHttpError(400, 'Missing or invalid listId, type, name or sharedAccess');
         }
         const id = data.id ?? uuidv4();
@@ -84,7 +90,7 @@ export const registerActivityRoutes = (routes: RouteTable) => {
 
     routes.register<UpdateActivity>('PUT', '/activities/:id', async ({ db, user, params, data }) => {
         const activity = await findManagedOrThrow(db, user, params.id);
-        if (data.name !== undefined && !data.name) {
+        if (data.name !== undefined && !isFilled(data.name)) {
             throw new OfflineHttpError(400, 'Name must not be empty');
         }
         if (data.ownerId !== undefined) {
@@ -108,6 +114,8 @@ export const registerActivityRoutes = (routes: RouteTable) => {
         return { data: asApiActivity(activity, user) };
     });
 };
+
+const isFilled = (value: unknown): value is string => typeof value === 'string' && !!value.trim();
 
 /** Managers get all permissions of the root, others those other than None. */
 const permissionsOf = async (db: DbAdapter, user: User, activity: StoredActivity): Promise<Permissions> => {

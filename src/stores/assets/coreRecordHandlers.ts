@@ -35,9 +35,11 @@ export const registerCoreRecordHandlers = (socketStore: SocketDataStore) => {
     });
 
     socketStore.registerRecordHandler(RecordType.DocumentRoot, {
-        // NEW_RECORD sends the full document root, CHANGED_RECORD only the changed access
         onNew: (docRoot) => handleNewDocumentRoot(socketStore, docRoot as DocumentRoot),
-        onChanged: (update) => root.documentRootStore.handleUpdate(update),
+        onChanged: (update) => {
+            root.documentRootStore.handleUpdate(update);
+            root.activityStore.handleRootUpdate(update);
+        },
         onDeleted: (id) => root.documentRootStore.removeFromStore(id)
     });
 

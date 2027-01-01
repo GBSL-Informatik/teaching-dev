@@ -1,7 +1,6 @@
 import { Activity } from '../api/activity';
 import { Document, DocumentType } from '../api/document';
-import { DocumentRootUpdate } from '../api/documentRoot';
-import { GroupPermission, UserPermission } from '../api/permission';
+import { GroupPermission, Permissions, UserPermission } from '../api/permission';
 import { User } from '../api/user';
 import { StudentGroup } from './studentGroup';
 
@@ -33,7 +32,8 @@ export interface TypeRecordMap {
     [RecordType.User]: User;
     [RecordType.UserPermission]: UserPermission;
     [RecordType.GroupPermission]: GroupPermission;
-    [RecordType.DocumentRoot]: DocumentRootUpdate;
+    /** The root with its permissions, without documents. */
+    [RecordType.DocumentRoot]: Permissions;
     [RecordType.StudentGroup]: StudentGroup;
     [RecordType.Activity]: Activity;
 }
