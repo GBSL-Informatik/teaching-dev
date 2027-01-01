@@ -45,7 +45,7 @@ import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';
 
 Eine Turtle-Seite ist eine [Aktivität](../text-message/README.mdx#chats-als-aktivität): Lehrpersonen erstellen sie mit einem Namen und öffnen sie unter `/activities/<id>`. Sie besteht aus einer Leinwand, auch im Vollbild, und einem Editor. Alle speichern dort ihr eigenes Programm: Schüler:innen sehen die Programme der anderen nicht.
 
-Schüler:innen können ihre Zeichnung zusätzlich auf die Leinwand der Lehrperson übertragen, zum Beispiel auf den Beamer. Das Programm läuft dabei nur im eigenen Browser: Übertragen werden Bewegungen, Punkte und Texte, nicht der Code.
+Lehrpersonen öffnen auf dem Beamer eine Leinwand, und die Schüler:innen zeigen dort ihre Zeichnungen: live und gemeinsam auf einer Fläche. Das Programm läuft dabei nur im eigenen Browser: Übertragen werden Bewegungen, Punkte und Texte, nicht der Code. Auf ihren Geräten sehen die Schüler:innen die Zeichnungen der anderen nicht.
 
 `id`
 : Die Liste, zu der die Turtle-Seiten gehören, eine UUID: Seiten derselben `id` werden zusammen angezeigt.
@@ -66,42 +66,49 @@ const getSiteConfig: SiteConfigProvider = () => {
 };
 ```
 
-Das Übertragen braucht eine [`teaching-api`](https://github.com/GBSL-Informatik/teaching-api/issues/71), die Live-Themen unterstützt. Im Offline-Modus zeichnet die Seite nur lokal.
+Die gemeinsame Leinwand braucht eine `teaching-api` mit dem [Live-Kanal der Aktivitäten](https://github.com/GBSL-Informatik/teaching-api/issues/90). Im Offline-Modus zeichnet die Seite nur lokal.
 
 ### Im Unterricht
 
 <Steps>
 
 1. Erstelle in einer Liste eine Turtle-Seite und öffne sie.
-2. Klicke auf __Freigeben__ und wähle die Unterrichtsgruppen, die auf deiner Leinwand zeichnen dürfen. Damit erhalten sie auch Lese- und Schreibrechte auf die Seite, wenn du für die Gruppe über das Schloss noch keine Berechtigung gesetzt hast.
+2. Gib der Unterrichtsgruppe oder einzelnen Personen über das Schloss Lese- und Schreibrechte, wie bei jeder Aktivität.
 3. Die Schüler:innen finden die Seite in der Liste. Du kannst sie auch mit __Navigiere nach__ in der Navigationsleiste auf die Seite schicken oder den Link teilen.
-4. Die Schüler:innen schalten von __Nur lokal__ auf __Auch remote__ um und starten ihr Programm.
+4. Klicke auf __Leinwand öffnen__.
+5. Die Schüler:innen klicken auf __Auf Leinwand zeigen__. Was sie schon gezeichnet haben, erscheint sofort, ohne Neustart. Weitere Programmstarts folgen, bis sie das Zeigen beenden.
 
 </Steps>
 
-Die Leinwand zeigt die Zeichnungen aller Personen übereinander. Grösse und Hintergrund bestimmt nur das Programm der Lehrperson. Startet jemand das Programm neu oder ruft `clearscreen()` auf, verschwinden nur die eigenen Zeichnungen.
+Schliesst du die Leinwand, pausiert das Zeigen, bis wieder eine offen ist. Lädst du die Seite neu, musst du die Leinwand wieder öffnen; die Zeichnungen kommen dann von selbst zurück.
+
+Die Leinwand zeigt die Zeichnungen aller Personen übereinander. Grösse und Hintergrund bestimmt nur das Programm der Lehrperson. Startet jemand das Programm neu oder ruft `clearscreen()` auf, verschwinden nur die eigenen Zeichnungen. Wer das Zeigen beendet, verschwindet von der Leinwand.
 
 Legende
 : Zeigt rechts neben der Leinwand, auf dem Smartphone darunter, alle Personen, deren Zeichnungen auf der Leinwand sind. Ein Klick auf einen Namen hebt die Zeichnung hervor.
+: :mdi[close] entfernt die Person von allen Leinwänden und beendet ihr Zeigen.
 Einfrieren :mdi[snowflake]
-: Hält die Leinwand fest: Es wird nichts mehr gezeichnet oder gelöscht, die Legende bleibt bedienbar. Dabei werden alle laufenden Programme dieser Seite gestoppt, bei der Lehrperson und bei allen in den ausgewählten Gruppen, auch wenn sie nur lokal zeichnen. Wer danach neu startet, zeichnet nur auf der eigenen Leinwand und auf nicht eingefrorenen. Nach dem Aufheben erscheinen Zeichnungen wieder ab dem nächsten Programmstart.
-Alle Zeichnungen löschen :mdi[trash-can-outline]
-: Leert die Leinwand bei allen in den ausgewählten Gruppen, auch die eigenen Leinwände der Schüler:innen und die freigegebenen Leinwände anderer Lehrpersonen derselben Seite. Nur eingefrorene Leinwände bleiben erhalten. Laufende Programme zeichnen weiter. Bis alle das Löschen bestätigt haben, höchstens eine Sekunde lang, dreht sich das Symbol und die Zeichnungen der anderen bleiben ausgeblendet. So erscheint nichts, was vor dem Löschen gezeichnet wurde.
-Eigene Zeichnungen löschen :mdi[eraser]
-: Entfernt die eigenen Zeichnungen auf allen Leinwänden. Erscheint, wenn __Auch remote__ eingeschaltet ist.
-
-:::warning[Prüfungen]
-Eine Gruppe kann nur zeichnen, solange für sie __Präsentieren__ erlaubt ist. Beim Freigeben wird diese Berechtigung gesetzt und **bleibt danach bestehen**. Sperre sie vor einer Prüfung mit dem Schloss :mdi[lock-open-variant-outline] neben der Gruppe oder in der Gruppenverwaltung. Sie gilt auch für das Präsentieren von Code.
-:::
+: Hält das Bild fest. Die Programme laufen weiter, und die Legende bleibt bedienbar. Nach dem Aufheben erscheint der aktuelle Stand.
+Leeren :mdi[trash-can-outline]
+: Entfernt alle Zeichnungen von allen Leinwänden der Seite, auch von eingefrorenen und denen anderer Lehrpersonen, und beendet das Zeigen. Die Zeichenflächen der Schüler:innen bleiben, und ihre Programme laufen weiter. Sie können ihre Zeichnung danach wieder zeigen.
 
 ### Zugriff
 
-Die Berechtigungen setzt die Besitzer:in oder ein Admin über das Schloss der Seite, wie bei jeder Aktivität. Beenden der Freigabe entzieht den Zugriff nicht: Die Schüler:innen arbeiten weiter an ihrem Programm, zeichnen aber nicht mehr auf deiner Leinwand. Wer den Zugriff verliert, sieht die Seite sofort nicht mehr. Andere Lehrpersonen mit Zugriff können ihre Leinwand ebenfalls freigeben, den Gruppen aber keinen Zugriff geben.
+Der Zugriff auf die Aktivität ist die einzige Berechtigung. Die Besitzer:in oder ein Admin setzt sie über das Schloss der Seite. Änderungen wirken sofort.
+
+Zeichnung zeigen
+: Alle mit Lese- und Schreibrechten.
+Leinwand öffnen
+: Lehrpersonen und Admins mit Lese- und Schreibrechten sowie die Besitzer:in.
+
+Mehrere Leinwände können gleichzeitig offen sein und zeigen dieselben Zeichnungen. Unterrichten zwei Lehrpersonen parallel auf derselben Seite, sehen sie also auch die Zeichnungen der anderen Klasse. Erstelle pro Klasse eine eigene Seite, wenn du das nicht möchtest.
+
+:::warning[Prüfungen]
+Die Berechtigung __Präsentieren__ einer Gruppe gilt hier nicht. Ohne offene Leinwand wird nichts übertragen, und zwischen Schüler:innen nie. Öffne während einer Prüfung keine Leinwand, oder entziehe der Gruppe den Zugriff auf die Seite.
+:::
 
 ### Einschränkungen
 
-- Die Zeichnungen auf der Leinwand werden nicht gespeichert, nur die Programme. Lädt die Lehrperson die Seite neu, ist die Leinwand leer und muss wieder freigegeben werden.
-- Eine Zeichnung wird von Anfang an oder gar nicht übertragen. Wird die Leinwand erst während eines Programms freigegeben oder bricht die Verbindung ab, erscheint die Zeichnung ab dem nächsten Programmstart.
-- Zeichnet ein Programm viel schneller, als übertragen werden kann, etwa in einer Endlosschleife mit `speed(0)`, endet die Übertragung mit einem Hinweis.
-- Bilder werden höchstens 40 Mal pro Sekunde übertragen, Koordinaten auf zwei Nachkommastellen gerundet. Animationen mit `tracer(0)`, die vor jedem `update()` mit `clear()` oder `clearscreen()` neu zeichnen, überspringen deshalb auf den anderen Leinwänden Bilder.
-- Mehrere Lehrpersonen können ihre Leinwand gleichzeitig freigeben. Die Zeichnungen erscheinen dann auf allen.
+- Die Zeichnungen auf der Leinwand werden nicht gespeichert, nur die Programme. Nach dem Neuladen der Leinwand fehlen die Zeichnungen von Personen, die die Seite inzwischen verlassen haben.
+- Zeichnet ein Programm zu viel, etwa in einer Endlosschleife mit `speed(0)`, endet das Zeigen mit einem Hinweis.
+- Wie oft und wie viel übertragen wird, begrenzt die `teaching-api`, standardmässig auf etwa 40 Bilder pro Sekunde. Animationen mit `tracer(0)`, die vor jedem `update()` mit `clear()` oder `clearscreen()` neu zeichnen, überspringen deshalb auf den Leinwänden Bilder. Koordinaten werden auf zwei Nachkommastellen gerundet.
