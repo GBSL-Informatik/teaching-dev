@@ -13,7 +13,6 @@ const register = () => {
     rootStore.activityStore.registerActivityType({
         type: 'simple_chat',
         name: 'Chats',
-        description: 'Ein simpler Chat zum Senden und Empfangen von Textnachrichten.',
         // members read the messages of others and write their own
         sharedAccess: Access.RO_DocumentRoot,
         model: ChatActivityModel,

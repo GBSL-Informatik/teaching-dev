@@ -15,7 +15,6 @@ export interface ActivityTypeConfig<M extends Activity> {
     /** Stored on the activity, e.g. 'simple_chat'. */
     type: string;
     name: string;
-    description: string;
     /** What members may do with the content of others, see https://github.com/GBSL-Informatik/teaching-dev/issues/419 R8 */
     sharedAccess: Access.None_DocumentRoot | Access.RO_DocumentRoot | Access.RW_DocumentRoot;
     /** `Activity`, or a subclass for activity types with a model of their own. */

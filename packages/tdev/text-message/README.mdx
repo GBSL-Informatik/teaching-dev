@@ -57,7 +57,6 @@ Eine Aktivität ist ein eigener Datensatz der API (Name, Typ, Liste, Besitzer:in
 rootStore.activityStore.registerActivityType({
     type: 'simple_chat',
     name: 'Chats',
-    description: 'Ein simpler Chat zum Senden und Empfangen von Textnachrichten.',
     sharedAccess: Access.RO_DocumentRoot,
     model: ChatActivityModel,
     component: ChatActivity
