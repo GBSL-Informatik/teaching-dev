@@ -12,7 +12,6 @@ import {
 import type { Permissions } from '@tdev-api/permission';
 import Activity from '@tdev-models/Activity';
 import { ActivityType, ActivityTypeConfig, createActivityType } from '@tdev-models/ActivityType';
-import { NoneAccess } from '@tdev-models/helpers/accessPolicy';
 import iStore from '@tdev-stores/iStore';
 import { RootStore } from '@tdev-stores/rootStore';
 import axios from 'axios';
@@ -215,16 +214,8 @@ export class ActivityStore extends iStore<`list-${string}`> {
      */
     @action
     handleRootUpdate(permissions: Permissions) {
-        const activity = this.activities.get(permissions.id);
-        if (!activity) {
-            return;
-        }
-        const hadNoAccess = NoneAccess.has(activity.documentRoot?.permission);
-        this.root.permissionStore.replacePermissionsOfRoots([permissions]);
-        const hasGainedAccess = hadNoAccess && !NoneAccess.has(activity.documentRoot?.permission);
-        // e.g. an admin who becomes the owner while the activity is open
-        if (activity.isContentLoaded && hasGainedAccess) {
-            activity.loadContent();
+        if (this.activities.has(permissions.id)) {
+            this.root.permissionStore.replacePermissionsOfRoots([permissions]);
         }
     }
 

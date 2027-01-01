@@ -5,12 +5,14 @@ import type { ActivityUnavailability } from '@tdev-stores/ActivityStore';
 import clsx from 'clsx';
 import styles from './styles.module.scss';
 
-export type State = ActivityUnavailability | 'loading' | 'loggedOut' | 'unknownType';
+export type State = ActivityUnavailability | 'loading' | 'loggedOut' | 'noAccess' | 'unknownType';
 
 const MESSAGES: Record<Exclude<State, 'loading' | 'unknownType'>, string> = {
     loggedOut: 'Melde dich an, um Aktivitäten zu sehen.',
     notFound: 'Diese Aktivität gibt es nicht, oder du hast keinen Zugriff darauf.',
     deleted: 'Diese Aktivität wurde gelöscht, oder du hast keinen Zugriff mehr darauf.',
+    noAccess:
+        'Du verwaltest diese Aktivität, hast aber keinen Zugriff auf ihren Inhalt. Über das Schloss kannst du dir Zugriff geben.',
     failed: 'Laden fehlgeschlagen. Versuche es später noch einmal.'
 };
 

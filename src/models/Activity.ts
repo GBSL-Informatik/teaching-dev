@@ -98,6 +98,18 @@ class Activity {
         return !!this.documentRoot && !this.documentRoot.isDummy;
     }
 
+    /**
+     * Admins manage all activities, but see the content only after giving themselves access, visible to the owner.
+     * Not while viewing as another user: the permission is the one of the logged in user.
+     */
+    @computed
+    get isAccessMissing() {
+        if (!this.isContentLoaded || this.store.root.userStore.isUserSwitched) {
+            return false;
+        }
+        return !this.documentRoot?.hasReadAccess;
+    }
+
     @computed
     get href() {
         return `/activities/${this.id}`;
