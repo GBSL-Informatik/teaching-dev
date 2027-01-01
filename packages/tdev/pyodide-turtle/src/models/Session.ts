@@ -110,6 +110,7 @@ export default class Session {
     private handleConnection(isJoined: boolean) {
         if (isJoined) {
             this.screen.removeEndedDrawings();
+            this.sender.sendMissedEnd();
         } else {
             this.screen.markRemoteDrawingsEnded();
         }

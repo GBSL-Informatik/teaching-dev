@@ -64,6 +64,8 @@ export default class StreamSender {
     private streamId?: string;
     private nextIndex = 0;
     private isSending = false;
+    /** Whether the screens may still show the drawing, because the connection was lost when showing ended. */
+    private hasMissedEnd = false;
     /** Whether the person wants to show their programs, until they or a problem end it. */
     @observable accessor isShowing = false;
     @observable accessor endReason: EndReason | undefined = undefined;
@@ -76,6 +78,7 @@ export default class StreamSender {
     show() {
         this.isShowing = true;
         this.endReason = undefined;
+        this.hasMissedEnd = false;
         this.resync();
     }
 
@@ -89,8 +92,15 @@ export default class StreamSender {
         this.pause();
         this.isShowing = false;
         this.endReason = reason;
-        if (isStreaming) {
-            void this.channel.send({ to: 'screens', data: { type: 'end' } });
+        if (isStreaming || !this.channel.isJoined) {
+            void this.sendEnd();
+        }
+    }
+
+    /** Call after a reconnect. */
+    sendMissedEnd() {
+        if (this.hasMissedEnd && !this.isShowing) {
+            void this.sendEnd();
         }
     }
 
@@ -131,6 +141,12 @@ export default class StreamSender {
         if (this.streamId) {
             this.sendFrame(frame);
         }
+    }
+
+    private async sendEnd() {
+        this.hasMissedEnd = false;
+        const { ok } = await this.channel.send({ to: 'screens', data: { type: 'end' } });
+        this.hasMissedEnd = !ok;
     }
 
     private sendFrame(frame: TurtleFrame) {
