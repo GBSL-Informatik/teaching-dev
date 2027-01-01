@@ -1,6 +1,7 @@
 import RequestFullscreen from '@tdev-components/shared/RequestFullscreen';
 import { SIZE_S } from '@tdev-components/shared/iconSizes';
 import { useStore } from '@tdev-hooks/useStore';
+import type Activity from '@tdev-models/Activity';
 import { useExtensionStore } from '@tdev/pyodide-code/hooks/useExtensionStore';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
@@ -15,20 +16,20 @@ import StreamSwitch from './StreamSwitch';
 import styles from './styles.module.scss';
 
 interface Props {
-    id: string;
+    activity: Activity;
 }
 
-/** The turtle screen of a turtle page: always visible, and in fullscreen as large as the display allows. */
-const Stage = observer(({ id }: Props) => {
+/** The turtle screen of a turtle activity: always visible, and in fullscreen as large as the display allows. */
+const Stage = observer(({ activity }: Props) => {
     const store = useExtensionStore(turtleExtension);
     const viewStore = useStore('viewStore');
     const sessionStore = useStore('sessionStore');
     const elementId = useId();
     const isFullscreen = viewStore.isFullscreenTarget(elementId);
     // Created by openSession(), so the first render shows no canvas.
-    const session = store.sessions.get(id);
+    const session = store.sessions.get(activity.id);
 
-    useEffect(() => store.openSession(id), [store, id]);
+    useEffect(() => store.openSession(activity), [store, activity]);
 
     if (!session) {
         return null;

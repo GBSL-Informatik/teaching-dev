@@ -20,7 +20,7 @@ const GroupToggle = observer(({ group, session }: Props) => {
         if (!isShared) {
             void group.setCanPresent(true);
         }
-        session.toggleSharing(group.id);
+        session.toggleSharing(group);
     };
     const handleLock = () => void group.setCanPresent(!canPresent);
     return (
@@ -32,7 +32,7 @@ const GroupToggle = observer(({ group, session }: Props) => {
                 title={
                     isShared
                         ? 'Freigabe beenden'
-                        : 'Leinwand freigeben und der Gruppe das Präsentieren erlauben'
+                        : 'Leinwand freigeben, der Gruppe Zugriff geben und das Präsentieren erlauben'
                 }
                 onClick={handleShare}
             />

@@ -50,6 +50,10 @@ export const useDocumentRoot = <Type extends DocumentType>(
             () => documentRootStore.find(id),
             (docRoot) => {
                 if (docRoot) {
+                    if (isLoadedWithoutMeta(docRoot) && meta.type !== docRoot.type) {
+                        documentRootStore.adoptMeta(docRoot, meta);
+                        return;
+                    }
                     if (docRoot.isLoadable && !docRoot.isLoaded) {
                         documentRootStore.loadInNextBatch(
                             id!,
@@ -155,3 +159,7 @@ export const useDocumentRoot = <Type extends DocumentType>(
     const rootDoc = documentRootStore.find<Type>(id);
     return rootDoc || dummyDocumentRoot;
 };
+
+/** E.g. the content of an activity, see `Activity.loadContent`. */
+const isLoadedWithoutMeta = (docRoot: DocumentRoot<DocumentType>) =>
+    docRoot.isUnknown && docRoot.isLoaded && !docRoot.isDummy;

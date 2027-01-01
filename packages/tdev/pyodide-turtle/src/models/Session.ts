@@ -1,4 +1,6 @@
+import { Access } from '@tdev-api/document';
 import type { Actions, TopicMessage } from '@tdev-api/IoEventTypes';
+import type Activity from '@tdev-models/Activity';
 import type StudentGroup from '@tdev-models/StudentGroup';
 import type { RootStore } from '@tdev-stores/rootStore';
 import { action, compareStructural, computed, observable, reaction, runInAction } from 'mobx';
@@ -8,11 +10,12 @@ import StreamSender from '../streaming/StreamSender';
 import type Screen from './Screen';
 
 /**
- * A visit of the page `/pyodide-turtle/:id`: streams the own drawing to the shared screens of the page,
+ * A visit of a turtle activity: streams the own drawing to the shared screens of the page,
  * and shows what others stream if a teacher shares this screen.
  */
 export default class Session {
     readonly screen: Screen;
+    readonly activity: Activity;
     readonly sender: StreamSender;
     private readonly root: RootStore;
     /** Whether the own programs are streamed, from their next start on. */
@@ -24,8 +27,9 @@ export default class Session {
     private latestSubscription = 0;
     private readonly disposers: (() => void)[];
 
-    constructor(screen: Screen, root: RootStore) {
+    constructor(screen: Screen, activity: Activity, root: RootStore) {
         this.screen = screen;
+        this.activity = activity;
         this.root = root;
         this.sender = new StreamSender((data) => root.socketStore.publish({ topic: screen.id, data }));
         this.disposers = [
@@ -73,11 +77,14 @@ export default class Session {
         }
     }
 
+    /** Sharing also gives the group access to the activity, so its members can open it. */
     @action
-    toggleSharing(groupId: string) {
-        if (!this.sharedGroupIds.delete(groupId)) {
-            this.sharedGroupIds.add(groupId);
+    toggleSharing(group: StudentGroup) {
+        if (this.sharedGroupIds.delete(group.id)) {
+            return;
         }
+        this.sharedGroupIds.add(group.id);
+        this.grantAccess(group);
     }
 
     /** Removes what the own programs drew, here and on the shared screens. */
@@ -119,6 +126,20 @@ export default class Session {
         }
         if (request.type === 'turtle-stop' && request.screenId === this.screen.id) {
             this.stopPrograms();
+        }
+    }
+
+    /** Only managers set permissions. An access set before, e.g. None for an exam, is kept. */
+    private grantAccess(group: StudentGroup) {
+        const { activity } = this;
+        if (!activity.canManage) {
+            return;
+        }
+        const hasPermission = activity.setGroupPermissions.some(
+            (permission) => permission.groupId === group.id
+        );
+        if (!hasPermission) {
+            void this.root.permissionStore.createGroupPermission(activity.id, group, Access.RW_DocumentRoot);
         }
     }
 

@@ -1,3 +1,4 @@
+import type Activity from '@tdev-models/Activity';
 import type { ClientContext } from '@tdev/pyodide-code/extensions';
 import type PyodideCode from '@tdev/pyodide-code/models/PyodideCode';
 import { action, observable, reaction } from 'mobx';
@@ -21,7 +22,7 @@ export default class TurtleStore {
     /** The mounted editors, to stop the code that drew on a screen. Counted, since a page may show one twice. */
     private readonly editors = new Map<PyodideCode, number>();
 
-    /** The open turtle pages by the id of their screen. */
+    /** The open turtle activities by the id of their screen, which is the activity's id. */
     readonly sessions = observable.map<string, Session>([], { deep: false });
 
     constructor(context: ClientContext) {
@@ -49,11 +50,12 @@ export default class TurtleStore {
         this.sessions.get(screenId)?.send(frame);
     }
 
-    /** Places the screen of a turtle page and lets it take part in streaming until the page is left. */
+    /** Places the screen of a turtle activity and lets it take part in streaming until the page is left. */
     @action
-    openSession(id: string): () => void {
+    openSession(activity: Activity): () => void {
+        const { id } = activity;
         const releaseScreen = this.place(id, false);
-        const session = new Session(this.ensureScreen(id), this.context.root);
+        const session = new Session(this.ensureScreen(id), activity, this.context.root);
         this.sessions.set(id, session);
         return action(() => {
             session.dispose();

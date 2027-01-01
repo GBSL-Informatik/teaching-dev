@@ -1,12 +1,16 @@
+import { Access } from '@tdev-api/document';
+import Activity from '@tdev-models/Activity';
 import { rootStore } from '@tdev-stores/rootStore';
-import { createModel } from './src/models/TurtlePage';
-import { ModelMeta } from './src/models/TurtlePage/ModelMeta';
+import Workspace from './src/components/Workspace';
 
 const register = () => {
-    rootStore.documentStore.registerDocumentType({
-        type: 'turtle_page',
-        factory: createModel,
-        defaultMeta: new ModelMeta()
+    rootStore.activityStore.registerActivityType({
+        type: 'turtle',
+        name: 'Turtle-Seiten',
+        // everyone writes their own program, only teachers see those of others
+        sharedAccess: Access.None_DocumentRoot,
+        model: Activity,
+        component: Workspace
     });
 };
 

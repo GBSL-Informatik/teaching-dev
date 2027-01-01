@@ -6,7 +6,8 @@ import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import { action, compareShallow, computed, observable } from 'mobx';
 
 /**
- * The content has no main document. Such roots are `isUnknown` although they are loaded,
+ * The content has no main document, until a component of the content gives the root its meta (`useDocumentRoot`).
+ * Until then, such roots are `isUnknown` although they are loaded,
  * so update their permissions with `replacePermissionsOfRoots`: `addLoadedPermissions` replaces them with a dummy.
  */
 const ROOT_META = new UnknownMeta();
