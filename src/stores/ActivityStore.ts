@@ -78,7 +78,6 @@ export class ActivityStore extends iStore<`list-${string}`> {
                 return;
             }
             this.replaceActivitiesOfList(listId, data);
-            this.listStates.set(listId, 'loaded');
             // members see only their own access, which the activity record carries
             if (this.activitiesOfList(listId).some((activity) => activity.canManage)) {
                 this.loadPermissionsOfList(listId);
@@ -258,6 +257,7 @@ export class ActivityStore extends iStore<`list-${string}`> {
         const lost = this.activitiesOfList(listId).filter((activity) => !ids.has(activity.id));
         lost.forEach((activity) => this.handleDeleted(activity.id));
         activities.forEach((activity) => this.handleRecord(activity));
+        this.listStates.set(listId, 'loaded');
     }
 
     /** Activities of an unknown type are still listed, as plain activities. */

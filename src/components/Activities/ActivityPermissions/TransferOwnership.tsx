@@ -16,7 +16,8 @@ interface Props {
 const TransferOwnership = observer((props: Props) => {
     const { activity } = props;
     const userStore = useStore('userStore');
-    const [ownerId, setOwnerId] = React.useState(activity.ownerId ?? '');
+    const [draft, setDraft] = React.useState<string | null>(null);
+    const ownerId = draft ?? activity.ownerId ?? '';
     const options = React.useMemo(
         () => userStore.elevatedUsers.map((user) => ({ value: user.id, label: user.name })),
         [userStore.elevatedUsers]
@@ -26,14 +27,13 @@ const TransferOwnership = observer((props: Props) => {
         activity
             .transferOwnership(ownerId)
             .catch((error) => console.warn('Error transferring activity', activity.id, error))
-            // back to the actual owner when the transfer failed
-            .finally(() => setOwnerId(activity.ownerId ?? ''));
+            .finally(() => setDraft(null));
     };
 
     return (
         <div className={clsx(styles.owner)}>
-            <SelectInput options={options} value={ownerId} onChange={setOwnerId} />
-            {ownerId !== activity.ownerId && (
+            <SelectInput options={options} value={ownerId} onChange={setDraft} />
+            {draft !== null && draft !== activity.ownerId && (
                 <Confirm
                     icon={mdiAccountArrowRightOutline}
                     color="orange"

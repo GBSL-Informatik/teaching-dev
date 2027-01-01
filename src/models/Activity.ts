@@ -6,7 +6,8 @@ import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import { action, compareShallow, computed, observable } from 'mobx';
 
 /**
- * The meta until a content component loads the root again with the meta of its document type, if it needs one.
+ * The content has no main document. `useDocumentRoot` does not replace the meta, since the root is loaded already:
+ * an activity type with a main document needs a way to set it.
  * Such roots are `isUnknown`, although they are loaded: `PermissionStore.addLoadedPermissions` would replace them with
  * a dummy, see `replacePermissionsOfRoots`. Leaving the admin's `PermissionsControl` removes them from the store
  * (`cleanupUnknownDocumentRoots`), the activity page loads them again when it opens.
@@ -28,7 +29,7 @@ class Activity {
     @observable accessor ownerId: string | null;
     @observable accessor updatedAt: Date;
     @observable accessor _canManage: boolean;
-    /** The own access of the current user to the content, RO or RW, as the api decides. */
+    /** The own access of the current user to the content, as the api decides: RO or RW, for managers also None. */
     @observable accessor access: Access;
 
     constructor(props: ActivityProps, store: ActivityStore) {
@@ -100,14 +101,11 @@ class Activity {
 
     /**
      * Admins manage all activities, but see the content only after giving themselves access, visible to the owner.
-     * Not while viewing as another user: the permission is the one of the logged in user.
+     * Only for managers: members have access, but it is unknown until their student groups are loaded.
      */
     @computed
     get isAccessMissing() {
-        if (!this.isContentLoaded || this.store.root.userStore.isUserSwitched) {
-            return false;
-        }
-        return !this.documentRoot?.hasReadAccess;
+        return this.canManage && this.isContentLoaded && !this.documentRoot?.hasReadAccess;
     }
 
     @computed

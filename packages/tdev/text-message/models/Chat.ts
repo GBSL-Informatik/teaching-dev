@@ -33,7 +33,7 @@ class Chat {
         return !!this.documentRoot?.hasReadAccess;
     }
 
-    /** Not before the root is loaded: messages cannot be created on a dummy root, e.g. one that `replacePermissionsOfRoots` adds for a list. */
+    /** Not before the root is loaded: messages cannot be created on a dummy root. */
     @computed
     get canWrite() {
         const root = this.documentRoot;
