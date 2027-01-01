@@ -8,21 +8,21 @@ interface Props {
 }
 
 /**
- * The people whose drawings are on a shared screen; selecting one makes their drawing stand out.
- * Takes its space as soon as the screen is shared, so the canvas does not move when someone starts drawing.
+ * The people whose drawings are on an open screen; selecting one makes their drawing stand out.
+ * Takes its space as soon as the screen is open, so the canvas does not move when someone shows a drawing.
  */
 const Legend = observer(({ session }: Props) => {
-    const { screen, sharedGroups } = session;
-    const drawings = screen.visibleRemoteDrawings;
-    if (sharedGroups.length === 0 && drawings.length === 0) {
+    const { screen, channel } = session;
+    if (!channel.isScreenOpen) {
         return null;
     }
+    const drawings = screen.visibleRemoteDrawings;
     return (
         <div className={styles.legend}>
             {drawings.length === 0 && <span className={styles.hint}>Noch keine Zeichnungen</span>}
             <ul className={styles.entries} aria-label="Personen auf dieser Leinwand">
                 {drawings.map((drawing) => (
-                    <LegendEntry key={drawing.userId} drawing={drawing} screen={screen} />
+                    <LegendEntry key={drawing.userId} userId={drawing.userId} session={session} />
                 ))}
             </ul>
         </div>

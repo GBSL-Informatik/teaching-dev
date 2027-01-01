@@ -10,6 +10,13 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem;
+    /* Wraps instead of widening the stage, which would move the editor. */
+    contain: inline-size;
+}
+
+.hint {
+    color: var(--ifm-color-emphasis-700);
+    font-size: 0.875rem;
 }
 
 .screen {

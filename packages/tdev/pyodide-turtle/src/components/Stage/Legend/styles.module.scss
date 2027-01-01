@@ -34,7 +34,13 @@
 }
 
 .entry {
-    max-width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+}
+
+.name {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     cursor: pointer;

@@ -11,8 +11,8 @@ import Actions from '../Actions';
 import TurtleCanvas from '../TurtleCanvas';
 import Legend from './Legend';
 import Messages from './Messages';
-import SharePanel from './SharePanel';
-import StreamSwitch from './StreamSwitch';
+import ScreenControls from './ScreenControls';
+import ShowSwitch from './ShowSwitch';
 import styles from './styles.module.scss';
 
 interface Props {
@@ -42,8 +42,8 @@ const Stage = observer(({ activity }: Props) => {
             <div className={styles.toolbar}>
                 <Actions screen={screen} />
                 <RequestFullscreen targetId={elementId} size={SIZE_S} />
-                {isOnline && <StreamSwitch session={session} />}
-                {isOnline && <SharePanel session={session} />}
+                {isOnline && <ShowSwitch session={session} />}
+                {isOnline && <ScreenControls session={session} />}
             </div>
             <div className={styles.screen}>
                 <div className={styles.canvas}>

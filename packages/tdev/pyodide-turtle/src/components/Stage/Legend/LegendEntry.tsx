@@ -1,34 +1,44 @@
+import { mdiClose } from '@mdi/js';
+import Button from '@tdev-components/shared/Button';
 import { useComputed } from '@tdev-hooks/useComputed';
 import { useStore } from '@tdev-hooks/useStore';
 import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
-import type RemoteDrawing from '../../../models/RemoteDrawing';
-import type Screen from '../../../models/Screen';
+import type Session from '../../../models/Session';
 import styles from './styles.module.scss';
 
 interface Props {
-    drawing: RemoteDrawing;
-    screen: Screen;
+    userId: string;
+    session: Session;
 }
 
-const LegendEntry = observer(({ drawing, screen }: Props) => {
+const LegendEntry = observer(({ userId, session }: Props) => {
+    const { screen } = session;
     const userStore = useStore('userStore');
-    const isHighlighted = useComputed(
-        () => screen.highlightedUserId === drawing.userId,
-        [screen, drawing.userId]
-    );
-    const handleClick = () => screen.toggleHighlight(drawing.userId);
+    const isHighlighted = useComputed(() => screen.highlightedUserId === userId, [screen, userId]);
+    const name = userStore.find(userId)?.nameShort ?? 'Unbekannt';
+
+    const handleHighlight = () => screen.toggleHighlight(userId);
+    const handleRemove = () => session.remove(userId);
     return (
-        <li>
+        <li className={styles.entry}>
             <button
                 type="button"
-                className={clsx('badge', isHighlighted ? 'badge--primary' : 'badge--secondary', styles.entry)}
+                className={clsx('badge', isHighlighted ? 'badge--primary' : 'badge--secondary', styles.name)}
                 aria-pressed={isHighlighted}
                 title="Zeichnung hervorheben"
-                onClick={handleClick}
+                onClick={handleHighlight}
             >
-                {userStore.find(drawing.userId)?.nameShort ?? 'Unbekannt'}
+                {name}
             </button>
+            <Button
+                icon={mdiClose}
+                size={0.6}
+                color="red"
+                noBorder
+                title={`Zeichnung von ${name} entfernen`}
+                onClick={handleRemove}
+            />
         </li>
     );
 });

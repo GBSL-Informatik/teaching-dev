@@ -1,4 +1,10 @@
-import { mdiLoading, mdiSnowflake, mdiSnowflakeOff, mdiTrashCanOutline } from '@mdi/js';
+import {
+    mdiProjectorScreenOffOutline,
+    mdiProjectorScreenOutline,
+    mdiSnowflake,
+    mdiSnowflakeOff,
+    mdiTrashCanOutline
+} from '@mdi/js';
 import Button from '@tdev-components/shared/Button';
 import { Confirm } from '@tdev-components/shared/Button/Confirm';
 import { SIZE_S } from '@tdev-components/shared/iconSizes';
@@ -9,46 +15,58 @@ interface Props {
     session: Session;
 }
 
-/** Freezes or clears a shared screen. */
+/** Opens the screen of this page for the drawings of others, and freezes or clears it. */
 const ScreenControls = observer(({ session }: Props) => {
-    const { screen, sharedGroups } = session;
-    const { isFrozen, isAwaitingClears } = screen;
-    const isShared = sharedGroups.length > 0;
-    if (!isShared && screen.visibleRemoteDrawings.length === 0 && !isFrozen) {
+    const { screen, channel } = session;
+    const { isScreenOpen } = channel;
+    const { isFrozen } = screen;
+    if (!session.canOpenScreen) {
         return null;
     }
-    const handleToggleFrozen = () => (isFrozen ? session.unfreeze() : session.freeze());
-    const handleClear = () => session.clearForAll();
+    const handleToggleOpen = () => (isScreenOpen ? channel.closeScreen() : channel.openScreen());
+    const handleToggleFrozen = () => (isFrozen ? session.unfreeze() : screen.freeze());
+    const handleClear = () => session.remove();
     return (
         <>
             <Button
-                icon={isFrozen ? mdiSnowflakeOff : mdiSnowflake}
+                text={isScreenOpen ? 'Leinwand schliessen' : 'Leinwand öffnen'}
+                icon={isScreenOpen ? mdiProjectorScreenOffOutline : mdiProjectorScreenOutline}
+                iconSide="left"
                 size={SIZE_S}
-                color="blue"
-                noOutline={isFrozen}
+                color={isScreenOpen ? 'green' : 'primary'}
+                noOutline={isScreenOpen}
+                disabled={!channel.isJoined && !isScreenOpen}
                 title={
-                    isFrozen
-                        ? 'Leinwand wieder freigeben: Zeichnungen erscheinen ab dem nächsten Programmstart'
-                        : isShared
-                          ? 'Leinwand einfrieren und alle Programme stoppen, auch bei den Schüler:innen'
-                          : 'Leinwand einfrieren und das eigene Programm stoppen'
+                    isScreenOpen
+                        ? 'Die Zeichnungen der anderen hier nicht mehr anzeigen'
+                        : 'Hier die Zeichnungen aller anzeigen, die sie auf der Leinwand zeigen'
                 }
-                onClick={handleToggleFrozen}
+                onClick={handleToggleOpen}
             />
-            <Confirm
-                icon={isAwaitingClears ? mdiLoading : mdiTrashCanOutline}
-                size={SIZE_S}
-                color="red"
-                title={
-                    isShared
-                        ? 'Alle Zeichnungen löschen, auch bei den Schüler:innen'
-                        : 'Alle Zeichnungen auf dieser Leinwand löschen'
-                }
-                confirmText={isShared ? 'Bei allen löschen?' : 'Leinwand leeren?'}
-                disabled={isFrozen || isAwaitingClears}
-                spin={isAwaitingClears}
-                onConfirm={handleClear}
-            />
+            {isScreenOpen && (
+                <>
+                    <Button
+                        icon={isFrozen ? mdiSnowflakeOff : mdiSnowflake}
+                        size={SIZE_S}
+                        color="blue"
+                        noOutline={isFrozen}
+                        title={
+                            isFrozen
+                                ? 'Einfrieren aufheben und den aktuellen Stand anzeigen'
+                                : 'Leinwand einfrieren: Die Programme laufen weiter'
+                        }
+                        onClick={handleToggleFrozen}
+                    />
+                    <Confirm
+                        icon={mdiTrashCanOutline}
+                        size={SIZE_S}
+                        color="red"
+                        title="Alle Zeichnungen von allen Leinwänden entfernen und das Zeigen beenden"
+                        confirmText="Alle Leinwände leeren?"
+                        onConfirm={handleClear}
+                    />
+                </>
+            )}
         </>
     );
 });
