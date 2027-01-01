@@ -26,7 +26,7 @@ export default class LiveChannel {
         this.activityId = activity.id;
         this.socketStore = socketStore;
         this.disposers = [
-            socketStore.listenLive(activity.id, { onMessage, onScreens: this.updateScreens }),
+            socketStore.listenLive(activity.id, { onMessage, onScreens: this.handleScreens }),
             reaction(
                 // Losing access ends the roles, so join again when it changes. Joining twice has no effect.
                 () => ({ socketId: socketStore.socketId, access: activity.access }),
@@ -94,7 +94,7 @@ export default class LiveChannel {
             return;
         }
         runInAction(() => {
-            this.isScreenOpen = false;
+            this.closeScreen();
             this.hasScreenFailed = true;
         });
     }
@@ -106,6 +106,13 @@ export default class LiveChannel {
         this.limits = undefined;
         this.otherScreens = 0;
     }
+
+    private readonly handleScreens = (count: number) => {
+        // Nothing can be sent before joining as member, and the answer to that has the count.
+        if (this.isJoined) {
+            this.updateScreens(count);
+        }
+    };
 
     /** The api counts the screen of this page too, but never sends it the messages of this page. */
     private readonly updateScreens = action((count: number) => {

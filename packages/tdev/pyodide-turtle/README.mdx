@@ -110,5 +110,6 @@ Die Berechtigung __Präsentieren__ einer Gruppe gilt hier nicht. Ohne offene Lei
 ### Einschränkungen
 
 - Die Zeichnungen auf der Leinwand werden nicht gespeichert, nur die Programme. Nach dem Neuladen der Leinwand fehlen die Zeichnungen von Personen, die die Seite inzwischen verlassen haben.
-- Zeichnet ein Programm zu viel, etwa in einer Endlosschleife mit `speed(0)`, endet das Zeigen mit einem Hinweis.
+- Wer den Zugriff verliert oder die Seite verlässt, zeigt nichts Neues mehr. Die letzte Zeichnung bleibt auf der Leinwand, bis du sie entfernst.
+- Zeichnet ein Programm zu viel, etwa in einer Endlosschleife mit `speed(0)`, endet das Zeigen mit einem Hinweis. Wird die Leinwand währenddessen eingefroren, erscheint die eigene Zeichnung erst ab dem nächsten Programmstart wieder.
 - Wie oft und wie viel übertragen wird, begrenzt die `teaching-api`, standardmässig auf etwa 40 Bilder pro Sekunde. Animationen mit `tracer(0)`, die vor jedem `update()` mit `clear()` oder `clearscreen()` neu zeichnen, überspringen deshalb auf den Leinwänden Bilder. Koordinaten werden auf zwei Nachkommastellen gerundet.

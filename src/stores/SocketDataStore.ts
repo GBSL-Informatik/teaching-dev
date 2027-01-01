@@ -30,8 +30,11 @@ import { registerCoreRecordHandlers } from './assets/coreRecordHandlers';
 const { OFFLINE_API, BACKEND_URL } = customFields;
 type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 const SOCKET_ID_HEADER = 'x-metadata-sid';
-/** An api without the live channel does not answer. */
-const LIVE_ANSWER_TIMEOUT_MS = 5000;
+/**
+ * Longer than it takes to notice a lost connection, which ends the waiting too:
+ * an unanswered message must not count as rejected because the network is slow.
+ */
+const LIVE_ANSWER_TIMEOUT_MS = 60_000;
 
 /**
  * Handles the socket events of a record type, see `assets/coreRecordHandlers.ts` for the types of the core.

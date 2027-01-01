@@ -36,6 +36,7 @@ const LegendEntry = observer(({ userId, session }: Props) => {
                 size={0.6}
                 color="red"
                 noBorder
+                disabled={!session.channel.isJoined}
                 title={`Zeichnung von ${name} entfernen`}
                 onClick={handleRemove}
             />

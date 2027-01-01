@@ -63,6 +63,7 @@ const ScreenControls = observer(({ session }: Props) => {
                         color="red"
                         title="Alle Zeichnungen von allen Leinwänden entfernen und das Zeigen beenden"
                         confirmText="Alle Leinwände leeren?"
+                        disabled={!channel.isJoined}
                         onConfirm={handleClear}
                     />
                 </>

@@ -217,7 +217,8 @@ export default class StreamSender {
         let count = 0;
         let size = 0;
         for (const command of frame.commands) {
-            const commandSize = sizeOf([command]);
+            // without one of the brackets: in the list, a command only adds a comma
+            const commandSize = sizeOf([command]) - 1;
             if (size + commandSize > maxSize) {
                 break;
             }
