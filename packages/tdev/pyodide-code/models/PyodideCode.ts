@@ -3,7 +3,7 @@ import iCode from '@tdev-models/documents/iCode';
 import DocumentStore from '@tdev-stores/DocumentStore';
 import { orderBy } from 'es-toolkit/array';
 import { action, computed, observable } from 'mobx';
-import type { ErrorMessage, LogMessage, Message } from '../messages';
+import type { ErrorMessage, LogMessage } from '../messages';
 import { ModelMeta } from './ModelMeta';
 
 export const createModel: Factory<'pyodide_code'> = (data, store) => {
@@ -12,10 +12,7 @@ export const createModel: Factory<'pyodide_code'> = (data, store) => {
 
 class PyodideCode extends iCode<'pyodide_code'> {
     @observable accessor code: string;
-    @observable accessor runtimeId: number | null = null;
-    @observable accessor executionPhase: 'idle' | 'preparing' | 'running' = 'idle';
     @observable accessor promptResponse: string | null = null;
-    messages = observable.array<Message>([], { deep: false });
     constructor(props: DocumentProps<'pyodide_code'>, store: DocumentStore) {
         super(props, store);
         this.code = props.data?.code || this.meta.initCode || '';
@@ -23,16 +20,12 @@ class PyodideCode extends iCode<'pyodide_code'> {
 
     @action
     clearMessages() {
-        this.messages.clear();
+        this.pyodideStore.clearLogs(this.id);
     }
 
     @computed
     get logs(): (LogMessage | ErrorMessage)[] {
-        return orderBy(
-            this.messages.filter((msg) => msg.type === 'log' || msg.type === 'error'),
-            ['timeStamp'],
-            ['asc']
-        );
+        return orderBy(this.pyodideStore.logsOf(this.id), ['timeStamp'], ['asc']);
     }
 
     @computed
@@ -51,32 +44,18 @@ class PyodideCode extends iCode<'pyodide_code'> {
         return indices;
     }
 
-    @action
-    setRuntimeId(rid: number | null) {
-        this.runtimeId = rid;
-        this.executionPhase = rid === null ? 'idle' : 'preparing';
-    }
-
-    @action
-    markRunning(executionId: number) {
-        if (this.runtimeId !== executionId || !this.isExecuting) {
-            return;
-        }
-        this.executionPhase = 'running';
-    }
-
     get canExecute(): boolean {
         return true;
     }
 
     @computed
     get isExecuting(): boolean {
-        return this.runtimeId !== null && this.pyodideStore.executions.get(this.id) === this.runtimeId;
+        return this.pyodideStore.executions.has(this.id);
     }
 
     @computed
     get isPreparing(): boolean {
-        return this.isExecuting && this.executionPhase === 'preparing';
+        return this.pyodideStore.isPreparing(this.id);
     }
 
     @computed
@@ -110,11 +89,6 @@ class PyodideCode extends iCode<'pyodide_code'> {
     }
 
     @action
-    addLogMessage(message: Message) {
-        this.messages.push({ ...message });
-    }
-
-    @action
     runCode(skipRemoteTrigger: boolean = false) {
         if (this.isExecuting) {
             this.stopExecution(skipRemoteTrigger);
@@ -129,7 +103,6 @@ class PyodideCode extends iCode<'pyodide_code'> {
     stopExecution(skipRemoteTrigger: boolean = false) {
         this.promptResponse = null;
         this.pyodideStore.stopExecution(this.id);
-        this.setRuntimeId(null);
         if (this.isPresenting && this.canEdit && this.canExecute && !skipRemoteTrigger) {
             this.triggerRemoteAction({ action: 'stopExecution' });
         }
