@@ -1,18 +1,15 @@
 import saveAs from '@tdev-components/utils/saveAs';
 import type { EventSource } from '@tdev/pyodide-code/events';
 import { action, computed, observable } from 'mobx';
-import type { TurtleEvent, TurtleFrame } from '../../protocol';
+import type { TurtleCommand, TurtleEvent, TurtleFrame } from '../../protocol';
 import type CanvasRenderer from '../rendering/CanvasRenderer';
 import { toPng, toSvg } from '../rendering/exports';
 import type { Picture } from '../rendering/Picture';
 import type TurtleStore from '../stores/TurtleStore';
-import type { StreamMessage } from '../streaming/messages';
+import type { CommandMessage } from '../streaming/messages';
 import Drawing from './Drawing';
 import RemoteDrawing from './RemoteDrawing';
 import type Scene from './Scene';
-
-/** How long remote drawings stay hidden after clearing everything if their clear message does not arrive. */
-const CLEAR_TIMEOUT_MS = 1000;
 
 /** The turtle screen of one editor: receives the drawing, animates it and passes on events. */
 export default class Screen {
@@ -20,14 +17,13 @@ export default class Screen {
     readonly store: TurtleStore;
     /** What the code of this page draws. */
     private readonly drawing = new Drawing();
-    /** What others stream to this screen while it is shared, by user id. */
+    /** What others show on this screen while it is open, by user id. */
     readonly remoteDrawings = observable.map<string, RemoteDrawing>([], { deep: false });
     private readonly renderers = new Set<CanvasRenderer>();
     private frameRequest?: number;
-    private awaitClearsTimer?: ReturnType<typeof setTimeout>;
     @observable accessor editorId: string | undefined = undefined;
     @observable accessor isWindowOpen = false;
-    /** Keeps the drawings as they are: nothing is drawn or cleared. */
+    /** Keeps the drawings as they are, while the programs go on. Only removing them still has an effect. */
     @observable accessor isFrozen = false;
     /** The person whose drawing stands out from the others. */
     @observable accessor highlightedUserId: string | undefined = undefined;
@@ -57,49 +53,59 @@ export default class Screen {
         return !this.drawing.isEmpty;
     }
 
-    /** The people whose drawings are on the screen: after clearing, only those whose programs go on drawing. */
+    /** The people whose drawings are on the screen. */
     @computed
     get visibleRemoteDrawings(): RemoteDrawing[] {
         return [...this.remoteDrawings.values()].filter((drawing) => drawing.isVisible);
     }
 
-    /** Whether remote drawings are hidden until the clear messages of their people arrive. */
-    @computed
-    get isAwaitingClears(): boolean {
-        return [...this.remoteDrawings.values()].some((drawing) => drawing.awaitsClear);
-    }
-
     @action
     receive(editorId: string, frame: TurtleFrame) {
-        if (this.isFrozen) {
-            return;
-        }
         if (frame.restart) {
             this.stopPreviousEditor(editorId);
             this.restart(editorId);
         }
         this.editorId = editorId;
+        if (this.isFrozen) {
+            return;
+        }
         this.drawing.draw(editorId, frame.commands);
         this.requestFrame();
     }
 
-    /** Draws the message of another person. Their screen size, background and focus() do not affect this screen. */
+    /**
+     * Draws the message of another person. Their screen size, background and focus() do not affect this screen.
+     * Returns false if an earlier message is missing.
+     */
     @action
-    receiveRemote(userId: string, message: StreamMessage) {
+    receiveRemote(userId: string, message: CommandMessage): boolean {
         if (this.isFrozen) {
-            return;
+            return true;
         }
         const drawing = this.remoteDrawings.get(userId) ?? new RemoteDrawing(userId);
         this.remoteDrawings.set(userId, drawing);
-        drawing.receive(message);
+        const isGapless = drawing.receive(message);
+        this.requestFrame();
+        return isGapless;
+    }
+
+    @action
+    freeze() {
+        this.isFrozen = true;
+        this.drawing.interrupt();
+        this.remoteDrawings.forEach((drawing) => drawing.stopStream());
         this.requestFrame();
     }
 
-    /** Programs that ran in the meantime missed commands: they appear again from their next start on. */
+    /** Shows the current picture of the own program. The others send theirs again. */
     @action
-    setFrozen(isFrozen: boolean) {
-        this.isFrozen = isFrozen;
-        this.drawings.forEach((drawing) => drawing.interrupt());
+    unfreeze(ownPicture: TurtleCommand[]) {
+        this.isFrozen = false;
+        if (this.editorId && ownPicture.length > 0) {
+            this.drawing.start(this.editorId);
+            this.drawing.draw(this.editorId, ownPicture);
+        }
+        this.removeEndedDrawings();
         this.requestFrame();
     }
 
@@ -109,33 +115,50 @@ export default class Screen {
         this.requestFrame();
     }
 
-    /** Clears all drawings; running programs go on drawing. */
+    /** Removes all drawings; the own program goes on drawing. */
+    @action
     wipe() {
-        this.wipeDrawings(this.drawings);
+        this.drawing.wipe();
+        // Wiping applies queued commands at once, which may include the screen size.
+        this.syncScreen();
+        this.removeRemoteDrawings();
     }
 
-    /**
-     * Hides the remote drawings after a clear for everyone, until the people confirm it. A person whose first
-     * message is still on its way is not hidden: rare, only right after their program started.
-     */
-    @action
-    awaitRemoteClears() {
+    /** A person no longer shows their drawing. It stays on a frozen screen. */
+    endRemoteDrawing(userId: string) {
+        const drawing = this.remoteDrawings.get(userId);
+        if (drawing) {
+            drawing.hasEnded = true;
+            this.removeEndedDrawings();
+        }
+    }
+
+    markRemoteDrawingsEnded() {
+        this.remoteDrawings.forEach((drawing) => (drawing.hasEnded = true));
+    }
+
+    removeEndedDrawings() {
         if (this.isFrozen) {
             return;
         }
-        this.remoteDrawings.forEach((drawing) => drawing.awaitClear());
-        clearTimeout(this.awaitClearsTimer);
-        this.awaitClearsTimer = setTimeout(() => this.stopAwaitingClears(), CLEAR_TIMEOUT_MS);
+        [...this.remoteDrawings.values()]
+            .filter((drawing) => drawing.hasEnded)
+            .forEach((drawing) => this.removeRemoteDrawing(drawing.userId));
     }
 
-    wipeOwn() {
-        this.wipeDrawings([this.drawing]);
+    @action
+    removeRemoteDrawing(userId: string) {
+        this.remoteDrawings.delete(userId);
+        if (this.highlightedUserId === userId) {
+            this.highlightedUserId = undefined;
+        }
+        this.requestFrame();
     }
 
     @action
     removeRemoteDrawings() {
-        clearTimeout(this.awaitClearsTimer);
         this.remoteDrawings.clear();
+        this.highlightedUserId = undefined;
         this.requestFrame();
     }
 
@@ -173,7 +196,6 @@ export default class Screen {
 
     /** Stops the animation, once no component shows the screen anymore. */
     dispose() {
-        clearTimeout(this.awaitClearsTimer);
         if (this.frameRequest !== undefined) {
             cancelAnimationFrame(this.frameRequest);
             this.frameRequest = undefined;
@@ -228,36 +250,13 @@ export default class Screen {
     }
 
     private restart(editorId: string) {
-        this.drawing.start(editorId);
+        if (!this.isFrozen) {
+            this.drawing.start(editorId);
+        }
         this.isWindowOpen = true;
         if (this.store.showsWindow(this.id)) {
             this.store.closeOtherWindows(this);
         }
-    }
-
-    /**
-     * Wipes what the people who did not confirm the clear sent since, e.g. after losing the connection.
-     * Also on a frozen screen: the hidden drawings are not on it.
-     */
-    @action
-    private stopAwaitingClears() {
-        this.remoteDrawings.forEach((drawing) => {
-            if (drawing.awaitsClear) {
-                drawing.confirmClear();
-            }
-        });
-        this.requestFrame();
-    }
-
-    @action
-    private wipeDrawings(drawings: Drawing[]) {
-        if (this.isFrozen) {
-            return;
-        }
-        drawings.forEach((drawing) => drawing.wipe());
-        // Wiping applies queued commands at once, which may include the screen size.
-        this.syncScreen();
-        this.requestFrame();
     }
 
     private emit(event: TurtleEvent) {

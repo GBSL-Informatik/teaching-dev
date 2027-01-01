@@ -1,66 +1,64 @@
-import { action, observable } from 'mobx';
 import type { TurtleCommand } from '../../protocol';
-import type { StreamMessage } from '../streaming/messages';
+import type { CommandMessage } from '../streaming/messages';
 import Drawing from './Drawing';
 
-/** What another person draws on a shared screen, built from the messages of their program. */
+/** What another person shows on an open screen, built from the messages of their stream. */
 export default class RemoteDrawing extends Drawing {
     readonly userId: string;
+    /** The stream being received. `runId` of the drawing follows once its first frame is complete. */
+    private streamId?: string;
     private nextIndex = 0;
     /** The parts of a split frame received so far. */
     private partialFrame: TurtleCommand[] = [];
-    /** Hidden after this screen cleared everything, until the person confirms the clear. */
-    @observable accessor awaitsClear = false;
+    /** Whether to remove the drawing as soon as the screen may change, unless a new stream starts. */
+    hasEnded = false;
 
     constructor(userId: string) {
         super();
         this.userId = userId;
     }
 
-    get isVisible(): boolean {
-        return super.isVisible && !this.awaitsClear;
-    }
-
-    /** The messages that the person sent before learning about the clear would draw on the empty screen. */
-    @action
-    awaitClear() {
-        this.awaitsClear = true;
-    }
-
-    /** Removes what the person sent before learning about the clear, and shows the drawing again. */
-    @action
-    confirmClear() {
-        this.wipe();
-        this.awaitsClear = false;
-    }
-
-    receive(message: StreamMessage) {
-        if (message.type === 'clear') {
-            this.confirmClear();
-            return;
-        }
-        const { runId, index, commands, complete } = message;
+    /** Returns false if a message is missing: then nothing is drawn until the next stream starts. */
+    receive({ runId, index, commands, complete }: CommandMessage): boolean {
         if (index === 0) {
-            this.start(runId);
-            this.nextIndex = 0;
+            this.startStream(runId);
         }
-        if (!this.isFollowing(runId)) {
-            return;
+        // e.g. the rest of a stream that was removed
+        if (runId !== this.streamId) {
+            return true;
         }
         if (index !== this.nextIndex) {
-            this.interrupt();
-            return;
+            this.stopStream();
+            return false;
         }
         this.nextIndex += 1;
         this.partialFrame = this.partialFrame.concat(commands);
         if (complete) {
-            this.draw(runId, this.partialFrame);
+            this.drawFrame(runId, this.partialFrame);
             this.partialFrame = [];
         }
+        return true;
     }
 
-    interrupt() {
-        super.interrupt();
+    /** Keeps what is drawn so far. */
+    stopStream() {
+        this.interrupt();
+        this.streamId = undefined;
         this.partialFrame = [];
+    }
+
+    /** The previous drawing stays until the new one is complete, or it would flicker. */
+    private startStream(runId: string) {
+        this.streamId = runId;
+        this.nextIndex = 0;
+        this.partialFrame = [];
+        this.hasEnded = false;
+    }
+
+    private drawFrame(runId: string, commands: TurtleCommand[]) {
+        if (!this.isFollowing(runId)) {
+            this.start(runId);
+        }
+        this.draw(runId, commands);
     }
 }

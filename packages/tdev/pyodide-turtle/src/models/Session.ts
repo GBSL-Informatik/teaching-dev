@@ -1,198 +1,177 @@
-import { Access } from '@tdev-api/document';
-import type { Actions, TopicMessage } from '@tdev-api/IoEventTypes';
+import type { LiveMessage } from '@tdev-api/IoEventTypes';
 import type Activity from '@tdev-models/Activity';
-import type StudentGroup from '@tdev-models/StudentGroup';
+import { RWAccess } from '@tdev-models/helpers/accessPolicy';
 import type { RootStore } from '@tdev-stores/rootStore';
-import { action, compareStructural, computed, observable, reaction, runInAction } from 'mobx';
+import { computed, reaction } from 'mobx';
 import type { TurtleFrame } from '../../protocol';
+import LiveChannel from '../streaming/LiveChannel';
+import type { ControlMessage } from '../streaming/messages';
 import { parseMessage } from '../streaming/parseMessage';
 import StreamSender from '../streaming/StreamSender';
 import type Screen from './Screen';
 
 /**
- * A visit of a turtle activity: streams the own drawing to the shared screens of the page,
- * and shows what others stream if a teacher shares this screen.
+ * A visit of a turtle activity: shows the own drawing on the open screens of the activity,
+ * and what others show while the screen of this page is open.
  */
 export default class Session {
     readonly screen: Screen;
-    readonly activity: Activity;
+    readonly channel: LiveChannel;
     readonly sender: StreamSender;
+    private readonly activity: Activity;
     private readonly root: RootStore;
-    /** Whether the own programs are streamed, from their next start on. */
-    @observable accessor isStreaming = false;
-    /** The student groups whose members may draw on this screen. */
-    private readonly sharedGroupIds = observable.set<string>();
-    /** Whether the API sends the drawings of the shared groups. */
-    @observable accessor subscription: 'none' | 'pending' | 'active' | 'failed' = 'none';
-    private latestSubscription = 0;
     private readonly disposers: (() => void)[];
 
     constructor(screen: Screen, activity: Activity, root: RootStore) {
         this.screen = screen;
         this.activity = activity;
         this.root = root;
-        this.sender = new StreamSender((data) => root.socketStore.publish({ topic: screen.id, data }));
+        this.channel = new LiveChannel(activity, root.socketStore, this.handleMessage);
+        this.sender = new StreamSender(this.channel);
         this.disposers = [
             reaction(
-                () => ({
-                    socketId: root.socketStore.socketId,
-                    groupIds: this.sharedGroups.map((group) => group.id)
-                }),
-                ({ groupIds }) => this.updateSubscription(groupIds),
-                { equals: compareStructural }
+                () => this.channel.otherScreens,
+                (count, previousCount) => this.handleOtherScreens(count, previousCount)
             ),
             reaction(
-                () => root.socketStore.actionRequest,
-                (request) => request && this.handleAction(request)
+                () => this.channel.isJoined,
+                (isJoined) => this.handleConnection(isJoined)
+            ),
+            reaction(
+                () => this.canShow,
+                (canShow) => !canShow && this.sender.end()
+            ),
+            reaction(
+                () => this.channel.isScreenOpen && !this.canOpenScreen,
+                (isForbidden) => isForbidden && this.channel.closeScreen()
+            ),
+            // also closed by the channel, if it cannot join again after a reconnect
+            reaction(
+                () => this.channel.isScreenOpen,
+                (isOpen) => !isOpen && this.handleScreenClosed()
             )
         ];
     }
 
-    /** Admins see all groups, but only present in those they are a member of. */
+    /** As the api decides: whoever has write access may show their drawing. */
     @computed
-    get shareableGroups(): StudentGroup[] {
-        const { userStore, studentGroupStore } = this.root;
-        const userId = userStore.current?.id;
-        return studentGroupStore.managedStudentGroups.filter(
-            (group) => !!userId && group.userIds.has(userId)
-        );
+    get canShow(): boolean {
+        return RWAccess.has(this.activity.access);
     }
 
+    /** As the api decides: the owner, and teachers and admins with write access. */
     @computed
-    get sharedGroups(): StudentGroup[] {
-        return this.shareableGroups.filter((group) => this.sharedGroupIds.has(group.id));
-    }
-
-    @action
-    setStreaming(isStreaming: boolean) {
-        this.isStreaming = isStreaming;
-        if (!isStreaming) {
-            this.sender.stop();
+    get canOpenScreen(): boolean {
+        const user = this.root.userStore.current;
+        if (!user) {
+            return false;
         }
+        return user.id === this.activity.ownerId || (user.hasElevatedAccess && this.canShow);
     }
 
-    send(frame: TurtleFrame) {
-        if (this.isStreaming) {
-            this.sender.send(frame);
-        }
-    }
-
-    /** Sharing also gives the group access to the activity, so its members can open it. */
-    @action
-    toggleSharing(group: StudentGroup) {
-        if (this.sharedGroupIds.delete(group.id)) {
-            return;
-        }
-        this.sharedGroupIds.add(group.id);
-        void this.grantAccess(group);
-    }
-
-    /** Removes what the own programs drew, here and on the shared screens. */
-    clearOwn() {
-        this.screen.wipeOwn();
-        this.sender.clear();
-    }
-
-    /** Clears the page for everyone in the shared groups, also the screens of the students. */
-    clearForAll() {
-        this.clearDrawings();
-        if (this.sharedGroups.length > 0) {
-            this.screen.awaitRemoteClears();
-            this.requestFromGroups({ type: 'turtle-clear', screenId: this.screen.id });
-        }
-    }
-
-    /** Freezes this screen and stops the programs of everyone in the shared groups. */
-    freeze() {
-        this.screen.setFrozen(true);
-        this.stopPrograms();
-        this.requestFromGroups({ type: 'turtle-stop', screenId: this.screen.id });
+    handleFrame(frame: TurtleFrame) {
+        this.sender.handleFrame(frame);
     }
 
     unfreeze() {
-        this.screen.setFrozen(false);
+        this.screen.unfreeze(this.sender.recording.picture);
+        this.sendToMembers({ type: 'resend' });
+    }
+
+    /** Removes the drawing of a person, or of everyone, from all screens, and ends their showing. */
+    remove(userId?: string) {
+        this.handleRemoval(userId);
+        this.sendToMembers({ type: 'remove', userId });
+    }
+
+    /** Forgets the own program, e.g. when a teacher switches users. */
+    clearOwn() {
+        this.sender.end();
+        this.sender.recording.clear();
     }
 
     dispose() {
         this.disposers.forEach((dispose) => dispose());
-        this.sender.stop();
-        this.root.socketStore.unsubscribeTopic(this.screen.id);
+        this.sender.pause();
+        this.channel.dispose();
+        this.handleScreenClosed();
+    }
+
+    private handleOtherScreens(count: number, previousCount: number) {
+        if (count === 0) {
+            this.sender.pause();
+        }
+        if (count > previousCount) {
+            this.sender.resync();
+        }
+    }
+
+    /** Whoever still shows their drawing after a reconnect sends it again. The others may have ended meanwhile. */
+    private handleConnection(isJoined: boolean) {
+        if (isJoined) {
+            this.screen.removeEndedDrawings();
+        } else {
+            this.screen.markRemoteDrawingsEnded();
+        }
+    }
+
+    private handleScreenClosed() {
         this.screen.removeRemoteDrawings();
-    }
-
-    private handleAction(request: Actions) {
-        if (request.type === 'turtle-clear' && request.screenId === this.screen.id) {
-            this.clearDrawings();
-        }
-        if (request.type === 'turtle-stop' && request.screenId === this.screen.id) {
-            this.stopPrograms();
+        if (this.screen.isFrozen) {
+            this.screen.unfreeze(this.sender.recording.picture);
         }
     }
 
-    /** Only managers set permissions. An access set before, e.g. None for an exam, is kept. */
-    private async grantAccess(group: StudentGroup) {
-        const { activity } = this;
-        if (!activity.canManage) {
-            return;
-        }
-        // the permissions may still be loading after the activity was opened
-        await this.root.activityStore.loadPermissions(activity.id);
-        const hasPermission = activity.setGroupPermissions.some(
-            (permission) => permission.groupId === group.id
-        );
-        if (hasPermission) {
-            return;
-        }
-        await this.root.permissionStore
-            .createGroupPermission(activity.id, group, Access.RW_DocumentRoot)
-            .catch((error) => console.warn('Error giving access to the turtle activity', group.id, error));
-    }
-
-    private requestFromGroups(request: Actions) {
-        const groupIds = this.sharedGroups.map((group) => group.id);
-        // Without a recipient, the API would send an admin's action to everybody.
-        if (groupIds.length > 0) {
-            void this.root.socketStore.requestAction(groupIds, [], request);
-        }
-    }
-
-    private stopPrograms() {
-        this.screen.store.stopEditorsOf(this.screen.id);
-    }
-
-    private clearDrawings() {
-        this.screen.wipe();
-        if (this.isStreaming) {
-            // Drawings that are still waiting to be sent would appear on the cleared screens.
-            this.sender.clear();
-        }
-    }
-
-    @action
-    private async updateSubscription(groupIds: string[]) {
-        const { socketStore } = this.root;
-        const subscription = ++this.latestSubscription;
-        if (groupIds.length === 0) {
-            this.subscription = 'none';
-            socketStore.unsubscribeTopic(this.screen.id);
-            return;
-        }
-        this.subscription = 'pending';
-        const isSubscribed = await socketStore.subscribeTopic(
-            { topic: this.screen.id, groupIds },
-            this.handleMessage
-        );
-        runInAction(() => {
-            if (subscription === this.latestSubscription) {
-                this.subscription = isSubscribed ? 'active' : 'failed';
-            }
-        });
-    }
-
-    private readonly handleMessage = ({ userId, data }: TopicMessage) => {
+    private readonly handleMessage = ({ userId, data }: LiveMessage) => {
         const message = parseMessage(data);
-        if (message) {
-            this.screen.receiveRemote(userId, message);
+        switch (message?.type) {
+            case 'commands':
+                if (this.channel.isScreenOpen && !this.screen.receiveRemote(userId, message)) {
+                    this.sendToMembers({ type: 'resend' }, [userId]);
+                }
+                break;
+            case 'end':
+                this.screen.endRemoteDrawing(userId);
+                break;
+            case 'resend':
+                if (this.canControl(userId)) {
+                    this.sender.resync();
+                }
+                break;
+            case 'remove':
+                if (this.canControl(userId)) {
+                    this.handleRemoval(message.userId);
+                }
+                break;
         }
     };
+
+    /**
+     * The api delivers messages of members only to open screens, but does not tell which role a message is
+     * for: without this check, a student could send a crafted control message to the screen of a teacher.
+     */
+    private canControl(userId: string): boolean {
+        if (!this.channel.isScreenOpen) {
+            return true;
+        }
+        return userId === this.activity.ownerId || !!this.root.userStore.find(userId)?.hasElevatedAccess;
+    }
+
+    private handleRemoval(userId?: string) {
+        if (!userId || userId === this.root.userStore.current?.id) {
+            this.sender.end('removed');
+        }
+        if (userId) {
+            this.screen.removeRemoteDrawing(userId);
+            return;
+        }
+        if (this.channel.isScreenOpen) {
+            this.sender.recording.wipe();
+            this.screen.wipe();
+        }
+    }
+
+    private sendToMembers(data: ControlMessage, userIds?: string[]) {
+        void this.channel.send({ to: 'members', userIds, data });
+    }
 }

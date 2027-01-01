@@ -47,10 +47,10 @@ export default class TurtleStore {
 
     receive(screenId: string, editorId: string, frame: TurtleFrame) {
         this.ensureScreen(screenId).receive(editorId, frame);
-        this.sessions.get(screenId)?.send(frame);
+        this.sessions.get(screenId)?.handleFrame(frame);
     }
 
-    /** Places the screen of a turtle activity and lets it take part in streaming until the page is left. */
+    /** Places the screen of a turtle activity and takes part in its live channel until the page is left. */
     @action
     openSession(activity: Activity): () => void {
         const { id } = activity;
@@ -77,13 +77,6 @@ export default class TurtleStore {
     stopExecution(editorId: string, skipRemoteTrigger: boolean) {
         const editor = [...this.editors.keys()].find((code) => code.id === editorId);
         editor?.stopExecution(skipRemoteTrigger);
-    }
-
-    /** Stops the code of a screen, also if it has not drawn yet. Only in this browser. */
-    stopEditorsOf(screenId: string) {
-        [...this.editors.keys()]
-            .filter((code) => code.documentRootId === screenId)
-            .forEach((code) => code.stopExecution(true));
     }
 
     /**
@@ -146,6 +139,7 @@ export default class TurtleStore {
     @action
     private clearScreens() {
         this.screens.forEach((screen) => screen.clear());
+        this.sessions.forEach((session) => session.clearOwn());
     }
 
     @action
