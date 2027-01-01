@@ -43,6 +43,7 @@ export const MetaHasher = new Hashery({
 
 interface BaseMetaProps {
     access?: Access;
+    /** Only guards the ui: the effective access is set by the permissions of the document root. */
     readonly?: boolean;
     pagePosition?: number;
 }
