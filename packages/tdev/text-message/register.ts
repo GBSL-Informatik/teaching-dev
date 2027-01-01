@@ -1,7 +1,7 @@
+import { Access } from '@tdev-api/document';
 import { rootStore } from '@tdev-stores/rootStore';
-import SimpleChat from './components/SimpleChat/SimpleChat';
-import { createModel as createSimpleChat } from './models/SimpleChat';
-import { ModelMeta } from './models/SimpleChat/ModelMeta';
+import ChatActivity from './components/ChatActivity';
+import ChatActivityModel from './models/ChatActivity';
 import { createModel as createTextMessage } from './models/TextMessage';
 
 const register = () => {
@@ -10,13 +10,14 @@ const register = () => {
         factory: createTextMessage,
         createOnNewRecord: true
     });
-    rootStore.documentStore.registerDocumentType({
+    rootStore.activityStore.registerActivityType({
         type: 'simple_chat',
-        factory: createSimpleChat,
-        defaultMeta: new ModelMeta({ name: 'Simple Chat' }),
-        createOnNewRecord: true
+        name: 'Chats',
+        // members read the messages of others and write their own
+        sharedAccess: Access.RO_DocumentRoot,
+        model: ChatActivityModel,
+        component: ChatActivity
     });
-    rootStore.componentStore.registerContainerComponent('simple_chat', SimpleChat);
 };
 
 register();

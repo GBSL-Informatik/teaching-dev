@@ -1,4 +1,5 @@
 import type RouteTable from '../RouteTable';
+import { registerActivityRoutes } from './activities';
 import { registerAdminRoutes } from './admin';
 import { registerDocumentRootRoutes } from './documentRoots';
 import { registerDocumentRoutes } from './documents';
@@ -11,6 +12,7 @@ export const registerCoreRoutes = (routes: RouteTable) => {
     registerDocumentRootRoutes(routes);
     registerDocumentRoutes(routes);
     registerPermissionRoutes(routes);
+    registerActivityRoutes(routes);
     registerStudentGroupRoutes(routes);
     registerUserRoutes(routes);
 };

@@ -1,0 +1,91 @@
+import { mdiShieldLockOutline } from '@mdi/js';
+import DefinitionList from '@tdev-components/DefinitionList';
+import Loader from '@tdev-components/Loader';
+import { default as GroupAccessPanel } from '@tdev-components/PermissionsPanel/GroupPermission/AccessPanel';
+import { default as UserAccessPanel } from '@tdev-components/PermissionsPanel/UserPermission/AccessPanel';
+import Button from '@tdev-components/shared/Button';
+import useIsMobileView from '@tdev-hooks/useIsMobileView';
+import { useStore } from '@tdev-hooks/useStore';
+import type Activity from '@tdev-models/Activity';
+import clsx from 'clsx';
+import { observer } from 'mobx-react-lite';
+import React from 'react';
+import Popup from 'reactjs-popup';
+import SharedAccess from './SharedAccess';
+import TransferOwnership from './TransferOwnership';
+import styles from './styles.module.scss';
+
+interface Props {
+    activity: Activity;
+}
+
+/** For managers: members see `ActivityAccess`. */
+const ActivityPermissions = observer((props: Props) => {
+    const { activity } = props;
+    const { documentRoot } = activity;
+    const activityStore = useStore('activityStore');
+    const [isOpen, setIsOpen] = React.useState(false);
+    const isMobileView = useIsMobileView(470);
+    const documentRoots = React.useMemo(() => (documentRoot ? [documentRoot] : []), [documentRoot]);
+
+    const handleOpen = () => {
+        // another manager may have changed them
+        activityStore.loadPermissions(activity.id);
+        setIsOpen(true);
+    };
+
+    return (
+        <Popup
+            trigger={
+                <span>
+                    <Button
+                        icon={mdiShieldLockOutline}
+                        title="Berechtigungen"
+                        noOutline={isOpen}
+                        color={isOpen ? 'primary' : 'secondary'}
+                    />
+                </span>
+            }
+            on="click"
+            closeOnDocumentClick
+            closeOnEscape
+            position={['bottom right', 'bottom left', 'bottom center']}
+            keepTooltipInside="#__docusaurus"
+            modal={isMobileView}
+            onOpen={handleOpen}
+            onClose={() => setIsOpen(false)}
+        >
+            <div className={clsx(styles.wrapper, 'card')}>
+                <div className={clsx('card__header', styles.header)}>
+                    <h3>Berechtigungen festlegen</h3>
+                </div>
+                <div className={clsx('card__body', styles.body)}>
+                    {documentRoot ? (
+                        <DefinitionList className={clsx(styles.list)} small>
+                            <dt>Besitzer:in</dt>
+                            <dd>
+                                <TransferOwnership activity={activity} />
+                            </dd>
+                            <dt>Inhalte anderer</dt>
+                            <dd>
+                                <SharedAccess activity={activity} />
+                            </dd>
+                            <dt>Gruppen</dt>
+                            <dd>
+                                <GroupAccessPanel documentRoots={documentRoots} />
+                            </dd>
+                            <dt>Personen</dt>
+                            <dd>
+                                <UserAccessPanel documentRoots={documentRoots} />
+                            </dd>
+                        </DefinitionList>
+                    ) : (
+                        <Loader />
+                    )}
+                </div>
+            </div>
+        </Popup>
+    );
+});
+
+export default ActivityPermissions;

@@ -1,6 +1,7 @@
 import { Access } from '@tdev-api/document';
 import {
     GroupPermission as GroupPermissionProps,
+    Permissions,
     UserPermission as UserPermissionProps,
     documentRootPermissions as apiDocumentRootPermissions,
     createGroupPermission as createGroupPermissionApi,
@@ -316,33 +317,40 @@ class PermissionStore extends iStore<`update-${string}`> {
         return this.withAbortController(loadPermissionsRequestKey(idsToLoad), async (signal) => {
             return apiDocumentRootPermissions(idsToLoad, signal.signal).then(
                 action(({ data }) => {
-                    data.forEach((p) => {
-                        const docRoot = new DocumentRoot(
-                            { id: p.id, access: p.access, sharedAccess: p.sharedAccess },
-                            new UnknownMeta(),
-                            this.root.documentRootStore,
-                            true
-                        );
-                        const current = this.root.documentRootStore.find(p.id);
-                        if (current && !current.isUnknown) {
-                            current.setRootAccess(p.access, true);
-                            current.setSharedAccess(p.sharedAccess, true);
-                        } else {
-                            this.root.documentRootStore.addDocumentRoot(docRoot);
-                        }
-
-                        p.userPermissions.forEach((up) => {
-                            this.addUserPermission(new UserPermission({ ...up, documentRootId: p.id }, this));
-                        });
-                        p.groupPermissions.forEach((gp) => {
-                            this.addGroupPermission(
-                                new GroupPermission({ ...gp, documentRootId: p.id }, this)
-                            );
-                        });
-                        this.loadedDocumentRootIds.set(p.id, true);
-                    });
+                    data.forEach((permissions) => this.addLoadedPermissions(permissions));
                 })
             );
+        });
+    }
+
+    /**
+     * Adds the access and the permissions of a document root, as returned by `POST /documentRoots/permissions`.
+     * For teachers, the response has only the permissions of their own groups and students, so nothing is removed.
+     */
+    @action
+    addLoadedPermissions(p: Permissions) {
+        const current = this.root.documentRootStore.find(p.id);
+        if (current && !current.isUnknown) {
+            current.setRootAccess(p.access, true);
+            current.setSharedAccess(p.sharedAccess, true);
+        } else {
+            this.addDummyRoot(p);
+        }
+        this.addPermissionsOf(p);
+    }
+
+    /**
+     * Replaces the permissions of document roots with complete responses of the api, e.g. those of activities
+     * for managers, in one action. Roots that are not loaded are added as dummies, e.g. for a list.
+     */
+    @action
+    replacePermissionsOfRoots(permissions: Permissions[]) {
+        this.removeFromStoreByDocumentRootIds(permissions.map((p) => p.id));
+        permissions.forEach((p) => {
+            if (!this.root.documentRootStore.find(p.id)) {
+                this.addDummyRoot(p);
+            }
+            this.addPermissionsOf(p);
         });
     }
 
@@ -351,6 +359,26 @@ class PermissionStore extends iStore<`update-${string}`> {
         this.userPermissions.clear();
         this.groupPermissions.clear();
         this.loadedDocumentRootIds.clear();
+    }
+
+    private addDummyRoot(p: Permissions) {
+        const docRoot = new DocumentRoot(
+            { id: p.id, access: p.access, sharedAccess: p.sharedAccess },
+            new UnknownMeta(),
+            this.root.documentRootStore,
+            true
+        );
+        this.root.documentRootStore.addDocumentRoot(docRoot);
+    }
+
+    private addPermissionsOf(p: Permissions) {
+        p.userPermissions.forEach((up) => {
+            this.addUserPermission(new UserPermission({ ...up, documentRootId: p.id }, this));
+        });
+        p.groupPermissions.forEach((gp) => {
+            this.addGroupPermission(new GroupPermission({ ...gp, documentRootId: p.id }, this));
+        });
+        this.loadedDocumentRootIds.set(p.id, true);
     }
 }
 

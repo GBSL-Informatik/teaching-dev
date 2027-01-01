@@ -1,0 +1,49 @@
+import { mdiAccountArrowRightOutline } from '@mdi/js';
+import { Confirm } from '@tdev-components/shared/Button/Confirm';
+import SelectInput from '@tdev-components/shared/SelectInput';
+import { useStore } from '@tdev-hooks/useStore';
+import type Activity from '@tdev-models/Activity';
+import clsx from 'clsx';
+import { observer } from 'mobx-react-lite';
+import React from 'react';
+import styles from './styles.module.scss';
+
+interface Props {
+    activity: Activity;
+}
+
+/** The previous owner keeps their permission. */
+const TransferOwnership = observer((props: Props) => {
+    const { activity } = props;
+    const userStore = useStore('userStore');
+    const [draft, setDraft] = React.useState<string | null>(null);
+    const ownerId = draft ?? activity.ownerId ?? '';
+    const options = React.useMemo(
+        () => userStore.elevatedUsers.map((user) => ({ value: user.id, label: user.name })),
+        [userStore.elevatedUsers]
+    );
+
+    const handleTransfer = () => {
+        activity
+            .transferOwnership(ownerId)
+            .catch((error) => console.warn('Error transferring activity', activity.id, error))
+            .finally(() => setDraft(null));
+    };
+
+    return (
+        <div className={clsx(styles.owner)}>
+            <SelectInput options={options} value={ownerId} onChange={setDraft} />
+            {draft !== null && draft !== activity.ownerId && (
+                <Confirm
+                    icon={mdiAccountArrowRightOutline}
+                    color="orange"
+                    title="Besitz übergeben"
+                    confirmText="Übergeben?"
+                    onConfirm={handleTransfer}
+                />
+            )}
+        </div>
+    );
+});
+
+export default TransferOwnership;

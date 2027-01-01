@@ -33,12 +33,6 @@ export interface UpdateConfig {
     sharedAccess?: Access;
 }
 
-export interface DocumentRootUpdate {
-    id: string;
-    access: Access;
-    sharedAccess: Access;
-}
-
 interface FindManyForData {
     documentRootIds: string[];
     ignoreMissingRoots?: boolean;
