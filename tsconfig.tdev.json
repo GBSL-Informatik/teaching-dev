@@ -6,6 +6,7 @@
         "types": [
             "docusaurus-plugin-sass",
             "@docusaurus/module-type-aliases",
+            "@docusaurus/theme-classic",
             "node",
             "@types/wicg-file-system-access"
         ],
