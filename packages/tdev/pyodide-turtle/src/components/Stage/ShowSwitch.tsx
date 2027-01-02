@@ -2,7 +2,7 @@ import { mdiCast, mdiCastOff } from '@mdi/js';
 import Button from '@tdev-components/shared/Button';
 import { SIZE_S } from '@tdev-components/shared/iconSizes';
 import { observer } from 'mobx-react-lite';
-import type Session from '../../models/Session';
+import type { default as Session, ShowStatus } from '../../models/Session';
 import styles from './styles.module.scss';
 
 interface Props {
@@ -10,23 +10,18 @@ interface Props {
 }
 
 /** Why the own drawing cannot be shown right now. */
-const obstacleOf = ({ canShow, channel }: Session): string | undefined => {
-    if (!canShow) {
-        return 'Du hast nur Leserechte';
-    }
-    if (!channel.isJoined) {
-        return 'Keine Verbindung';
-    }
-    if (channel.otherScreens === 0) {
-        return channel.isScreenOpen ? 'Keine andere Leinwand offen' : 'Keine Leinwand offen';
-    }
+const OBSTACLES: Partial<Record<ShowStatus, string>> = {
+    'read-only': 'Du hast nur Leserechte',
+    offline: 'Keine Verbindung',
+    'no-screen': 'Keine Leinwand offen',
+    'no-other-screen': 'Keine andere Leinwand offen'
 };
 
 /** Shows the own drawing on the open screens of others, until it is ended. */
 const ShowSwitch = observer(({ session }: Props) => {
     const { sender } = session;
     const { isShowing } = sender;
-    const obstacle = isShowing ? undefined : obstacleOf(session);
+    const obstacle = isShowing ? undefined : OBSTACLES[session.showStatus];
 
     const handleClick = () => (isShowing ? sender.end() : sender.show());
     return (

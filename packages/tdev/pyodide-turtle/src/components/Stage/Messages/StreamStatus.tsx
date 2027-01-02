@@ -22,30 +22,31 @@ const END_STATUS: Record<EndReason, Status> = {
     'too-much': { type: 'danger', text: 'Dein Programm zeichnet zu viel und wird nicht mehr gezeigt.' }
 };
 
-const statusOf = ({ sender, channel, screen }: Session): Status | undefined => {
+const statusOf = ({ sender, channel, showStatus }: Session): Status | undefined => {
     if (!sender.isShowing) {
         return sender.endReason && END_STATUS[sender.endReason];
     }
-    if (!channel.isJoined) {
-        return {
-            type: 'warning',
-            text: 'Keine Verbindung: Deine Zeichnung erscheint wieder, sobald du verbunden bist.'
-        };
-    }
     const { otherScreens } = channel;
-    if (otherScreens === 0) {
-        return {
-            type: 'info',
-            text: 'Keine Leinwand offen: Deine Zeichnung erscheint, sobald eine geöffnet wird.'
-        };
+    switch (showStatus) {
+        case 'offline':
+            return {
+                type: 'warning',
+                text: 'Keine Verbindung: Deine Zeichnung erscheint wieder, sobald du verbunden bist.'
+            };
+        case 'no-screen':
+        case 'no-other-screen':
+            return {
+                type: 'info',
+                text: 'Keine Leinwand offen: Deine Zeichnung erscheint, sobald eine geöffnet wird.'
+            };
+        case 'no-drawing':
+            return { type: 'info', text: 'Starte dein Programm, um es auf der Leinwand zu zeigen.' };
+        case 'visible':
+            return {
+                type: 'success',
+                text: `Sichtbar auf ${otherScreens} ${otherScreens === 1 ? 'Leinwand' : 'Leinwänden'}`
+            };
     }
-    if (!screen.hasDrawing) {
-        return { type: 'info', text: 'Starte dein Programm, um es auf der Leinwand zu zeigen.' };
-    }
-    return {
-        type: 'success',
-        text: `Sichtbar auf ${otherScreens} ${otherScreens === 1 ? 'Leinwand' : 'Leinwänden'}`
-    };
 };
 
 /** Whether the open screens show the own drawing, and why not. */

@@ -11,6 +11,13 @@ import StreamSender from '../streaming/StreamSender';
 import type Screen from './Screen';
 
 /**
+ * Whether the own drawing is on the screens of others, or why not. `ready`: it is not shown, but could be.
+ * `no-other-screen`: only the screen of this page is open.
+ */
+export type ShowStatus =
+    'read-only' | 'offline' | 'no-screen' | 'no-other-screen' | 'ready' | 'no-drawing' | 'visible';
+
+/**
  * A visit of a turtle activity: shows the own drawing on the open screens of the activity,
  * and what others show while the screen of this page is open.
  */
@@ -67,6 +74,24 @@ export default class Session {
             return false;
         }
         return user.id === this.activity.ownerId || (user.hasElevatedAccess && this.canShow);
+    }
+
+    @computed
+    get showStatus(): ShowStatus {
+        const { isShowing } = this.sender;
+        if (!isShowing && !this.canShow) {
+            return 'read-only';
+        }
+        if (!this.channel.isJoined) {
+            return 'offline';
+        }
+        if (this.channel.otherScreens === 0) {
+            return this.channel.isScreenOpen ? 'no-other-screen' : 'no-screen';
+        }
+        if (!isShowing) {
+            return 'ready';
+        }
+        return this.screen.hasDrawing ? 'visible' : 'no-drawing';
     }
 
     handleFrame(frame: TurtleFrame) {
