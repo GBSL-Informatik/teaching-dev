@@ -3,7 +3,7 @@ import type { TurtleCommand } from '../../protocol';
 /** A part of what a person draws. A stream starts with the whole drawing and replaces their previous stream. */
 export interface CommandMessage {
     type: 'commands';
-    runId: string;
+    streamId: string;
     /** Counts the messages of a stream from 0, so receivers notice a gap. */
     index: number;
     commands: TurtleCommand[];

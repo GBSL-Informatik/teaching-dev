@@ -77,7 +77,7 @@ const isCommand: Check = (value) => hasValidType(COMMAND_CHECKS, value);
 
 const STREAM_CHECKS: Record<StreamMessage['type'], Check> = {
     commands: hasFields({
-        runId: isString,
+        streamId: isString,
         index: isNumber,
         commands: (value) => Array.isArray(value) && value.every(isCommand),
         complete: isBoolean

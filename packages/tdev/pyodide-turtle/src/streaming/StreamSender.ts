@@ -200,7 +200,7 @@ export default class StreamSender {
                 this.channel.send({ to: 'hosts', data: message }),
                 delay(interval)
             ]);
-            if (message.runId === this.streamId) {
+            if (message.streamId === this.streamId) {
                 this.handleResult(result);
             }
         }
@@ -249,7 +249,7 @@ export default class StreamSender {
     }
 
     private commandMessage(commands: TurtleCommand[], complete: boolean): CommandMessage {
-        return { type: 'commands', runId: this.streamId!, index: this.nextIndex++, commands, complete };
+        return { type: 'commands', streamId: this.streamId!, index: this.nextIndex++, commands, complete };
     }
 
     private handleResult({ ok, receivers }: LiveSendResult) {
