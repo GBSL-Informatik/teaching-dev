@@ -79,9 +79,6 @@ export interface CreatableFileType {
 
 const DEFAULT_FILE_PRIORITY = 10;
 
-/** The data as the api returns it, e.g. without the class of a Quill delta. */
-const asApiData = (data: unknown): unknown => JSON.parse(JSON.stringify(data));
-
 class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `update-${string}`> {
     readonly root: RootStore;
     documents = observable.array<DocumentModelType>([]);
@@ -301,16 +298,13 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
     /**
      * The data of a document with changes that could not be saved yet, e.g. while offline. `undefined` if the
      * document also changed on the server since: then the version of the server wins.
-     * Compares the data, as `updatedAt` holds the time of this device after a change.
      */
     getUnsavedData(loaded: DocumentProps<DocumentType>) {
         const current = this.find(loaded.id);
-        if (!current?.hasUnsavedChanges) {
+        if (!current?.hasUnsavedChanges || !current.isSyncedVersion(loaded.data)) {
             return;
         }
-        const syncedVersions = [current._pristine, current._unconfirmed].filter((data) => data !== undefined);
-        const isSyncedVersion = syncedVersions.some((data) => isEqual(asApiData(data), loaded.data));
-        return isSyncedVersion ? current.data : undefined;
+        return current.data;
     }
 
     /** Applies the result of `getUnsavedData` to the model that replaced the document, and saves it. */
@@ -365,19 +359,18 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
             }
             const onBehalfOf = model.authorId !== this.root.userStore.current?.id && hasAdminAccess;
             const sentData = { ...model.data };
-            model._unconfirmed ??= sentData;
-            let signal: AbortSignal;
-            return this.withAbortController(`save-${id}`, (sig) => {
-                signal = sig.signal;
-                return apiUpdate(model.id, sentData, onBehalfOf, sig.signal);
-            })
+            model.trackSent(sentData);
+            return this.withAbortController(`save-${id}`, (sig) =>
+                apiUpdate(model.id, sentData, onBehalfOf, sig.signal).then((response) => {
+                    // The next save aborts a running one, which may not have reached the server.
+                    if (!sig.signal.aborted) {
+                        model.trackSaved(sentData);
+                    }
+                    return response;
+                })
+            )
                 .then(
                     action(({ data }) => {
-                        // The next save aborts a running one, which may not have reached the server.
-                        if (!signal.aborted) {
-                            model._pristine = sentData;
-                            model._unconfirmed = undefined;
-                        }
                         if (data) {
                             if (replaceStoreModel) {
                                 return this.addToStore(data);
@@ -457,8 +450,7 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
             const updatedAt = new Date(change.updatedAt);
             model.setData(change.data, Source.API, updatedAt);
             // not `change.data`, which some models do not accept in every state
-            model._pristine = model.data;
-            model._unconfirmed = undefined;
+            model.trackSaved(model.data);
             setTimeout(() => {
                 model.postUpdate(change.meta);
             }, 0);
