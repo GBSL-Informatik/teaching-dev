@@ -23,8 +23,14 @@ const clear = (turtle: number): TurtleCommand => ({ type: 'clear', turtle });
 
 describe('dropErased', () => {
     it('drops everything before the last reset', () => {
-        const commands: TurtleCommand[] = [line(0, 1), { type: 'reset' }, line(0, 2)];
-        expect(dropErased(commands)).toEqual([{ type: 'reset' }, line(0, 2)]);
+        const commands: TurtleCommand[] = [
+            line(0, 1),
+            { type: 'reset' },
+            line(0, 2),
+            { type: 'reset' },
+            line(0, 3)
+        ];
+        expect(dropErased(commands)).toEqual([{ type: 'reset' }, line(0, 3)]);
     });
 
     it('drops what a turtle drew before its clear(), but keeps where it stands and where it heads', () => {
@@ -52,6 +58,7 @@ describe('dropErased', () => {
             turn(0, 90),
             { type: 'reset' } as const,
             line(0, 2),
+            turn(0, 180),
             clear(0),
             line(1, 3)
         ];

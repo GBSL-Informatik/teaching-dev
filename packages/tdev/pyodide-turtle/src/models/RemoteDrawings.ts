@@ -6,12 +6,12 @@ import type Screen from './Screen';
 
 /** What others show on a screen while it is open, by user id. Only turtle activities receive any. */
 export default class RemoteDrawings {
-    private readonly screen: Screen;
+    private readonly screen: Pick<Screen, 'isFrozen' | 'requestFrame'>;
     private readonly drawings = observable.map<string, RemoteDrawing>([], { deep: false });
     /** The person whose drawing stands out from the others. */
     @observable accessor highlightedUserId: string | undefined = undefined;
 
-    constructor(screen: Screen) {
+    constructor(screen: Pick<Screen, 'isFrozen' | 'requestFrame'>) {
         this.screen = screen;
     }
 

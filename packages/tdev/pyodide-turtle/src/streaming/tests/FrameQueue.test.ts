@@ -40,7 +40,8 @@ describe('FrameQueue', () => {
 
     it('cannot take a command that alone is larger than a message', () => {
         const queue = queueOf(moves(1));
-        expect(queue.take(sizeOf(moves(1)) - 3)).toBeUndefined();
+        // In a message, a command takes its size without one of the brackets: one byte too little.
+        expect(queue.take(sizeOf(moves(1)) - 2)).toBeUndefined();
     });
 
     it('merges a frame that erases drawings with the waiting ones', () => {

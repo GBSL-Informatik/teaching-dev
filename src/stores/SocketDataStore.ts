@@ -35,8 +35,8 @@ const SOCKET_ID_HEADER = 'x-metadata-sid';
  * an unanswered message must not count as rejected because the network is slow.
  */
 const LIVE_ANSWER_TIMEOUT_MS = 60_000;
-const NOT_JOINED: LiveJoinResult = { ok: false };
-const REJECTED: LiveSendResult = { ok: false, receivers: 0 };
+const NOT_JOINED: Readonly<LiveJoinResult> = { ok: false };
+const REJECTED: Readonly<LiveSendResult> = { ok: false, receivers: 0 };
 
 /**
  * Handles the socket events of a record type, see `assets/coreRecordHandlers.ts` for the types of the core.

@@ -46,6 +46,10 @@ const statusOf = ({ sender, channel, showStatus }: Session): Status | undefined 
                 type: 'success',
                 text: `Sichtbar auf ${otherScreens} ${otherScreens === 1 ? 'Leinwand' : 'Leinwänden'}`
             };
+        case 'read-only':
+        case 'ready':
+            // only while not showing
+            return undefined;
     }
 };
 
