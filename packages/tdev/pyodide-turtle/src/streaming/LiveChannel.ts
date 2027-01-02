@@ -4,7 +4,8 @@ import type { SocketDataStore } from '@tdev-stores/SocketDataStore';
 import { action, compareStructural, computed, observable, observableRef, reaction, runInAction } from 'mobx';
 
 /**
- * Takes part in the live channel of an activity: always as member, and as screen while it is open.
+ * Takes part in the live channel of an activity: always as member, and while the screen of this page is open
+ * also as host.
  * Joins both again after a reconnect.
  */
 export default class LiveChannel {
@@ -26,7 +27,7 @@ export default class LiveChannel {
         this.activityId = activity.id;
         this.socketStore = socketStore;
         this.disposers = [
-            socketStore.listenLive(activity.id, { onMessage, onScreens: this.handleScreens }),
+            socketStore.listenLive(activity.id, { onMessage, onHosts: this.handleHosts }),
             reaction(
                 // Losing access ends the roles, so join again when it changes. Joining twice has no effect.
                 () => ({ socketId: socketStore.socketId, access: activity.access }),
@@ -52,7 +53,7 @@ export default class LiveChannel {
     closeScreen() {
         this.latestScreenJoin += 1;
         this.isScreenOpen = false;
-        this.socketStore.leaveLive({ activityId: this.activityId, as: 'screen' });
+        this.socketStore.leaveLive({ activityId: this.activityId, as: 'host' });
     }
 
     send(publication: Omit<LivePublication, 'activityId'>) {
@@ -83,13 +84,13 @@ export default class LiveChannel {
         }
         runInAction(() => {
             this.limits = result.ok ? result.limits : undefined;
-            this.updateScreens(result.ok ? result.screens : 0);
+            this.updateScreens(result.ok ? result.hosts : 0);
         });
     }
 
     private async joinScreen() {
         const attempt = ++this.latestScreenJoin;
-        const result = await this.socketStore.joinLive({ activityId: this.activityId, as: 'screen' });
+        const result = await this.socketStore.joinLive({ activityId: this.activityId, as: 'host' });
         if (result.ok || attempt !== this.latestScreenJoin) {
             return;
         }
@@ -107,14 +108,14 @@ export default class LiveChannel {
         this.otherScreens = 0;
     }
 
-    private readonly handleScreens = (count: number) => {
+    private readonly handleHosts = (count: number) => {
         // Nothing can be sent before joining as member, and the answer to that has the count.
         if (this.isJoined) {
             this.updateScreens(count);
         }
     };
 
-    /** The api counts the screen of this page too, but never sends it the messages of this page. */
+    /** The api counts the own host too, but never sends it the messages of this page. */
     private readonly updateScreens = action((count: number) => {
         const ownScreens = this.isScreenOpen ? 1 : 0;
         this.otherScreens = Math.max(0, count - ownScreens);

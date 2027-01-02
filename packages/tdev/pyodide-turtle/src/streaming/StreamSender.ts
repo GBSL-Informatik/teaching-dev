@@ -144,7 +144,7 @@ export default class StreamSender {
 
     private async sendEnd() {
         this.hasMissedEnd = false;
-        const { ok } = await this.channel.send({ to: 'screens', data: { type: 'end' } });
+        const { ok } = await this.channel.send({ to: 'hosts', data: { type: 'end' } });
         this.hasMissedEnd = !ok;
     }
 
@@ -197,7 +197,7 @@ export default class StreamSender {
             }
             const interval = 1000 / (messagesPerSecond * LIMIT_MARGIN);
             const [result] = await Promise.all([
-                this.channel.send({ to: 'screens', data: message }),
+                this.channel.send({ to: 'hosts', data: message }),
                 delay(interval)
             ]);
             if (message.runId === this.streamId) {

@@ -48,8 +48,8 @@ export interface RecordHandler<T> {
 /** What a page receives from the live channel of an activity. */
 export interface LiveListener {
     onMessage: (message: LiveMessage) => void;
-    /** The number of open screens changed, including the own one. */
-    onScreens: (count: number) => void;
+    /** The number of hosts changed, including the own one. */
+    onHosts: (count: number) => void;
 }
 
 const fetchSocketAuth = async (): Promise<{ token?: string }> => {
@@ -323,8 +323,8 @@ export class SocketDataStore extends iStore<'ping'> {
         socket.on(IoEvent.LIVE_MESSAGE, (message) => {
             this.liveListeners.get(message.activityId)?.onMessage(message);
         });
-        socket.on(IoEvent.LIVE_SCREENS, ({ activityId, count }) => {
-            this.liveListeners.get(activityId)?.onScreens(count);
+        socket.on(IoEvent.LIVE_HOSTS, ({ activityId, count }) => {
+            this.liveListeners.get(activityId)?.onHosts(count);
         });
         socket.on(IoEvent.CONNECTED_CLIENTS, this.updateConnectedClients.bind(this));
         socket.on(

@@ -124,7 +124,7 @@ export default class Session {
     }
 
     private readonly handleMessage = ({ to, userId, data }: LiveMessage) => {
-        if (to === 'screens') {
+        if (to === 'hosts') {
             this.handleStreamMessage(userId, parseStreamMessage(data));
         } else {
             this.handleControlMessage(parseControlMessage(data));

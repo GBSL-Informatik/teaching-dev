@@ -12,7 +12,7 @@ export enum IoEvent {
     CONNECTED_CLIENTS = 'CONNECTED_CLIENTS',
     ACTION = 'ACTION',
     LIVE_MESSAGE = 'LIVE_MESSAGE',
-    LIVE_SCREENS = 'LIVE_SCREENS'
+    LIVE_HOSTS = 'LIVE_HOSTS'
 }
 
 export enum RecordType {
@@ -122,10 +122,10 @@ export interface Action<T = Actions> {
 }
 
 /**
- * The live channel of an activity: members send to the open screens, and screens to the members.
+ * The live channel of an activity: members send to the hosts, and hosts to the members.
  * The contract with the api: https://github.com/GBSL-Informatik/teaching-api/issues/90
  */
-export type LiveRole = 'member' | 'screen';
+export type LiveRole = 'member' | 'host';
 
 export interface LiveParticipation {
     activityId: string;
@@ -137,11 +137,11 @@ export interface LiveLimits {
     maxMessageBytes: number;
 }
 
-export type LiveJoinResult = { ok: true; screens: number; limits: LiveLimits } | { ok: false };
+export type LiveJoinResult = { ok: true; hosts: number; limits: LiveLimits } | { ok: false };
 
 export interface LivePublication<T = unknown> {
     activityId: string;
-    to: 'screens' | 'members';
+    to: 'hosts' | 'members';
     /** only with `to: 'members'`: reaches only these people */
     userIds?: string[];
     data: T;
@@ -163,9 +163,9 @@ export interface LiveMessage<T = unknown> {
     data: T;
 }
 
-export interface LiveScreens {
+export interface LiveHosts {
     activityId: string;
-    /** number of open screens (sockets), including the own one */
+    /** number of hosts (sockets), including the own one */
     count: number;
 }
 
@@ -191,7 +191,7 @@ export type ServerToClientEvents = {
     [IoEvent.CONNECTED_CLIENTS]: (message: ConnectedClients) => void;
     [IoEvent.ACTION]: (message: Action['action']) => void;
     [IoEvent.LIVE_MESSAGE]: (message: LiveMessage) => void;
-    [IoEvent.LIVE_SCREENS]: (screens: LiveScreens) => void;
+    [IoEvent.LIVE_HOSTS]: (hosts: LiveHosts) => void;
 };
 
 export interface ClientToServerEvents {
