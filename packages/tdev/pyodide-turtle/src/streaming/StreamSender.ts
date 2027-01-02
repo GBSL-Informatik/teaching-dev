@@ -2,15 +2,13 @@ import type { LiveSendResult } from '@tdev-api/IoEventTypes';
 import { action, observable } from 'mobx';
 import { v4 as uuidv4 } from 'uuid';
 import type { TurtleFrame } from '../../protocol';
-import Recording from '../models/Recording';
+import Recording, { MAX_COMMANDS } from '../models/Recording';
 import FrameQueue, { type MessagePart } from './FrameQueue';
 import type LiveChannel from './LiveChannel';
 import type { CommandMessage } from './messages';
 
 /** Stays below the limits of the API: they also apply to the control messages, and to the envelope of a message. */
 const LIMIT_MARGIN = 0.8;
-/** Programs that draw much faster than the messages are sent, e.g. an endless loop with speed(0). */
-const MAX_PENDING = 50_000;
 
 /** Why showing ended without the person ending it. */
 export type EndReason = 'removed' | 'rejected' | 'too-much';
@@ -118,7 +116,8 @@ export default class StreamSender {
             this.startStream();
         }
         this.queue.push(frame.commands);
-        if (this.queue.commandCount > MAX_PENDING) {
+        // The program draws much faster than the messages are sent.
+        if (this.queue.commandCount > MAX_COMMANDS) {
             this.end('too-much');
             return;
         }

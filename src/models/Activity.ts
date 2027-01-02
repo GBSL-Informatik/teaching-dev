@@ -6,8 +6,9 @@ import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import { action, compareShallow, computed, observable } from 'mobx';
 
 /**
- * Without a `rootMeta` of the activity type, the content has no main document. Such roots are `isUnknown` although they are loaded,
- * so update their permissions with `replacePermissionsOfRoots`: `addLoadedPermissions` replaces them with a dummy.
+ * Without a `rootMeta` of the activity type, the content has no main document. Such roots are `isUnknown`
+ * although they are loaded, so update their permissions with `replacePermissionsOfRoots`:
+ * `addLoadedPermissions` replaces them with a dummy.
  */
 const ROOT_META = new UnknownMeta();
 

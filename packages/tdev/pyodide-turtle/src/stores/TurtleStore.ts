@@ -84,21 +84,14 @@ export default class TurtleStore {
      * the page, the screen and its drawing are released.
      */
     retain(id: string): () => void {
-        this.viewers.set(id, (this.viewers.get(id) ?? 0) + 1);
-        return () => {
-            const count = (this.viewers.get(id) ?? 1) - 1;
-            if (count > 0) {
-                this.viewers.set(id, count);
-                return;
-            }
-            this.viewers.delete(id);
+        return increment(this.viewers, id, () => {
             // React may remount a component right away (e.g. in StrictMode): keep the screen then.
             setTimeout(() => {
                 if (!this.viewers.has(id)) {
                     this.release(id);
                 }
             }, 0);
-        };
+        });
     }
 
     isPlaced(id: string): boolean {
@@ -149,15 +142,16 @@ export default class TurtleStore {
     }
 }
 
-/** Counts a key up and returns the function that counts it down again. */
-function increment<Key>(counts: Map<Key, number>, key: Key): () => void {
+/** Counts a key up and returns the function that counts it down again, calling `onLast` at zero. */
+function increment<Key>(counts: Map<Key, number>, key: Key, onLast?: () => void): () => void {
     counts.set(key, (counts.get(key) ?? 0) + 1);
     return () => {
         const count = (counts.get(key) ?? 1) - 1;
         if (count > 0) {
             counts.set(key, count);
-        } else {
-            counts.delete(key);
+            return;
         }
+        counts.delete(key);
+        onLast?.();
     };
 }

@@ -2,8 +2,8 @@ import type { TurtleCommand, TurtleFrame } from '../../protocol';
 import { dropAllDrawings } from '../streaming/dropErased';
 import { toStill } from '../streaming/toStill';
 
-/** More would take too long to send, e.g. of an endless loop with speed(0). */
-const MAX_COMMANDS = 50_000;
+/** More commands would take too long to send, e.g. of an endless loop with speed(0). */
+export const MAX_COMMANDS = 50_000;
 
 /** The commands of the running program, to draw its picture on a screen that missed them. */
 export default class Recording {
