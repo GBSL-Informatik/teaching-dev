@@ -1,20 +1,30 @@
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import siteConfig from '@generated/docusaurus.config';
+import { isDummyId } from '@tdev-hooks/useDummyId';
 import type ViewStore from '@tdev-stores/ViewStores';
 import * as Comlink from 'comlink';
-import { action, computed, observable, observableRef, reaction, runInAction } from 'mobx';
+import {
+    action,
+    computed,
+    observable,
+    observableRef,
+    reaction,
+    runInAction,
+    type IObservableArray
+} from 'mobx';
 import { PY_AWAIT_INPUT, PY_CANCEL_ALL, PY_CANCEL_INPUT, PY_INPUT } from '../config';
 import type { EventDeliveryResult, ExecutionEvent } from '../events';
 import type { ExtensionMessage } from '../extensions';
 import ClientExtensions from '../extensions/client';
 import { initializeInputServiceWorker } from '../helpers/inputServiceWorker';
 import { receiveWorkerMessages } from '../messageChannel';
-import type { Message } from '../messages';
+import type { ErrorMessage, LogMessage, Message } from '../messages';
 import type PyodideCode from '../models/PyodideCode';
 import PyodideRuntime from '../models/PyodideRuntime';
 import ExtensionEventStore from './ExtensionEventStore';
 
 const BASE_URL = siteConfig.baseUrl || '/';
+const NO_LOGS: readonly (LogMessage | ErrorMessage)[] = [];
 
 interface InputRequest {
     requestId: string;
@@ -23,7 +33,13 @@ interface InputRequest {
 
 export default class PyodideStore {
     viewStore: ViewStore;
+    // By editor id, not on the document: loading the page's content again, e.g. after a reconnect, replaces it.
     readonly executions = observable.map<string, number>();
+    /** The latest executions whose code has started, after preparing Python and its packages. */
+    private readonly startedExecutions = observable.map<string, number>();
+    private readonly logs = observable.map<string, IObservableArray<LogMessage | ErrorMessage>>([], {
+        deep: false
+    });
     readonly events = new ExtensionEventStore(this);
     readonly extensions: ClientExtensions;
     private readonly retainedRuntimes = new Set<string>();
@@ -51,8 +67,31 @@ export default class PyodideStore {
         // as a teacher, switches to another user's documents.
         reaction(
             () => [viewStore.root.pageStore.currentPath, viewStore.root.userStore.viewedUserId],
-            () => this.stopAllExecutions()
+            () => this.leaveEditors()
         );
+    }
+
+    isPreparing(id: string): boolean {
+        return this.executions.has(id) && this.startedExecutions.get(id) !== this.executions.get(id);
+    }
+
+    logsOf(id: string): readonly (LogMessage | ErrorMessage)[] {
+        return this.logs.get(id) ?? NO_LOGS;
+    }
+
+    @action
+    clearLogs(id: string) {
+        this.logs.delete(id);
+    }
+
+    @action
+    addLog(message: LogMessage | ErrorMessage) {
+        const logs = this.logs.get(message.id);
+        if (logs) {
+            logs.push(message);
+            return;
+        }
+        this.logs.set(message.id, observable.array([message], { deep: false }));
     }
 
     @action
@@ -64,8 +103,7 @@ export default class PyodideStore {
         const source = code.combinedCode;
         const title = code.title;
         const packages = [...code.meta.packages];
-        code.clearMessages();
-        code.setRuntimeId(executionId);
+        this.clearLogs(code.id);
         this.executions.set(code.id, executionId);
         this.latestExecutions.set(code.id, executionId);
         this.retainedRuntimes.delete(code.id);
@@ -133,7 +171,7 @@ export default class PyodideStore {
                     return;
                 }
                 const message = error instanceof Error ? error.message : String(error);
-                code.addLogMessage({ type: 'error', message, id: code.id, timeStamp: Date.now() });
+                this.addLog({ type: 'error', message, id: code.id, timeStamp: Date.now() });
                 this.cancelCodeExecution(code.id);
                 this.retainedRuntimes.add(code.id);
                 this.latestExecutions.delete(code.id);
@@ -144,21 +182,12 @@ export default class PyodideStore {
                 this.events.close(code.id, executionId);
                 this.cancellations.delete(executionId);
                 if (this.executions.get(code.id) === executionId) {
-                    this.executions.delete(code.id);
-                    code.setRuntimeId(null);
+                    this.endExecution(code.id);
                 }
                 if (runtime) {
                     this.releaseRuntime(code.id, runtime);
                 }
             });
-        }
-    }
-
-    /** Stops by id, without the remote action of PyodideCode.stopExecution(): only this browser's view changed. */
-    @action
-    stopAllExecutions() {
-        for (const id of [...this.executions.keys()]) {
-            this.stopExecution(id);
         }
     }
 
@@ -175,7 +204,7 @@ export default class PyodideStore {
         }
         this.cancellations.get(executionId)?.();
         this.cancellations.delete(executionId);
-        this.executions.delete(id);
+        this.endExecution(id);
         this.runtimes.get(id)?.terminate();
         this.runtimes.delete(id);
         // One warm replacement for all editors: a stopped editor may never run again.
@@ -187,27 +216,27 @@ export default class PyodideStore {
     handleMessage(code: PyodideCode, message: Message) {
         switch (message.type) {
             case 'execution-started':
-                code.markRunning(message.executionId);
+                this.startedExecutions.set(code.id, message.executionId);
                 break;
             case 'event-subscriptions':
                 if (message.operation === 'close') {
                     this.events.close(code.id, message.executionId);
                 } else {
-                    this.events.open(code, message.executionId, message.sources);
+                    this.events.open(code.id, message.executionId, message.sources);
                 }
                 break;
             case 'extension':
                 this.handleExtensionMessage(code, message);
                 break;
             case 'clear':
-                code.clearMessages();
+                this.clearLogs(code.id);
                 break;
             case 'log':
-                code.addLogMessage(message);
+                this.addLog(message);
                 break;
             case 'error':
                 this.retainedRuntimes.add(code.id);
-                code.addLogMessage(message);
+                this.addLog(message);
                 break;
         }
     }
@@ -278,6 +307,16 @@ export default class PyodideStore {
         }
     }
 
+    /** Stops by id, without the remote action of PyodideCode.stopExecution(): only this browser's view changed. */
+    @action
+    private leaveEditors() {
+        for (const id of [...this.executions.keys()]) {
+            this.stopExecution(id);
+        }
+        // Ids of editors without a stored document are generated, and may be used again on the next page.
+        [...this.logs.keys()].filter(isDummyId).forEach((id) => this.logs.delete(id));
+    }
+
     private handleExtensionMessage(code: PyodideCode, message: ExtensionMessage) {
         const executionId = this.executions.get(code.id);
         try {
@@ -286,14 +325,13 @@ export default class PyodideStore {
             if (executionId === undefined || this.executions.get(code.id) !== executionId) {
                 return;
             }
-            code.addLogMessage({
+            this.addLog({
                 type: 'error',
                 message: error instanceof Error ? error.message : String(error),
                 id: code.id,
                 timeStamp: Date.now()
             });
             this.stopExecution(code.id);
-            code.setRuntimeId(null);
         }
     }
 
@@ -345,6 +383,11 @@ export default class PyodideStore {
         });
         this.awaitingInputPrompt.set(event.data.id, event.data.prompt);
     });
+
+    private endExecution(id: string) {
+        this.executions.delete(id);
+        this.startedExecutions.delete(id);
+    }
 
     private runtimeFor(id: string) {
         const retainedRuntime = this.runtimes.get(id);

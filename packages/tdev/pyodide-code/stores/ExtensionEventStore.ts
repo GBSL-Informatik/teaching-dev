@@ -6,11 +6,10 @@ import {
     type ExecutionEventSource,
     type WebEvent
 } from '../events';
-import type PyodideCode from '../models/PyodideCode';
 import type PyodideStore from './PyodideStore';
 
 interface Subscription {
-    code: PyodideCode;
+    editorId: string;
     executionId: number;
 }
 
@@ -29,15 +28,15 @@ export default class ExtensionEventStore {
 
     getExecutionId(source: EventSource): number | undefined {
         const owner = this.subscriptions.get(eventSourceKey(source));
-        if (!owner || this.store.executions.get(owner.code.id) !== owner.executionId) {
+        if (!owner || this.store.executions.get(owner.editorId) !== owner.executionId) {
             return;
         }
         return owner.executionId;
     }
 
     @action
-    open(code: PyodideCode, executionId: number, sources: readonly ExecutionEventSource[]) {
-        if (this.store.executions.get(code.id) !== executionId) {
+    open(editorId: string, executionId: number, sources: readonly ExecutionEventSource[]) {
+        if (this.store.executions.get(editorId) !== executionId) {
             throw new Error('This Python execution is no longer active.');
         }
         for (const source of sources) {
@@ -52,14 +51,14 @@ export default class ExtensionEventStore {
             }
         }
         for (const source of sources) {
-            this.subscriptions.set(eventSourceKey(source), { code, executionId });
+            this.subscriptions.set(eventSourceKey(source), { editorId, executionId });
         }
     }
 
     @action
     close(editorId: string, executionId: number) {
         for (const [key, owner] of this.subscriptions) {
-            if (owner.code.id === editorId && owner.executionId === executionId) {
+            if (owner.editorId === editorId && owner.executionId === executionId) {
                 this.subscriptions.delete(key);
             }
         }
@@ -68,7 +67,7 @@ export default class ExtensionEventStore {
 
     async emit<Payload>(source: EventSource, event: WebEvent<Payload>): Promise<'accepted' | 'inactive'> {
         const owner = this.subscriptions.get(eventSourceKey(source));
-        if (!owner || this.store.executions.get(owner.code.id) !== owner.executionId) {
+        if (!owner || this.store.executions.get(owner.editorId) !== owner.executionId) {
             return 'inactive';
         }
         const pending = this.pendingDeliveries.get(owner.executionId) ?? 0;
@@ -79,7 +78,7 @@ export default class ExtensionEventStore {
         this.pendingDeliveries.set(owner.executionId, pending + 1);
         try {
             const result = await this.store.deliverEvent({
-                editorId: owner.code.id,
+                editorId: owner.editorId,
                 executionId: owner.executionId,
                 extension: source.extension,
                 targetId: source.targetId,
@@ -112,16 +111,15 @@ export default class ExtensionEventStore {
 
     @action
     private fail(owner: Subscription, error: unknown) {
-        if (this.store.executions.get(owner.code.id) !== owner.executionId) {
+        if (this.store.executions.get(owner.editorId) !== owner.executionId) {
             return;
         }
-        owner.code.addLogMessage({
+        this.store.addLog({
             type: 'error',
             message: error instanceof Error ? error.message : String(error),
-            id: owner.code.id,
+            id: owner.editorId,
             timeStamp: Date.now()
         });
-        this.store.stopExecution(owner.code.id);
-        owner.code.setRuntimeId(null);
+        this.store.stopExecution(owner.editorId);
     }
 }
