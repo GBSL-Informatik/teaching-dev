@@ -35,16 +35,18 @@ const DEFAULT_SPRITE: Sprite = {
     heading: 0
 };
 
+const DEFAULT_SCREEN = { width: 500, height: 500, background: 'transparent', title: '' };
+
 /**
  * The drawing of a turtle screen, built from the commands of the Python module.
  * Items are appended while drawing; `revision` changes whenever existing items change,
  * so renderers know when to draw everything again.
  */
 export default class Scene {
-    width = 500;
-    height = 500;
-    background = 'transparent';
-    title = '';
+    width = DEFAULT_SCREEN.width;
+    height = DEFAULT_SCREEN.height;
+    background = DEFAULT_SCREEN.background;
+    title = DEFAULT_SCREEN.title;
     items: SceneItem[] = [];
     readonly sprites = new Map<number, Sprite>();
     preview?: Preview;
@@ -113,10 +115,18 @@ export default class Scene {
         this.preview = undefined;
     }
 
+    clearItems() {
+        this.removeItems(() => true);
+    }
+
     private reset() {
         this.items = [];
         this.sprites.clear();
         this.preview = undefined;
+        this.width = DEFAULT_SCREEN.width;
+        this.height = DEFAULT_SCREEN.height;
+        this.background = DEFAULT_SCREEN.background;
+        this.title = DEFAULT_SCREEN.title;
         this.revision += 1;
     }
 

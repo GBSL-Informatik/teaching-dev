@@ -10,7 +10,9 @@ export enum IoEvent {
     CHANGED_DOCUMENT = 'CHANGED_DOCUMENT',
     DELETED_RECORD = 'DELETED_RECORD',
     CONNECTED_CLIENTS = 'CONNECTED_CLIENTS',
-    ACTION = 'ACTION'
+    ACTION = 'ACTION',
+    LIVE_MESSAGE = 'LIVE_MESSAGE',
+    LIVE_HOSTS = 'LIVE_HOSTS'
 }
 
 export enum RecordType {
@@ -120,6 +122,54 @@ export interface Action<T = Actions> {
 }
 
 /**
+ * The live channel of an activity: members send to the hosts, and hosts to the members.
+ * The contract with the api: https://github.com/GBSL-Informatik/teaching-api/issues/90
+ */
+export type LiveRole = 'member' | 'host';
+
+export interface LiveParticipation {
+    activityId: string;
+    as: LiveRole;
+}
+
+export interface LiveLimits {
+    messagesPerSecond: number;
+    maxMessageBytes: number;
+}
+
+export type LiveJoinResult = { ok: true; hosts: number; limits: LiveLimits } | { ok: false };
+
+export interface LivePublication<T = unknown> {
+    activityId: string;
+    to: 'hosts' | 'members';
+    /** only with `to: 'members'`: reaches only these people */
+    userIds?: string[];
+    data: T;
+}
+
+export interface LiveSendResult {
+    /** false if the message was rejected: not allowed, invalid, too large or too frequent */
+    ok: boolean;
+    /** number of sockets the message was sent to */
+    receivers: number;
+}
+
+export interface LiveMessage<T = unknown> {
+    activityId: string;
+    /** the addressed role, as checked by the server */
+    to: LivePublication['to'];
+    /** the sender, set by the server */
+    userId: string;
+    data: T;
+}
+
+export interface LiveHosts {
+    activityId: string;
+    /** number of hosts (sockets), including the own one */
+    count: number;
+}
+
+/**
  * client side initiated events
  */
 
@@ -127,7 +177,10 @@ export enum IoClientEvent {
     JOIN_ROOM = 'JOIN_ROOM',
     LEAVE_ROOM = 'LEAVE_ROOM',
     STREAM_UPDATE = 'STREAM_UPDATE',
-    ACTION = 'ACTION'
+    ACTION = 'ACTION',
+    LIVE_JOIN = 'LIVE_JOIN',
+    LIVE_LEAVE = 'LIVE_LEAVE',
+    LIVE_SEND = 'LIVE_SEND'
 }
 
 export type ServerToClientEvents = {
@@ -137,6 +190,8 @@ export type ServerToClientEvents = {
     [IoEvent.CHANGED_DOCUMENT]: (message: ChangedDocument) => void;
     [IoEvent.CONNECTED_CLIENTS]: (message: ConnectedClients) => void;
     [IoEvent.ACTION]: (message: Action['action']) => void;
+    [IoEvent.LIVE_MESSAGE]: (message: LiveMessage) => void;
+    [IoEvent.LIVE_HOSTS]: (hosts: LiveHosts) => void;
 };
 
 export interface ClientToServerEvents {
@@ -144,4 +199,13 @@ export interface ClientToServerEvents {
     [IoClientEvent.LEAVE_ROOM]: (roomId: string, callback: (left: boolean) => void) => void;
     [IoClientEvent.ACTION]: (action: Action, callback: (ok: boolean) => void) => void;
     [IoClientEvent.STREAM_UPDATE]: (payload: StreamedDynamicDocument) => void;
+    [IoClientEvent.LIVE_JOIN]: (
+        participation: LiveParticipation,
+        callback: (result: LiveJoinResult) => void
+    ) => void;
+    [IoClientEvent.LIVE_LEAVE]: (participation: LiveParticipation) => void;
+    [IoClientEvent.LIVE_SEND]: (
+        publication: LivePublication,
+        callback: (result: LiveSendResult) => void
+    ) => void;
 }

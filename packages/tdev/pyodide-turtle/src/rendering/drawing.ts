@@ -2,44 +2,49 @@ import type { LineStyle, Point, Pose, Shape, ShapeStyle } from '../../protocol';
 import type Scene from '../models/Scene';
 import type { SceneItem, Sprite } from '../models/Scene';
 import { shapeMatrix, toScreen } from './geometry';
+import type { Picture } from './Picture';
 
 type Context = CanvasRenderingContext2D;
 
-/** Draws the whole scene, as for an exported image. */
-export const drawScene = (context: Context, scene: Scene) => {
-    drawBackground(context, scene);
-    for (const item of scene.items) {
-        drawItem(context, scene, item);
+export const createContext = (canvas: HTMLCanvasElement): Context => {
+    const context = canvas.getContext('2d');
+    if (!context) {
+        throw new Error('The browser could not create a canvas context for the turtle.');
     }
-    drawOverlay(context, scene);
+    return context;
 };
 
-export const drawBackground = (context: Context, scene: Scene) => {
-    context.clearRect(0, 0, scene.width, scene.height);
-    context.fillStyle = scene.background;
-    context.fillRect(0, 0, scene.width, scene.height);
+/** Draws a whole picture, as for an exported image. */
+export const drawPicture = (context: Context, picture: Picture) => {
+    drawBackground(context, picture);
+    for (const scene of picture.scenes) {
+        for (const item of scene.items) {
+            drawItem(context, item);
+        }
+        drawOverlay(context, scene);
+    }
 };
 
-export const drawItem = (context: Context, scene: Scene, item: SceneItem) => {
+export const drawBackground = (context: Context, { width, height, background }: Picture) => {
+    context.fillStyle = background;
+    context.fillRect(-width / 2, -height / 2, width, height);
+};
+
+export const drawItem = (context: Context, item: SceneItem) => {
     switch (item.kind) {
         case 'path':
-            drawPath(context, scene, item.points, item);
+            drawPath(context, item.points, item);
             break;
         case 'fill':
             if (item.points && item.color) {
-                tracePolygon(context, scene, item.points);
+                tracePolygon(context, item.points);
                 context.fillStyle = item.color;
                 context.fill('evenodd');
             }
             break;
         case 'dot':
             context.beginPath();
-            context.arc(
-                ...toScreen(scene.width, scene.height, [item.x, item.y]),
-                item.size / 2,
-                0,
-                2 * Math.PI
-            );
+            context.arc(...toScreen([item.x, item.y]), item.size / 2, 0, 2 * Math.PI);
             context.fillStyle = item.color;
             context.fill();
             break;
@@ -48,10 +53,10 @@ export const drawItem = (context: Context, scene: Scene, item: SceneItem) => {
             context.fillStyle = item.color;
             context.textAlign = item.align;
             context.textBaseline = 'bottom';
-            context.fillText(item.text, ...toScreen(scene.width, scene.height, [item.x, item.y]));
+            context.fillText(item.text, ...toScreen([item.x, item.y]));
             break;
         case 'stamp':
-            drawShape(context, scene, item.shape, item, item);
+            drawShape(context, item.shape, item, item);
             break;
     }
 };
@@ -60,21 +65,21 @@ export const drawItem = (context: Context, scene: Scene, item: SceneItem) => {
 export const drawOverlay = (context: Context, scene: Scene) => {
     const line = scene.preview?.line;
     if (line) {
-        drawPath(context, scene, [line.from, line.to], line.style);
+        drawPath(context, [line.from, line.to], line.style);
     }
     for (const [turtle, sprite] of scene.sprites) {
         const preview = scene.preview?.turtle === turtle ? scene.preview : undefined;
-        drawSprite(context, scene, preview ? { ...sprite, ...preview } : sprite);
+        drawSprite(context, preview ? { ...sprite, ...preview } : sprite);
     }
 };
 
-export const drawPath = (context: Context, scene: Scene, points: readonly Point[], style: LineStyle) => {
+export const drawPath = (context: Context, points: readonly Point[], style: LineStyle) => {
     if (points.length < 2 || style.width <= 0) {
         return;
     }
     context.beginPath();
     points.forEach((point, index) => {
-        const [x, y] = toScreen(scene.width, scene.height, point);
+        const [x, y] = toScreen(point);
         if (index === 0) {
             context.moveTo(x, y);
         } else {
@@ -88,19 +93,19 @@ export const drawPath = (context: Context, scene: Scene, points: readonly Point[
     context.stroke();
 };
 
-const drawSprite = (context: Context, scene: Scene, sprite: Sprite) => {
+const drawSprite = (context: Context, sprite: Sprite) => {
     if (sprite.visible && sprite.shape) {
-        drawShape(context, scene, sprite.shape, sprite, sprite);
+        drawShape(context, sprite.shape, sprite, sprite);
     }
 };
 
-const drawShape = (context: Context, scene: Scene, shape: Shape, pose: Pose, style: ShapeStyle) => {
+const drawShape = (context: Context, shape: Shape, pose: Pose, style: ShapeStyle) => {
     if (!shape.path) {
         return;
     }
     // Placing the path instead of transforming the context keeps the outline width independent of shapesize().
     const path = new Path2D();
-    path.addPath(new Path2D(shape.path), shapeMatrix(scene.width, scene.height, shape, pose));
+    path.addPath(new Path2D(shape.path), shapeMatrix(shape, pose));
     context.fillStyle = style.fill;
     context.fill(path, shape.fillRule);
     if (style.width > 0) {
@@ -111,10 +116,10 @@ const drawShape = (context: Context, scene: Scene, shape: Shape, pose: Pose, sty
     }
 };
 
-const tracePolygon = (context: Context, scene: Scene, points: readonly Point[]) => {
+const tracePolygon = (context: Context, points: readonly Point[]) => {
     context.beginPath();
     for (const point of points) {
-        context.lineTo(...toScreen(scene.width, scene.height, point));
+        context.lineTo(...toScreen(point));
     }
     context.closePath();
 };

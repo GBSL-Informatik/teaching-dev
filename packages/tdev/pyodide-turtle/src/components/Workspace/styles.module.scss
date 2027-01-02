@@ -1,0 +1,11 @@
+.workspace {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.editor {
+    flex: 1 1 24rem;
+    min-width: 0;
+}

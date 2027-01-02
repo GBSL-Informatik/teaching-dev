@@ -1,28 +1,30 @@
 import saveAs from '@tdev-components/utils/saveAs';
 import type { EventSource } from '@tdev/pyodide-code/events';
 import { action, computed, observable } from 'mobx';
-import type { TurtleEvent, TurtleFrame } from '../../protocol';
+import type { TurtleCommand, TurtleEvent, TurtleFrame } from '../../protocol';
 import type CanvasRenderer from '../rendering/CanvasRenderer';
 import { toPng, toSvg } from '../rendering/exports';
+import type { Picture } from '../rendering/Picture';
 import type TurtleStore from '../stores/TurtleStore';
-import Animation from './Animation';
-import Scene from './Scene';
+import Drawing from './Drawing';
+import RemoteDrawings from './RemoteDrawings';
 
 /** The turtle screen of one editor: receives the drawing, animates it and passes on events. */
 export default class Screen {
     readonly id: string;
     readonly store: TurtleStore;
-    // Not observable: the scene changes at animation rate and is drawn directly by the renderers.
-    readonly scene = new Scene();
-    private readonly animation = new Animation(this.scene);
+    /** What the code of this page draws. */
+    private readonly drawing = new Drawing();
+    readonly remoteDrawings = new RemoteDrawings(this);
     private readonly renderers = new Set<CanvasRenderer>();
     private frameRequest?: number;
     @observable accessor editorId: string | undefined = undefined;
-    @observable accessor hasDrawing = false;
     @observable accessor isWindowOpen = false;
-    @observable accessor width = this.scene.width;
-    @observable accessor height = this.scene.height;
-    @observable accessor title = this.scene.title;
+    /** Keeps the drawings as they are, while the programs go on. Only removing them still has an effect. */
+    @observable accessor isFrozen = false;
+    @observable accessor width = this.drawing.scene.width;
+    @observable accessor height = this.drawing.scene.height;
+    @observable accessor title = this.drawing.scene.title;
 
     constructor(id: string, store: TurtleStore) {
         this.id = id;
@@ -42,24 +44,64 @@ export default class Screen {
         return !!this.eventSource && this.store.context.events.isConnected(this.eventSource);
     }
 
+    get hasDrawing(): boolean {
+        return !this.drawing.isEmpty;
+    }
+
     @action
     receive(editorId: string, frame: TurtleFrame) {
         if (frame.restart) {
             this.stopPreviousEditor(editorId);
-            this.restart();
+            this.restart(editorId);
         }
         this.editorId = editorId;
-        this.animation.enqueue(frame.commands);
-        this.hasDrawing = true;
+        if (this.isFrozen) {
+            return;
+        }
+        this.drawing.draw(editorId, frame.commands);
         this.requestFrame();
+    }
+
+    @action
+    freeze() {
+        this.isFrozen = true;
+        this.drawing.interrupt();
+        this.remoteDrawings.stopStreams();
+        this.requestFrame();
+    }
+
+    /** Shows the snapshot of the own program. The others send theirs again. */
+    @action
+    unfreeze(ownSnapshot: TurtleCommand[]) {
+        this.isFrozen = false;
+        if (this.editorId && ownSnapshot.length > 0) {
+            this.drawing.start(this.editorId);
+            this.drawing.draw(this.editorId, ownSnapshot);
+        }
+        this.remoteDrawings.removeEnded();
+        this.requestFrame();
+    }
+
+    /** Removes all drawings; the own program goes on drawing. */
+    @action
+    wipe() {
+        this.drawing.wipe();
+        // Wiping applies queued commands at once, which may include the screen size.
+        this.syncScreen();
+        this.remoteDrawings.clear();
     }
 
     attachRenderer(renderer: CanvasRenderer): () => void {
         this.renderers.add(renderer);
-        renderer.draw(this.scene);
+        renderer.draw(this.picture, this.remoteDrawings.highlightedScene);
         return () => {
             this.renderers.delete(renderer);
         };
+    }
+
+    /** Draws with the next animation frame, e.g. after a canvas was resized. */
+    requestFrame() {
+        this.frameRequest ??= requestAnimationFrame(this.renderFrame);
     }
 
     /** Closes the window and stops the editor's code, as closing a Tk window ends the program. */
@@ -74,11 +116,11 @@ export default class Screen {
     /** Removes the drawing, as if no code had drawn yet. */
     @action
     clear() {
-        this.dispose();
-        this.scene.apply({ type: 'reset' });
+        this.drawing.reset();
+        this.syncScreen();
         this.editorId = undefined;
-        this.hasDrawing = false;
         this.isWindowOpen = false;
+        this.requestFrame();
     }
 
     /** Stops the animation, once no component shows the screen anymore. */
@@ -87,13 +129,13 @@ export default class Screen {
             cancelAnimationFrame(this.frameRequest);
             this.frameRequest = undefined;
         }
-        this.animation.clear();
+        this.drawing.interrupt();
     }
 
     /** Emits a click at a position relative to the displayed canvas, from 0 to 1 in both directions. */
     handleClick(left: number, top: number, button: number) {
-        const x = (left - 0.5) * this.scene.width;
-        const y = (0.5 - top) * this.scene.height;
+        const x = (left - 0.5) * this.width;
+        const y = (0.5 - top) * this.height;
         this.emit({ type: 'click', payload: { x, y, button } });
     }
 
@@ -102,15 +144,25 @@ export default class Screen {
     }
 
     downloadSvg() {
-        saveAs(new Blob([toSvg(this.scene)], { type: 'image/svg+xml' }), `${this.fileName}.svg`);
+        saveAs(new Blob([toSvg(this.picture)], { type: 'image/svg+xml' }), `${this.fileName}.svg`);
     }
 
     async downloadPng() {
-        saveAs(await toPng(this.scene), `${this.fileName}.png`);
+        saveAs(await toPng(this.picture), `${this.fileName}.png`);
+    }
+
+    private get picture(): Picture {
+        const { width, height, background } = this.drawing.scene;
+        const scenes = this.drawings.filter((drawing) => drawing.isVisible).map((drawing) => drawing.scene);
+        return { width, height, background, scenes };
+    }
+
+    private get drawings(): Drawing[] {
+        return [this.drawing, ...this.remoteDrawings.all];
     }
 
     private get fileName(): string {
-        return (this.scene.title || 'turtle').replace(/[^\w-]+/g, '_');
+        return (this.title || 'turtle').replace(/[^\w-]+/g, '_');
     }
 
     /** Editors of the same document root share this screen, e.g. the files of a directory: the newest code gets it. */
@@ -121,9 +173,10 @@ export default class Screen {
         }
     }
 
-    private restart() {
-        this.animation.clear();
-        this.scene.apply({ type: 'reset' });
+    private restart(editorId: string) {
+        if (!this.isFrozen) {
+            this.drawing.start(editorId);
+        }
         this.isWindowOpen = true;
         if (this.store.showsWindow(this.id)) {
             this.store.closeOtherWindows(this);
@@ -137,13 +190,11 @@ export default class Screen {
         void this.store.context.events.emit<TurtleEvent['payload']>(this.eventSource, event);
     }
 
-    private requestFrame() {
-        this.frameRequest ??= requestAnimationFrame(this.renderFrame);
-    }
-
     private readonly renderFrame = () => {
         this.frameRequest = undefined;
-        const applied = this.animation.advance(performance.now());
+        const now = performance.now();
+        const applied = this.drawing.advance(now);
+        this.remoteDrawings.all.forEach((drawing) => drawing.advance(now));
         if (applied.some((command) => command.type === 'focus')) {
             this.focus();
         }
@@ -151,18 +202,19 @@ export default class Screen {
             this.syncScreen();
         }
         for (const renderer of this.renderers) {
-            renderer.draw(this.scene);
+            renderer.draw(this.picture, this.remoteDrawings.highlightedScene);
         }
-        if (!this.animation.isIdle) {
+        if (this.drawings.some((drawing) => drawing.isAnimating)) {
             this.requestFrame();
         }
     };
 
     @action
     private syncScreen() {
-        this.width = this.scene.width;
-        this.height = this.scene.height;
-        this.title = this.scene.title;
+        const { width, height, title } = this.drawing.scene;
+        this.width = width;
+        this.height = height;
+        this.title = title;
     }
 
     private focus() {

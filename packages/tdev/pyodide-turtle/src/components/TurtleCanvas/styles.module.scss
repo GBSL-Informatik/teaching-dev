@@ -1,6 +1,8 @@
 .canvas {
     display: block;
+    width: var(--tdev-turtle-width);
     max-width: 100%;
+    aspect-ratio: var(--tdev-turtle-ratio);
     height: auto;
     cursor: default;
     /* A light tint behind the transparent scene, so the page shows through dimmed, as in Brython. */
@@ -14,4 +16,8 @@
         outline: 3px solid var(--ifm-color-primary);
         outline-offset: 2px;
     }
+}
+
+.canvas.fill {
+    width: min(100cqw, 100cqh * var(--tdev-turtle-ratio));
 }

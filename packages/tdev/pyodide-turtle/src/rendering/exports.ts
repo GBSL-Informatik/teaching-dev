@@ -1,8 +1,9 @@
 import type { Point, Pose, Shape, ShapeStyle } from '../../protocol';
 import type Scene from '../models/Scene';
 import type { SceneItem } from '../models/Scene';
-import { drawScene } from './drawing';
+import { drawPicture } from './drawing';
 import { shapeMatrix, toScreen } from './geometry';
+import type { Picture } from './Picture';
 
 const PNG_SCALE = 2;
 const TEXT_ANCHORS = { left: 'start', center: 'middle', right: 'end' } as const;
@@ -12,31 +13,32 @@ const escape = (value: string | number) =>
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
-/** Renders the scene as a PNG image with twice the screen resolution. */
-export const toPng = (scene: Scene): Promise<Blob> => {
+/** Renders the picture as a PNG image with twice the screen resolution. */
+export const toPng = (picture: Picture): Promise<Blob> => {
     const canvas = document.createElement('canvas');
-    canvas.width = scene.width * PNG_SCALE;
-    canvas.height = scene.height * PNG_SCALE;
+    canvas.width = picture.width * PNG_SCALE;
+    canvas.height = picture.height * PNG_SCALE;
     const context = canvas.getContext('2d');
     if (!context) {
         return Promise.reject(new Error('The browser could not create a canvas context for the image.'));
     }
     context.scale(PNG_SCALE, PNG_SCALE);
-    drawScene(context, scene);
+    context.translate(picture.width / 2, picture.height / 2);
+    drawPicture(context, picture);
     return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not create the image.'))));
     });
 };
 
-/** Renders the scene, including the visible turtles, as a static SVG document. */
-export const toSvg = (scene: Scene): string => {
+/** Renders the picture, including the visible turtles, as a static SVG document. */
+export const toSvg = ({ width, height, background, scenes }: Picture): string => {
     const points = (values: readonly Point[]) =>
-        values.map((point) => toScreen(scene.width, scene.height, point).map(round).join(',')).join(' ');
+        values.map((point) => toScreen(point).map(round).join(',')).join(' ');
     const shape = (value: Shape, pose: Pose, style: ShapeStyle) => {
         if (!value.path) {
             return '';
         }
-        const { a, b, c, d, e, f } = shapeMatrix(scene.width, scene.height, value, pose);
+        const { a, b, c, d, e, f } = shapeMatrix(value, pose);
         const matrix = [a, b, c, d, e, f].map((entry) => Math.round(entry * 1000) / 1000).join(' ');
         const stroke =
             style.width > 0
@@ -63,11 +65,11 @@ export const toSvg = (scene: Scene): string => {
                 }
                 return `<polygon points="${points(item.points)}" fill="${escape(item.color)}" fill-rule="evenodd"/>`;
             case 'dot': {
-                const [cx, cy] = toScreen(scene.width, scene.height, [item.x, item.y]).map(round);
+                const [cx, cy] = toScreen([item.x, item.y]).map(round);
                 return `<circle cx="${cx}" cy="${cy}" r="${item.size / 2}" fill="${escape(item.color)}"/>`;
             }
             case 'text': {
-                const [x, y] = toScreen(scene.width, scene.height, [item.x, item.y]).map(round);
+                const [x, y] = toScreen([item.x, item.y]).map(round);
                 return (
                     `<text x="${x}" y="${y}" style="font: ${escape(item.font)}" fill="${escape(item.color)}" ` +
                     `text-anchor="${TEXT_ANCHORS[item.align]}" dominant-baseline="text-after-edge">` +
@@ -79,17 +81,21 @@ export const toSvg = (scene: Scene): string => {
         }
     };
 
-    const turtles = [...scene.sprites.values()].map((sprite) =>
-        sprite.visible && sprite.shape ? shape(sprite.shape, sprite, sprite) : ''
-    );
+    const sceneElements = (scene: Scene): string[] => {
+        const turtles = [...scene.sprites.values()].map((sprite) =>
+            sprite.visible && sprite.shape ? shape(sprite.shape, sprite, sprite) : ''
+        );
+        return [...scene.items.map(element), ...turtles];
+    };
+
+    const [left, top] = [-width / 2, -height / 2];
     return [
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${scene.width}" height="${scene.height}" ` +
-            `viewBox="0 0 ${scene.width} ${scene.height}">`,
-        scene.background === 'transparent'
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ` +
+            `viewBox="${left} ${top} ${width} ${height}">`,
+        background === 'transparent'
             ? ''
-            : `<rect width="100%" height="100%" fill="${escape(scene.background)}"/>`,
-        ...scene.items.map(element),
-        ...turtles,
+            : `<rect x="${left}" y="${top}" width="100%" height="100%" fill="${escape(background)}"/>`,
+        ...scenes.flatMap(sceneElements),
         '</svg>'
     ]
         .filter(Boolean)

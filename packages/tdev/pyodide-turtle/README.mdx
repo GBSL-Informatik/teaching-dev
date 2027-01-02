@@ -6,6 +6,10 @@ tags:
   - turtle
 ---
 
+import ActivityList from '@tdev-components/Activities/ActivityList';
+import CodeShowcase from '@tdev-components/CodeShowcase';
+import Steps from '@tdev-components/Steps';
+
 # pyodide-turtle
 
 Stellt das Python-Modul `turtle` für [pyodide-code](../pyodide-code/README.mdx) bereit. Beispiele und Unterschiede zu CPython stehen im Showcase unter den [Pyodide-Erweiterungen](../pyodide-code/extensions/index.md).
@@ -32,3 +36,80 @@ import TurtleScreen from '@tdev/pyodide-turtle/src/components/TurtleScreen';
 `floating`
 : Zeigt die Zeichenfläche als verschiebbares Fenster statt als festes Seitenelement.
 : Standard: `false`.
+
+## Turtle-Seite: gemeinsam auf eine Leinwand zeichnen
+
+<CodeShowcase imports={[`import ActivityList from '@tdev-components/Activities/ActivityList';`]}>
+    <ActivityList id="ce671c13-0aac-471e-8583-ea40fb18f1c2" type="turtle" />
+</CodeShowcase>
+
+Eine Turtle-Seite ist eine [Aktivität](../text-message/README.mdx#chats-als-aktivität): Lehrpersonen erstellen sie mit einem Namen und öffnen sie unter `/activities/<id>`. Sie besteht aus einer Leinwand, auch im Vollbild, und einem Editor. Alle speichern dort ihr eigenes Programm: Schüler:innen sehen die Programme der anderen nicht.
+
+Lehrpersonen öffnen auf dem Beamer eine Leinwand, und die Schüler:innen zeigen dort ihre Zeichnungen: live und gemeinsam auf einer Fläche. Das Programm läuft dabei nur im eigenen Browser: Übertragen werden Bewegungen, Punkte und Texte, nicht der Code. Auf ihren Geräten sehen die Schüler:innen die Zeichnungen der anderen nicht.
+
+`id`
+: Die Liste, zu der die Turtle-Seiten gehören, eine UUID: Seiten derselben `id` werden zusammen angezeigt.
+`type`
+: `turtle`, der Typ der Aktivität.
+
+Im `siteConfig.ts` wird der Typ der Aktivität registriert:
+
+```ts
+const getSiteConfig: SiteConfigProvider = () => {
+    return {
+        apiDocumentProviders: [
+            require.resolve('@tdev/pyodide-code/register'),
+            // highlight-next-line
+            require.resolve('@tdev/pyodide-turtle/register')
+        ]
+    };
+};
+```
+
+Die gemeinsame Leinwand braucht eine `teaching-api` mit dem [Live-Kanal der Aktivitäten](https://github.com/GBSL-Informatik/teaching-api/issues/90). Im Offline-Modus zeichnet die Seite nur lokal.
+
+### Im Unterricht
+
+<Steps>
+
+1. Erstelle in einer Liste eine Turtle-Seite und öffne sie.
+2. Gib der Unterrichtsgruppe oder einzelnen Personen über das Schloss Lese- und Schreibrechte, wie bei jeder Aktivität.
+3. Die Schüler:innen finden die Seite in der Liste. Du kannst sie auch mit __Navigiere nach__ in der Navigationsleiste auf die Seite schicken oder den Link teilen.
+4. Klicke auf __Leinwand öffnen__.
+5. Die Schüler:innen klicken auf __Auf Leinwand zeigen__. Was sie schon gezeichnet haben, erscheint sofort, ohne Neustart. Weitere Programmstarts folgen, bis sie das Zeigen beenden.
+
+</Steps>
+
+Schliesst du die Leinwand, pausiert das Zeigen, bis wieder eine offen ist. Lädst du die Seite neu, musst du die Leinwand wieder öffnen; die Zeichnungen kommen dann von selbst zurück.
+
+Die Leinwand zeigt die Zeichnungen aller Personen übereinander. Grösse und Hintergrund bestimmt nur das Programm der Lehrperson. Startet jemand das Programm neu oder ruft `clearscreen()` auf, verschwinden nur die eigenen Zeichnungen. Wer das Zeigen beendet, verschwindet von der Leinwand.
+
+Legende
+: Zeigt rechts neben der Leinwand, auf dem Smartphone darunter, alle Personen, deren Zeichnungen auf der Leinwand sind. Ein Klick auf einen Namen hebt die Zeichnung hervor.
+: :mdi[close] entfernt die Person von allen Leinwänden und beendet ihr Zeigen.
+Einfrieren :mdi[snowflake]
+: Hält das Bild fest. Die Programme laufen weiter, und die Legende bleibt bedienbar. Nach dem Aufheben erscheint der aktuelle Stand.
+Leeren :mdi[trash-can-outline]
+: Entfernt alle Zeichnungen von allen Leinwänden der Seite, auch von eingefrorenen und denen anderer Lehrpersonen, und beendet das Zeigen. Die Zeichenflächen der Schüler:innen bleiben, und ihre Programme laufen weiter. Sie können ihre Zeichnung danach wieder zeigen.
+
+### Zugriff
+
+Der Zugriff auf die Aktivität ist die einzige Berechtigung. Die Besitzer:in oder ein Admin setzt sie über das Schloss der Seite. Änderungen wirken sofort.
+
+Zeichnung zeigen
+: Alle mit Lese- und Schreibrechten.
+Leinwand öffnen
+: Lehrpersonen und Admins mit Lese- und Schreibrechten sowie die Besitzer:in.
+
+Mehrere Leinwände können gleichzeitig offen sein und zeigen dieselben Zeichnungen. Unterrichten zwei Lehrpersonen parallel auf derselben Seite, sehen sie also auch die Zeichnungen der anderen Klasse. Erstelle pro Klasse eine eigene Seite, wenn du das nicht möchtest.
+
+:::warning[Prüfungen]
+Die Berechtigung __Präsentieren__ einer Gruppe gilt hier nicht. Ohne offene Leinwand wird nichts übertragen, und zwischen Schüler:innen nie. Öffne während einer Prüfung keine Leinwand, oder entziehe der Gruppe den Zugriff auf die Seite.
+:::
+
+### Einschränkungen
+
+- Die Zeichnungen auf der Leinwand werden nicht gespeichert, nur die Programme. Nach dem Neuladen der Leinwand fehlen die Zeichnungen von Personen, die die Seite inzwischen verlassen haben.
+- Wer den Zugriff verliert oder die Seite verlässt, zeigt nichts Neues mehr. Die letzte Zeichnung bleibt auf der Leinwand, bis du sie entfernst.
+- Zeichnet ein Programm zu viel, etwa in einer Endlosschleife mit `speed(0)`, endet das Zeigen mit einem Hinweis. Wird die Leinwand währenddessen eingefroren, erscheint die eigene Zeichnung erst ab dem nächsten Programmstart wieder.
+- Wie oft und wie viel übertragen wird, begrenzt die `teaching-api`, standardmässig auf etwa 40 Bilder pro Sekunde. Animationen mit `tracer(0)`, die vor jedem `update()` mit `clear()` oder `clearscreen()` neu zeichnen, überspringen deshalb auf den Leinwänden Bilder. Koordinaten werden auf zwei Nachkommastellen gerundet.

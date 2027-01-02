@@ -16,6 +16,11 @@ import {
     DeletedRecord,
     IoClientEvent,
     IoEvent,
+    LiveJoinResult,
+    LiveMessage,
+    LiveParticipation,
+    LivePublication,
+    LiveSendResult,
     NewRecord,
     ServerToClientEvents,
     StreamedDynamicDocument,
@@ -25,6 +30,13 @@ import { registerCoreRecordHandlers } from './assets/coreRecordHandlers';
 const { OFFLINE_API, BACKEND_URL } = customFields;
 type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 const SOCKET_ID_HEADER = 'x-metadata-sid';
+/**
+ * Longer than it takes to notice a lost connection, which ends the waiting too:
+ * an unanswered message must not count as rejected because the network is slow.
+ */
+const LIVE_ANSWER_TIMEOUT_MS = 60_000;
+const NOT_JOINED: Readonly<LiveJoinResult> = { ok: false };
+const REJECTED: Readonly<LiveSendResult> = { ok: false, receivers: 0 };
 
 /**
  * Handles the socket events of a record type, see `assets/coreRecordHandlers.ts` for the types of the core.
@@ -33,6 +45,15 @@ export interface RecordHandler<T> {
     onNew?: (record: T) => void;
     onChanged?: (record: T) => void;
     onDeleted?: (id: string) => void;
+}
+
+type TimedSocket = ReturnType<TypedSocket['timeout']>;
+
+/** What a page receives from the live channel of an activity. */
+export interface LiveListener {
+    onMessage: (message: LiveMessage) => void;
+    /** The number of hosts changed, including the own one. */
+    onHosts: (count: number) => void;
 }
 
 const fetchSocketAuth = async (): Promise<{ token?: string }> => {
@@ -65,6 +86,8 @@ export class SocketDataStore extends iStore<'ping'> {
     connectedClients = observable.map<string, number>();
 
     private recordHandlers = new Map<AnyRecordType, RecordHandler<any>>();
+    /** By activity id. */
+    private liveListeners = new Map<string, LiveListener>();
 
     constructor(root: RootStore) {
         super();
@@ -210,6 +233,33 @@ export class SocketDataStore extends iStore<'ping'> {
         });
     }
 
+    /** Receives the live channel of an activity once it is joined, until the returned function is called. */
+    listenLive(activityId: string, listener: LiveListener): () => void {
+        this.liveListeners.set(activityId, listener);
+        return () => {
+            if (this.liveListeners.get(activityId) === listener) {
+                this.liveListeners.delete(activityId);
+            }
+        };
+    }
+
+    /** A role ends with the connection: join again when `socketId` changes. */
+    joinLive(participation: LiveParticipation): Promise<LiveJoinResult> {
+        return this.emitLive(
+            (socket) => socket.emitWithAck(IoClientEvent.LIVE_JOIN, participation),
+            NOT_JOINED
+        );
+    }
+
+    leaveLive(participation: LiveParticipation) {
+        this.connectedSocket?.emit(IoClientEvent.LIVE_LEAVE, participation);
+    }
+
+    /** Sends data that is not stored. Without an answer, e.g. when the connection breaks, it counts as rejected. */
+    sendLive(publication: LivePublication): Promise<LiveSendResult> {
+        return this.emitLive((socket) => socket.emitWithAck(IoClientEvent.LIVE_SEND, publication), REJECTED);
+    }
+
     @action
     requestNavigation(roomIds: string[], userIds: string[], action: Action['action']) {
         if (!this.root.userStore.current?.hasElevatedAccess) {
@@ -231,6 +281,14 @@ export class SocketDataStore extends iStore<'ping'> {
     cleanup() {
         this.disconnect();
         this.socket = undefined;
+    }
+
+    /** Without an answer, e.g. when the connection breaks, it resolves to `fallback`. */
+    private async emitLive<Answer>(emit: (socket: TimedSocket) => Promise<Answer>, fallback: Answer) {
+        if (!this.connectedSocket) {
+            return fallback;
+        }
+        return emit(this.connectedSocket.timeout(LIVE_ANSWER_TIMEOUT_MS)).catch(() => fallback);
     }
 
     private createSocket(): TypedSocket {
@@ -264,6 +322,12 @@ export class SocketDataStore extends iStore<'ping'> {
         socket.on(IoEvent.CHANGED_DOCUMENT, this.updateDocument.bind(this));
         socket.on(IoEvent.CHANGED_RECORD, this.updateRecord.bind(this));
         socket.on(IoEvent.DELETED_RECORD, this.deleteRecord.bind(this));
+        socket.on(IoEvent.LIVE_MESSAGE, (message) => {
+            this.liveListeners.get(message.activityId)?.onMessage(message);
+        });
+        socket.on(IoEvent.LIVE_HOSTS, ({ activityId, count }) => {
+            this.liveListeners.get(activityId)?.onHosts(count);
+        });
         socket.on(IoEvent.CONNECTED_CLIENTS, this.updateConnectedClients.bind(this));
         socket.on(
             IoEvent.ACTION,

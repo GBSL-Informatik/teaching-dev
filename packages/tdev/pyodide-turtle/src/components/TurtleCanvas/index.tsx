@@ -1,23 +1,33 @@
+import clsx from 'clsx';
 import { observer } from 'mobx-react-lite';
-import { useEffect, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
 import type Screen from '../../models/Screen';
 import CanvasRenderer from '../../rendering/CanvasRenderer';
 import styles from './styles.module.scss';
 
 interface Props {
     screen: Screen;
+    /** Enlarges the canvas to its parent, which must be a size container (`container-type: size`). */
+    fill?: boolean;
 }
 
 const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '];
 
-const TurtleCanvas = observer(({ screen }: Props) => {
+const TurtleCanvas = observer(({ screen, fill }: Props) => {
     const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
 
     useEffect(() => {
         if (!canvas) {
             return;
         }
-        return screen.attachRenderer(new CanvasRenderer(canvas));
+        const detachRenderer = screen.attachRenderer(new CanvasRenderer(canvas));
+        // The renderer draws at the displayed size, so an enlarged canvas stays sharp.
+        const resizeObserver = new ResizeObserver(() => screen.requestFrame());
+        resizeObserver.observe(canvas);
+        return () => {
+            resizeObserver.disconnect();
+            detachRenderer();
+        };
     }, [canvas, screen]);
 
     const handleClick = (event: MouseEvent<HTMLCanvasElement>) => {
@@ -48,8 +58,13 @@ const TurtleCanvas = observer(({ screen }: Props) => {
     return (
         <canvas
             ref={setCanvas}
-            className={styles.canvas}
-            style={{ aspectRatio: `${screen.width} / ${screen.height}`, width: screen.width }}
+            className={clsx(styles.canvas, fill && styles.fill)}
+            style={
+                {
+                    '--tdev-turtle-width': `${screen.width}px`,
+                    '--tdev-turtle-ratio': screen.width / screen.height
+                } as CSSProperties
+            }
             role="img"
             aria-label={screen.title || 'Turtle-Grafik'}
             tabIndex={0}

@@ -16,14 +16,13 @@ import CodeHistory from './CodeHistory';
 import Editor from './Editor';
 import styles from './styles.module.scss';
 
-export interface Props extends Omit<MetaProps, 'live_jsx' | 'live_py'> {
-    title: string;
+export interface Props extends Partial<Omit<MetaProps, 'live_jsx' | 'live_py'>> {
     liveCodeType?: LiveCode;
     lang: string;
-    preCode: string;
-    postCode: string;
+    preCode?: string;
+    postCode?: string;
     code: string;
-    showLineNumbers: boolean;
+    showLineNumbers?: boolean;
     className?: string;
     theme?: string;
 }

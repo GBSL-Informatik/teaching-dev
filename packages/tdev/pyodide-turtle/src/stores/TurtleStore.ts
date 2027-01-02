@@ -1,7 +1,10 @@
+import type Activity from '@tdev-models/Activity';
 import type { ClientContext } from '@tdev/pyodide-code/extensions';
 import type PyodideCode from '@tdev/pyodide-code/models/PyodideCode';
 import { action, observable, reaction } from 'mobx';
+import type { TurtleFrame } from '../../protocol';
 import Screen from '../models/Screen';
+import Session from '../models/Session';
 
 /** Holds one turtle screen per editor, keyed by the editor's document root id. */
 export default class TurtleStore {
@@ -18,6 +21,9 @@ export default class TurtleStore {
     private readonly viewers = new Map<string, number>();
     /** The mounted editors, to stop the code that drew on a screen. Counted, since a page may show one twice. */
     private readonly editors = new Map<PyodideCode, number>();
+
+    /** The open turtle activities by the id of their screen, which is the activity's id. */
+    readonly sessions = observable.map<string, Session>([], { deep: false });
 
     constructor(context: ClientContext) {
         this.context = context;
@@ -37,6 +43,25 @@ export default class TurtleStore {
         const screen = new Screen(id, this);
         this.screens.set(id, screen);
         return screen;
+    }
+
+    receive(screenId: string, editorId: string, frame: TurtleFrame) {
+        this.ensureScreen(screenId).receive(editorId, frame);
+        this.sessions.get(screenId)?.handleFrame(frame);
+    }
+
+    /** Places the screen of a turtle activity and takes part in its live channel until the page is left. */
+    @action
+    openSession(activity: Activity): () => void {
+        const { id } = activity;
+        const releaseScreen = this.place(id, false);
+        const session = new Session(this.ensureScreen(id), activity, this.context.root);
+        this.sessions.set(id, session);
+        return action(() => {
+            session.dispose();
+            this.sessions.delete(id);
+            releaseScreen();
+        });
     }
 
     /** Keeps the screen of an editor while the editor is shown, see retain(). */
@@ -59,21 +84,14 @@ export default class TurtleStore {
      * the page, the screen and its drawing are released.
      */
     retain(id: string): () => void {
-        this.viewers.set(id, (this.viewers.get(id) ?? 0) + 1);
-        return () => {
-            const count = (this.viewers.get(id) ?? 1) - 1;
-            if (count > 0) {
-                this.viewers.set(id, count);
-                return;
-            }
-            this.viewers.delete(id);
+        return increment(this.viewers, id, () => {
             // React may remount a component right away (e.g. in StrictMode): keep the screen then.
             setTimeout(() => {
                 if (!this.viewers.has(id)) {
                     this.release(id);
                 }
             }, 0);
-        };
+        });
     }
 
     isPlaced(id: string): boolean {
@@ -114,6 +132,7 @@ export default class TurtleStore {
     @action
     private clearScreens() {
         this.screens.forEach((screen) => screen.clear());
+        this.sessions.forEach((session) => session.clearOwn());
     }
 
     @action
@@ -123,15 +142,16 @@ export default class TurtleStore {
     }
 }
 
-/** Counts a key up and returns the function that counts it down again. */
-function increment<Key>(counts: Map<Key, number>, key: Key): () => void {
+/** Counts a key up and returns the function that counts it down again, calling `onLast` at zero. */
+function increment<Key>(counts: Map<Key, number>, key: Key, onLast?: () => void): () => void {
     counts.set(key, (counts.get(key) ?? 0) + 1);
     return () => {
         const count = (counts.get(key) ?? 1) - 1;
         if (count > 0) {
             counts.set(key, count);
-        } else {
-            counts.delete(key);
+            return;
         }
+        counts.delete(key);
+        onLast?.();
     };
 }

@@ -6,8 +6,9 @@ import type { ActivityStore } from '@tdev-stores/ActivityStore';
 import { action, compareShallow, computed, observable } from 'mobx';
 
 /**
- * The content has no main document. Such roots are `isUnknown` although they are loaded,
- * so update their permissions with `replacePermissionsOfRoots`: `addLoadedPermissions` replaces them with a dummy.
+ * Without a `rootMeta` of the activity type, the content has no main document. Such roots are `isUnknown`
+ * although they are loaded, so update their permissions with `replacePermissionsOfRoots`:
+ * `addLoadedPermissions` replaces them with a dummy.
  */
 const ROOT_META = new UnknownMeta();
 
@@ -112,7 +113,8 @@ class Activity {
     /** Loads the document root with its permissions and documents. */
     @action
     loadContent() {
-        this.store.root.documentRootStore.loadInNextBatch(this.id, this.documentRoot?.meta ?? ROOT_META, {
+        const meta = this.activityType?.rootMeta ?? this.documentRoot?.meta ?? ROOT_META;
+        this.store.root.documentRootStore.loadInNextBatch(this.id, meta, {
             documentRoot: 'replace',
             skipCreate: true
         });

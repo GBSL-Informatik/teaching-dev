@@ -1,0 +1,15 @@
+.messages {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    /* Long messages wrap instead of widening the stage, which would move the editor. */
+    contain: inline-size;
+}
+
+.message {
+    --ifm-alert-padding-vertical: 0.375rem;
+    --ifm-alert-padding-horizontal: 0.75rem;
+
+    margin: 0;
+    font-size: 0.875rem;
+}
