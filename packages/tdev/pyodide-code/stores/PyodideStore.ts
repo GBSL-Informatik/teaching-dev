@@ -182,7 +182,7 @@ export default class PyodideStore {
                 this.events.close(code.id, executionId);
                 this.cancellations.delete(executionId);
                 if (this.executions.get(code.id) === executionId) {
-                    this.executions.delete(code.id);
+                    this.endExecution(code.id);
                 }
                 if (runtime) {
                     this.releaseRuntime(code.id, runtime);
@@ -204,7 +204,7 @@ export default class PyodideStore {
         }
         this.cancellations.get(executionId)?.();
         this.cancellations.delete(executionId);
-        this.executions.delete(id);
+        this.endExecution(id);
         this.runtimes.get(id)?.terminate();
         this.runtimes.delete(id);
         // One warm replacement for all editors: a stopped editor may never run again.
@@ -383,6 +383,11 @@ export default class PyodideStore {
         });
         this.awaitingInputPrompt.set(event.data.id, event.data.prompt);
     });
+
+    private endExecution(id: string) {
+        this.executions.delete(id);
+        this.startedExecutions.delete(id);
+    }
 
     private runtimeFor(id: string) {
         const retainedRuntime = this.runtimes.get(id);
