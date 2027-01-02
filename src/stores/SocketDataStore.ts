@@ -35,6 +35,8 @@ const SOCKET_ID_HEADER = 'x-metadata-sid';
  * an unanswered message must not count as rejected because the network is slow.
  */
 const LIVE_ANSWER_TIMEOUT_MS = 60_000;
+const NOT_JOINED: LiveJoinResult = { ok: false };
+const REJECTED: LiveSendResult = { ok: false, receivers: 0 };
 
 /**
  * Handles the socket events of a record type, see `assets/coreRecordHandlers.ts` for the types of the core.
@@ -44,6 +46,8 @@ export interface RecordHandler<T> {
     onChanged?: (record: T) => void;
     onDeleted?: (id: string) => void;
 }
+
+type TimedSocket = ReturnType<TypedSocket['timeout']>;
 
 /** What a page receives from the live channel of an activity. */
 export interface LiveListener {
@@ -240,14 +244,11 @@ export class SocketDataStore extends iStore<'ping'> {
     }
 
     /** A role ends with the connection: join again when `socketId` changes. */
-    async joinLive(participation: LiveParticipation): Promise<LiveJoinResult> {
-        if (!this.connectedSocket) {
-            return { ok: false };
-        }
-        return this.connectedSocket
-            .timeout(LIVE_ANSWER_TIMEOUT_MS)
-            .emitWithAck(IoClientEvent.LIVE_JOIN, participation)
-            .catch(() => ({ ok: false }));
+    joinLive(participation: LiveParticipation): Promise<LiveJoinResult> {
+        return this.emitLive(
+            (socket) => socket.emitWithAck(IoClientEvent.LIVE_JOIN, participation),
+            NOT_JOINED
+        );
     }
 
     leaveLive(participation: LiveParticipation) {
@@ -255,15 +256,8 @@ export class SocketDataStore extends iStore<'ping'> {
     }
 
     /** Sends data that is not stored. Without an answer, e.g. when the connection breaks, it counts as rejected. */
-    async sendLive(publication: LivePublication): Promise<LiveSendResult> {
-        const rejected = { ok: false, receivers: 0 };
-        if (!this.connectedSocket) {
-            return rejected;
-        }
-        return this.connectedSocket
-            .timeout(LIVE_ANSWER_TIMEOUT_MS)
-            .emitWithAck(IoClientEvent.LIVE_SEND, publication)
-            .catch(() => rejected);
+    sendLive(publication: LivePublication): Promise<LiveSendResult> {
+        return this.emitLive((socket) => socket.emitWithAck(IoClientEvent.LIVE_SEND, publication), REJECTED);
     }
 
     @action
@@ -287,6 +281,14 @@ export class SocketDataStore extends iStore<'ping'> {
     cleanup() {
         this.disconnect();
         this.socket = undefined;
+    }
+
+    /** Without an answer, e.g. when the connection breaks, it resolves to `fallback`. */
+    private async emitLive<Answer>(emit: (socket: TimedSocket) => Promise<Answer>, fallback: Answer) {
+        if (!this.connectedSocket) {
+            return fallback;
+        }
+        return emit(this.connectedSocket.timeout(LIVE_ANSWER_TIMEOUT_MS)).catch(() => fallback);
     }
 
     private createSocket(): TypedSocket {
