@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TurtleCommand } from '../../../protocol';
 import { dropAllDrawings, dropErased } from '../dropErased';
-import { toStill } from '../toStill';
+import { toSnapshot } from '../toSnapshot';
 
 const LINE = { color: 'black', width: 1 };
 const line = (turtle: number, x: number): TurtleCommand => ({
@@ -51,8 +51,8 @@ describe('dropErased', () => {
         ]);
     });
 
-    // The sender merges a picture into its queue with dropErased: it must not change.
-    it('changes nothing in a picture made by toStill', () => {
+    // The sender merges a snapshot into its queue with dropErased: it must not change.
+    it('changes nothing in a snapshot', () => {
         const commands = [
             line(0, 1),
             turn(0, 90),
@@ -62,8 +62,8 @@ describe('dropErased', () => {
             clear(0),
             line(1, 3)
         ];
-        const picture = toStill(commands);
-        expect(dropErased(picture)).toEqual(picture);
+        const snapshot = toSnapshot(commands);
+        expect(dropErased(snapshot)).toEqual(snapshot);
     });
 });
 
@@ -78,9 +78,9 @@ describe('dropAllDrawings', () => {
     });
 });
 
-describe('toStill', () => {
+describe('toSnapshot', () => {
     it('draws at once and keeps only the last heading of a turtle', () => {
-        expect(toStill([turn(0, 90), line(0, 1), turn(0, 180)])).toEqual([
+        expect(toSnapshot([turn(0, 90), line(0, 1), turn(0, 180)])).toEqual([
             { ...line(0, 1), duration: 0 },
             { type: 'turn', turtle: 0, heading: 180, delta: 0, duration: 0 }
         ]);
@@ -88,7 +88,7 @@ describe('toStill', () => {
 
     it('keeps only the last of several jumps in a row, e.g. of a clock that runs for an hour', () => {
         const jump = (x: number): TurtleCommand => ({ type: 'move', turtle: 0, x, y: 0, duration: 10 });
-        expect(toStill([jump(1), jump(2), jump(3), line(0, 4)])).toEqual([
+        expect(toSnapshot([jump(1), jump(2), jump(3), line(0, 4)])).toEqual([
             { ...jump(3), duration: 0 },
             { ...line(0, 4), duration: 0 }
         ]);

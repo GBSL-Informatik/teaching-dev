@@ -99,7 +99,7 @@ export default class Session {
     }
 
     unfreeze() {
-        this.screen.unfreeze(this.sender.recording.picture);
+        this.screen.unfreeze(this.sender.recording.snapshot);
         this.sendToMembers({ type: 'resend' });
     }
 
@@ -144,7 +144,7 @@ export default class Session {
     private handleScreenClosed() {
         this.screen.remoteDrawings.clear();
         if (this.screen.isFrozen) {
-            this.screen.unfreeze(this.sender.recording.picture);
+            this.screen.unfreeze(this.sender.recording.snapshot);
         }
     }
 

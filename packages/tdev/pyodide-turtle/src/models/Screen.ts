@@ -70,13 +70,13 @@ export default class Screen {
         this.requestFrame();
     }
 
-    /** Shows the current picture of the own program. The others send theirs again. */
+    /** Shows the snapshot of the own program. The others send theirs again. */
     @action
-    unfreeze(ownPicture: TurtleCommand[]) {
+    unfreeze(ownSnapshot: TurtleCommand[]) {
         this.isFrozen = false;
-        if (this.editorId && ownPicture.length > 0) {
+        if (this.editorId && ownSnapshot.length > 0) {
             this.drawing.start(this.editorId);
-            this.drawing.draw(this.editorId, ownPicture);
+            this.drawing.draw(this.editorId, ownSnapshot);
         }
         this.remoteDrawings.removeEnded();
         this.requestFrame();

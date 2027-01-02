@@ -83,9 +83,9 @@ export default class StreamSender {
             return;
         }
         this.startStream();
-        const { picture } = this.recording;
-        if (picture.length > 0) {
-            this.queue.push(picture);
+        const { snapshot } = this.recording;
+        if (snapshot.length > 0) {
+            this.queue.push(snapshot);
             void this.sendPending();
         }
     }

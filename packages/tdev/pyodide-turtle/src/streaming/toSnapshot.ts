@@ -5,7 +5,7 @@ import { dropErased } from './dropErased';
  * The commands that draw the same picture at once: without what was erased, without animation, and
  * without the poses in between, which would pile up e.g. in a clock that runs for an hour.
  */
-export const toStill = (commands: TurtleCommand[]): TurtleCommand[] => {
+export const toSnapshot = (commands: TurtleCommand[]): TurtleCommand[] => {
     const seen = new Set<string>();
     /** Going backwards, the first one of a turtle is the one that counts. */
     const isLatest = (key: string) => !seen.has(key) && !!seen.add(key);
