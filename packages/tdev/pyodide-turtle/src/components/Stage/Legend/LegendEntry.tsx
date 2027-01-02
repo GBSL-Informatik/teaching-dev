@@ -15,10 +15,13 @@ interface Props {
 const LegendEntry = observer(({ userId, session }: Props) => {
     const { screen } = session;
     const userStore = useStore('userStore');
-    const isHighlighted = useComputed(() => screen.highlightedUserId === userId, [screen, userId]);
+    const isHighlighted = useComputed(
+        () => screen.remoteDrawings.highlightedUserId === userId,
+        [screen, userId]
+    );
     const name = userStore.find(userId)?.nameShort ?? 'Unbekannt';
 
-    const handleHighlight = () => screen.toggleHighlight(userId);
+    const handleHighlight = () => screen.remoteDrawings.toggleHighlight(userId);
     const handleRemove = () => session.remove(userId);
     return (
         <li className={styles.entry}>

@@ -16,7 +16,7 @@ const Legend = observer(({ session }: Props) => {
     if (!channel.isScreenOpen) {
         return null;
     }
-    const drawings = screen.visibleRemoteDrawings;
+    const drawings = screen.remoteDrawings.visible;
     return (
         <div className={styles.legend}>
             {drawings.length === 0 && <span className={styles.hint}>Noch keine Zeichnungen</span>}

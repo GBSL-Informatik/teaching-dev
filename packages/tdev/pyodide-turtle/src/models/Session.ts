@@ -109,15 +109,15 @@ export default class Session {
     /** Whoever still shows their drawing after a reconnect sends it again. The others may have ended meanwhile. */
     private handleConnection(isJoined: boolean) {
         if (isJoined) {
-            this.screen.removeEndedDrawings();
+            this.screen.remoteDrawings.removeEnded();
             this.sender.sendMissedEnd();
         } else {
-            this.screen.markRemoteDrawingsEnded();
+            this.screen.remoteDrawings.markAllEnded();
         }
     }
 
     private handleScreenClosed() {
-        this.screen.removeRemoteDrawings();
+        this.screen.remoteDrawings.clear();
         if (this.screen.isFrozen) {
             this.screen.unfreeze(this.sender.recording.picture);
         }
@@ -134,12 +134,12 @@ export default class Session {
     private handleStreamMessage(userId: string, message: StreamMessage | undefined) {
         switch (message?.type) {
             case 'commands':
-                if (this.channel.isScreenOpen && !this.screen.receiveRemote(userId, message)) {
+                if (this.channel.isScreenOpen && !this.screen.remoteDrawings.receive(userId, message)) {
                     this.sendToMembers({ type: 'resend' }, [userId]);
                 }
                 break;
             case 'end':
-                this.screen.endRemoteDrawing(userId);
+                this.screen.remoteDrawings.end(userId);
                 break;
         }
     }
@@ -160,7 +160,7 @@ export default class Session {
             this.sender.end('removed');
         }
         if (userId) {
-            this.screen.removeRemoteDrawing(userId);
+            this.screen.remoteDrawings.remove(userId);
             return;
         }
         if (this.channel.isScreenOpen) {

@@ -6,10 +6,8 @@ import type CanvasRenderer from '../rendering/CanvasRenderer';
 import { toPng, toSvg } from '../rendering/exports';
 import type { Picture } from '../rendering/Picture';
 import type TurtleStore from '../stores/TurtleStore';
-import type { CommandMessage } from '../streaming/messages';
 import Drawing from './Drawing';
-import RemoteDrawing from './RemoteDrawing';
-import type Scene from './Scene';
+import RemoteDrawings from './RemoteDrawings';
 
 /** The turtle screen of one editor: receives the drawing, animates it and passes on events. */
 export default class Screen {
@@ -17,16 +15,13 @@ export default class Screen {
     readonly store: TurtleStore;
     /** What the code of this page draws. */
     private readonly drawing = new Drawing();
-    /** What others show on this screen while it is open, by user id. */
-    readonly remoteDrawings = observable.map<string, RemoteDrawing>([], { deep: false });
+    readonly remoteDrawings = new RemoteDrawings(this);
     private readonly renderers = new Set<CanvasRenderer>();
     private frameRequest?: number;
     @observable accessor editorId: string | undefined = undefined;
     @observable accessor isWindowOpen = false;
     /** Keeps the drawings as they are, while the programs go on. Only removing them still has an effect. */
     @observable accessor isFrozen = false;
-    /** The person whose drawing stands out from the others. */
-    @observable accessor highlightedUserId: string | undefined = undefined;
     @observable accessor width = this.drawing.scene.width;
     @observable accessor height = this.drawing.scene.height;
     @observable accessor title = this.drawing.scene.title;
@@ -53,12 +48,6 @@ export default class Screen {
         return !this.drawing.isEmpty;
     }
 
-    /** The people whose drawings are on the screen. */
-    @computed
-    get visibleRemoteDrawings(): RemoteDrawing[] {
-        return [...this.remoteDrawings.values()].filter((drawing) => drawing.isVisible);
-    }
-
     @action
     receive(editorId: string, frame: TurtleFrame) {
         if (frame.restart) {
@@ -73,27 +62,11 @@ export default class Screen {
         this.requestFrame();
     }
 
-    /**
-     * Draws the message of another person. Their screen size, background and focus() do not affect this screen.
-     * Returns false if an earlier message is missing.
-     */
-    @action
-    receiveRemote(userId: string, message: CommandMessage): boolean {
-        if (this.isFrozen) {
-            return true;
-        }
-        const drawing = this.remoteDrawings.get(userId) ?? new RemoteDrawing(userId);
-        this.remoteDrawings.set(userId, drawing);
-        const isGapless = drawing.receive(message);
-        this.requestFrame();
-        return isGapless;
-    }
-
     @action
     freeze() {
         this.isFrozen = true;
         this.drawing.interrupt();
-        this.remoteDrawings.forEach((drawing) => drawing.stopStream());
+        this.remoteDrawings.stopStreams();
         this.requestFrame();
     }
 
@@ -105,13 +78,7 @@ export default class Screen {
             this.drawing.start(this.editorId);
             this.drawing.draw(this.editorId, ownPicture);
         }
-        this.removeEndedDrawings();
-        this.requestFrame();
-    }
-
-    @action
-    toggleHighlight(userId: string) {
-        this.highlightedUserId = this.highlightedUserId === userId ? undefined : userId;
+        this.remoteDrawings.removeEnded();
         this.requestFrame();
     }
 
@@ -121,50 +88,12 @@ export default class Screen {
         this.drawing.wipe();
         // Wiping applies queued commands at once, which may include the screen size.
         this.syncScreen();
-        this.removeRemoteDrawings();
-    }
-
-    /** A person no longer shows their drawing. It stays on a frozen screen. */
-    endRemoteDrawing(userId: string) {
-        const drawing = this.remoteDrawings.get(userId);
-        if (drawing) {
-            drawing.hasEnded = true;
-            this.removeEndedDrawings();
-        }
-    }
-
-    markRemoteDrawingsEnded() {
-        this.remoteDrawings.forEach((drawing) => (drawing.hasEnded = true));
-    }
-
-    removeEndedDrawings() {
-        if (this.isFrozen) {
-            return;
-        }
-        [...this.remoteDrawings.values()]
-            .filter((drawing) => drawing.hasEnded)
-            .forEach((drawing) => this.removeRemoteDrawing(drawing.userId));
-    }
-
-    @action
-    removeRemoteDrawing(userId: string) {
-        this.remoteDrawings.delete(userId);
-        if (this.highlightedUserId === userId) {
-            this.highlightedUserId = undefined;
-        }
-        this.requestFrame();
-    }
-
-    @action
-    removeRemoteDrawings() {
         this.remoteDrawings.clear();
-        this.highlightedUserId = undefined;
-        this.requestFrame();
     }
 
     attachRenderer(renderer: CanvasRenderer): () => void {
         this.renderers.add(renderer);
-        renderer.draw(this.picture, this.highlightedScene);
+        renderer.draw(this.picture, this.remoteDrawings.highlightedScene);
         return () => {
             this.renderers.delete(renderer);
         };
@@ -229,12 +158,7 @@ export default class Screen {
     }
 
     private get drawings(): Drawing[] {
-        return [this.drawing, ...this.remoteDrawings.values()];
-    }
-
-    private get highlightedScene(): Scene | undefined {
-        const drawing = this.highlightedUserId && this.remoteDrawings.get(this.highlightedUserId);
-        return drawing && drawing.isVisible ? drawing.scene : undefined;
+        return [this.drawing, ...this.remoteDrawings.all];
     }
 
     private get fileName(): string {
@@ -270,7 +194,7 @@ export default class Screen {
         this.frameRequest = undefined;
         const now = performance.now();
         const applied = this.drawing.advance(now);
-        this.remoteDrawings.forEach((drawing) => drawing.advance(now));
+        this.remoteDrawings.all.forEach((drawing) => drawing.advance(now));
         if (applied.some((command) => command.type === 'focus')) {
             this.focus();
         }
@@ -278,7 +202,7 @@ export default class Screen {
             this.syncScreen();
         }
         for (const renderer of this.renderers) {
-            renderer.draw(this.picture, this.highlightedScene);
+            renderer.draw(this.picture, this.remoteDrawings.highlightedScene);
         }
         if (this.drawings.some((drawing) => drawing.isAnimating)) {
             this.requestFrame();

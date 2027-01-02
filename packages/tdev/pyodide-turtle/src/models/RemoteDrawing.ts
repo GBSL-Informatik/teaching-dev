@@ -10,12 +10,20 @@ export default class RemoteDrawing extends Drawing {
     private nextIndex = 0;
     /** The parts of a split frame received so far. */
     private partialFrame: TurtleCommand[] = [];
-    /** Whether to remove the drawing as soon as the screen may change, unless a new stream starts. */
-    hasEnded = false;
+    private ended = false;
 
     constructor(userId: string) {
         super();
         this.userId = userId;
+    }
+
+    /** Whether to remove the drawing as soon as the screen may change, unless a new stream starts. */
+    get hasEnded(): boolean {
+        return this.ended;
+    }
+
+    markEnded() {
+        this.ended = true;
     }
 
     /** Returns false if a message is missing: then nothing is drawn until the next stream starts. */
@@ -52,7 +60,7 @@ export default class RemoteDrawing extends Drawing {
         this.streamId = streamId;
         this.nextIndex = 0;
         this.partialFrame = [];
-        this.hasEnded = false;
+        this.ended = false;
     }
 
     private drawFrame(streamId: string, commands: TurtleCommand[]) {
