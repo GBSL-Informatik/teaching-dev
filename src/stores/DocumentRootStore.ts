@@ -297,6 +297,10 @@ export class DocumentRootStore extends iStore {
         if (!documentRoot) {
             return;
         }
+        // before the models are replaced
+        const unsavedData = new Map(
+            data.documents.map((doc) => [doc.id, this.root.documentStore.getUnsavedData(doc)])
+        );
         return transaction(() => {
             if (config.load.documentRoot) {
                 if (config.load.documentRoot === 'addIfMissing') {
@@ -331,6 +335,7 @@ export class DocumentRootStore extends iStore {
             if (config.load.documents) {
                 data.documents.forEach((doc) => {
                     this.root.documentStore.addToStore(doc);
+                    this.root.documentStore.restoreUnsavedData(doc.id, unsavedData.get(doc.id));
                 });
             }
             return documentRoot;

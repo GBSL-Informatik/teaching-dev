@@ -13,6 +13,7 @@ import {
     DocumentType,
     Factory,
     TaskableType,
+    TypeDataMapping,
     TypeModelMapping,
     UniquenessConstraints
 } from '@tdev-api/document';
@@ -26,7 +27,7 @@ import StudentGroup from '@tdev-models/StudentGroup';
 import iStore from '@tdev-stores/iStore';
 import { isStalledUpdate } from '@tdev/helpers/isStalledUpdate';
 import axios from 'axios';
-import { orderBy } from 'es-toolkit';
+import { isEqual, orderBy } from 'es-toolkit';
 import { action, computed, observable } from 'mobx';
 import { computedFn } from 'mobx-utils';
 import { v4 as uuidv4 } from 'uuid';
@@ -294,6 +295,29 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
         return model as TypeModelMapping[Type];
     }
 
+    /**
+     * The data of a document with changes that could not be saved yet, e.g. while offline. `undefined` if the
+     * document also changed on the server since: then the version of the server wins.
+     */
+    getUnsavedData(loaded: DocumentProps<DocumentType>) {
+        const current = this.find(loaded.id);
+        if (!current?.hasUnsavedChanges || !current.isSyncedVersion(loaded.data)) {
+            return;
+        }
+        return current.data;
+    }
+
+    /** Applies the result of `getUnsavedData` to the model that replaced the document, and saves it. */
+    @action
+    restoreUnsavedData(id: string, unsavedData: TypeDataMapping[DocumentType] | undefined) {
+        const model: iDocument<any> | undefined = this.find(id);
+        // Equal data comes from defaults of the model, e.g. the initial code, which nobody changed.
+        if (!unsavedData || !model?.canEdit || isEqual(model.data, unsavedData)) {
+            return;
+        }
+        model.setData(unsavedData, Source.LOCAL);
+    }
+
     @action
     removeFromStore<T extends DocumentModelType | iDocument<any>>(
         document?: T,
@@ -322,7 +346,7 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
         if (!model.root || model.root?.isDummy || !this.root.sessionStore.isLoggedIn) {
             return Promise.resolve('error');
         }
-        if (model.isDirty) {
+        if (model.hasUnsavedChanges) {
             const { id } = model;
             const hasAdminAccess =
                 !!this.root.userStore.current?.hasElevatedAccess &&
@@ -334,9 +358,17 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
                 return Promise.resolve('error');
             }
             const onBehalfOf = model.authorId !== this.root.userStore.current?.id && hasAdminAccess;
-            return this.withAbortController(`save-${id}`, (sig) => {
-                return apiUpdate(model.id, model.data, onBehalfOf, sig.signal);
-            })
+            const sentData = { ...model.data };
+            model.trackSent(sentData);
+            return this.withAbortController(`save-${id}`, (sig) =>
+                apiUpdate(model.id, sentData, onBehalfOf, sig.signal).then((response) => {
+                    // The next save aborts a running one, which may not have reached the server.
+                    if (!sig.signal.aborted) {
+                        model.trackSaved(sentData);
+                    }
+                    return response;
+                })
+            )
                 .then(
                     action(({ data }) => {
                         if (data) {
@@ -410,13 +442,15 @@ class DocumentStore extends iStore<`delete-${string}` | `move-${string}` | `upda
 
     @action
     handleUpdate(change: ChangedDocument) {
-        const model = this.find(change.id);
+        const model: iDocument<any> | undefined = this.find(change.id);
         if (model) {
             if (isStalledUpdate(model, change)) {
                 return;
             }
             const updatedAt = new Date(change.updatedAt);
-            model.setData(change.data as any, Source.API, updatedAt);
+            model.setData(change.data, Source.API, updatedAt);
+            // not `change.data`, which some models do not accept in every state
+            model.trackSaved(model.data);
             setTimeout(() => {
                 model.postUpdate(change.meta);
             }, 0);

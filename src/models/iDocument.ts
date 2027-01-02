@@ -7,6 +7,9 @@ import { action, computed, IReactionDisposer, observable, observableRef, reactio
 import { NoneAccess, ROAccess, RWAccess } from './helpers/accessPolicy';
 import type iSideEffect from './SideEffects/iSideEffect';
 
+/** The data as the api returns it, e.g. without the class of a Quill delta. */
+const asApiData = (data: unknown): unknown => JSON.parse(JSON.stringify(data));
+
 /**
  * normally, save only once all 1000ms
  */
@@ -27,7 +30,10 @@ abstract class iDocument<Type extends DocumentType> {
     readonly type: Type;
     readonly uniqOnRoot: string | null;
     readonly uniqOnParent: string | null;
+    /** The last data known to be on the server, see `trackSaved`. */
     @observableRef accessor _pristine: TypeDataMapping[Type];
+    /** The first data sent since the last confirmed save: on the server too, if only the answer got lost. */
+    @observableRef private accessor unconfirmed: TypeDataMapping[Type] | undefined = undefined;
 
     readonly createdAt: Date;
 
@@ -145,6 +151,34 @@ abstract class iDocument<Type extends DocumentType> {
     @computed
     get isDirty() {
         return !isEqual(this._pristine, this.data);
+    }
+
+    /** Also true if a change was undone while it is unclear whether the server received it. */
+    @computed
+    get hasUnsavedChanges(): boolean {
+        return this.isDirty || this.unconfirmed !== undefined;
+    }
+
+    /**
+     * Whether data loaded from the server is a version this model sent or received, so that it did not
+     * change there since. Compares the data, as `updatedAt` holds the time of this device after a change.
+     */
+    isSyncedVersion(serverData: unknown): boolean {
+        return [this._pristine, this.unconfirmed].some(
+            (data) => data !== undefined && isEqual(asApiData(data), serverData)
+        );
+    }
+
+    @action
+    trackSent(data: TypeDataMapping[Type]) {
+        this.unconfirmed ??= data;
+    }
+
+    /** The server has the data. */
+    @action
+    trackSaved(data: TypeDataMapping[Type]) {
+        this._pristine = data;
+        this.unconfirmed = undefined;
     }
 
     @computed
@@ -333,9 +367,6 @@ abstract class iDocument<Type extends DocumentType> {
                 }
 
                 this.state = ApiState.SUCCESS;
-                if (this.isDirty) {
-                    this._pristine = { ...this.data };
-                }
                 return true;
             })
         );
